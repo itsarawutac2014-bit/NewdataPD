@@ -76,7 +76,12 @@
     }
     thead th.col-emp {
       z-index: 30;
-      background: #f1f5f9;
+      background: #1e293b !important;
+      color: #ffffff !important;
+    }
+    thead th.col-shift {
+      background: #1e293b !important;
+      color: #ffffff !important;
     }
     .col-shift {
       min-width: 54px;
@@ -160,7 +165,7 @@
     .emp-avatar-lg {
       width: 72px;
       height: 72px;
-      border-radius: 16px;
+      border-radius: 50%;
       object-fit: cover;
       border: 3px solid #ff7900;
       box-shadow: 0 4px 10px rgba(0,0,0,0.16);
@@ -521,17 +526,34 @@
   <!-- ========================================== -->
   <!-- Floating Bulk Bar                          -->
   <!-- ========================================== -->
-  <div id="floating-bulk-bar" class="floating-bulk-bar">
-    <span class="text-xs font-black text-slate-800">
-      เลือกพนักงาน <strong id="selected-emp-count" class="text-orange-600 font-num">0</strong> คน
+  <div id="floating-bulk-bar" class="floating-bulk-bar flex-wrap justify-center">
+    <span class="text-xs font-black text-slate-800 flex items-center gap-1">
+      <i class="fa-solid fa-user-check text-orange-500"></i>
+      เลือก <strong id="selected-emp-count" class="text-orange-600 font-num text-sm">0</strong> คน
     </span>
-    <button type="button" onclick="openBulkCheckSelectedModal()" class="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-full text-xs font-bold shadow-xs transition">
-      <i class="fa-solid fa-check mr-1"></i> เช็คมาทำงาน
+    <div class="flex items-center gap-1.5 bg-orange-50/70 border border-orange-300 rounded-xl px-2.5 py-1">
+      <label for="floating-bulk-date" class="text-[11px] font-black text-orange-900"><i class="fa-regular fa-calendar-days text-orange-600 mr-0.5"></i>วันที่:</label>
+      <input type="date" id="floating-bulk-date" onchange="onFloatingStartDateChange()" class="bg-white border border-orange-200 rounded-lg px-2 py-0.5 text-xs font-black text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 cursor-pointer">
+      <span class="text-[11px] font-bold text-slate-500">ถึง</span>
+      <input type="date" id="floating-bulk-date-end" class="bg-white border border-orange-200 rounded-lg px-2 py-0.5 text-xs font-black text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 cursor-pointer" title="เลือกวันสิ้นสุด (กรณีลงหลายวันรวด)">
+    </div>
+    <select id="floating-bulk-status" class="bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-black text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 cursor-pointer">
+      <option value="present">🟢 มาทำงานปกติ</option>
+      <option value="holiday_work">💎 มาทำงานวันหยุด</option>
+      <option value="holiday">🌸 วันหยุด</option>
+      <option value="sick_leave">🟡 ลาป่วย</option>
+      <option value="annual_leave">🔵 ลาพักร้อน</option>
+      <option value="business_leave">🔷 ลากิจ</option>
+      <option value="absent">🔴 ขาดงาน</option>
+      <option value="late">⚪ มาสาย</option>
+    </select>
+    <button type="button" onclick="openBulkCheckSelectedModal()" class="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-full text-xs font-black shadow-xs transition cursor-pointer">
+      <i class="fa-solid fa-check mr-1"></i> บันทึกสถานะ
     </button>
-    <button type="button" onclick="clearSelectedStatusModal()" class="px-3 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-full text-xs font-bold transition">
-      <i class="fa-solid fa-xmark mr-1"></i> ล้างสถานะ
+    <button type="button" onclick="clearSelectedStatusModal()" class="px-3.5 py-1.5 bg-rose-100 hover:bg-rose-200 text-rose-800 border border-rose-200 rounded-full text-xs font-bold transition cursor-pointer">
+      <i class="fa-solid fa-trash-can mr-1"></i> ล้างสถานะ
     </button>
-    <button type="button" onclick="deselectAllEmployees()" class="text-slate-400 hover:text-slate-600 text-xs px-2">
+    <button type="button" onclick="deselectAllEmployees()" class="text-slate-500 hover:text-slate-800 text-xs font-bold px-2 cursor-pointer">
       ยกเลิก
     </button>
   </div>
@@ -639,11 +661,17 @@
       </div>
 
       <div class="p-5 space-y-4">
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">วันที่เช็คชื่อ:</label>
-            <input type="date" id="bulk-date-input" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-900">
+            <label class="block text-xs font-bold text-slate-700 mb-1"><i class="fa-regular fa-calendar-check text-blue-600 mr-1"></i>ตั้งแต่วันที่:</label>
+            <input type="date" id="bulk-date-input" onchange="onBulkModalStartDateChange()" class="w-full bg-slate-50 border-2 border-blue-300 rounded-xl px-3 py-2 text-xs font-black text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
           </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1"><i class="fa-regular fa-calendar-plus text-blue-600 mr-1"></i>ถึงวันที่ (กรณีลงหลายวัน):</label>
+            <input type="date" id="bulk-date-end-input" class="w-full bg-slate-50 border-2 border-blue-300 rounded-xl px-3 py-2 text-xs font-black text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">เครื่องจักร:</label>
             <select id="bulk-machine-select" onchange="renderBulkEmployeeList()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-900">
@@ -664,12 +692,16 @@
             </select>
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">สถานะ:</label>
+            <label class="block text-xs font-bold text-slate-700 mb-1">สถานะที่จะบันทึก:</label>
             <select id="bulk-status-select" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-900">
-              <option value="present">มาทำงานปกติ (Present)</option>
-              <option value="holiday_work">มาทำงานวันหยุด (Holiday Work)</option>
-              <option value="holiday">วันหยุด (Holiday)</option>
-              <option value="absent">ขาดงาน (Absent)</option>
+              <option value="present">🟢 มาทำงานปกติ (Present)</option>
+              <option value="holiday_work">💎 มาทำงานวันหยุด (Holiday Work)</option>
+              <option value="holiday">🌸 วันหยุด (Holiday)</option>
+              <option value="sick_leave">🟡 ลาป่วย (Sick Leave)</option>
+              <option value="annual_leave">🔵 ลาพักร้อน (Annual Leave)</option>
+              <option value="business_leave">🔷 ลากิจ (Business Leave)</option>
+              <option value="absent">🔴 ขาดงาน (Absent)</option>
+              <option value="late">⚪ มาสาย (Late)</option>
             </select>
           </div>
         </div>
@@ -800,19 +832,19 @@
     const THAI_DAYS = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
 
     const STATUS_MAP = {
-      'present':        { label: 'มา', bg: '#d4edda', text: '#155724', border: '#c3e6cb' },
-      'holiday_work':   { label: 'มา(หยุด)', bg: '#99f6e4', text: '#0f766e', border: '#2dd4bf' },
-      'absent':         { label: 'ขาด', bg: '#f8d7da', text: '#721c24', border: '#f5c6cb' },
-      'sick_leave':     { label: 'ลาป่วย', bg: '#fff3cd', text: '#856404', border: '#ffeeba' },
-      'annual_leave':   { label: 'พักร้อน', bg: '#cce5ff', text: '#004085', border: '#b8daff' },
-      'business_leave': { label: 'ลากิจ', bg: '#d1ecf1', text: '#0c5460', border: '#bee5eb' },
-      'personal_leave': { label: 'ลากิจ', bg: '#d1ecf1', text: '#0c5460', border: '#bee5eb' },
-      'ordination_leave': { label: 'ลาบวช', bg: '#fff3cd', text: '#856404', border: '#ffeeba' },
-      'caregiver_leave': { label: 'เฝ้าไข้', bg: '#e2d9f3', text: '#432874', border: '#d5c7ee' },
-      'maternity_leave': { label: 'ลาคลอด', bg: '#fce4ec', text: '#880e4f', border: '#f8bbd0' },
-      'late':           { label: 'มาสาย', bg: '#ffe082', text: '#5d4037', border: '#ffd54f' },
+      'present':        { label: 'มา', bg: '#d1fae5', text: '#065f46', border: '#34d399' },
+      'holiday_work':   { label: 'มา(หยุด)', bg: '#99f6e4', text: '#0f766e', border: '#14b8a6' },
+      'absent':         { label: 'ขาด', bg: '#ffe4e6', text: '#9f1239', border: '#fb7185' },
+      'sick_leave':     { label: 'ลาป่วย', bg: '#fef3c7', text: '#92400e', border: '#fbbf24' },
+      'annual_leave':   { label: 'พักร้อน', bg: '#dbeafe', text: '#1e40af', border: '#60a5fa' },
+      'business_leave': { label: 'ลากิจ', bg: '#cffafe', text: '#155e75', border: '#22d3ee' },
+      'personal_leave': { label: 'ลากิจ', bg: '#cffafe', text: '#155e75', border: '#22d3ee' },
+      'ordination_leave': { label: 'ลาบวช', bg: '#fef3c7', text: '#92400e', border: '#fbbf24' },
+      'caregiver_leave': { label: 'เฝ้าไข้', bg: '#ede9fe', text: '#5b21b6', border: '#a78bfa' },
+      'maternity_leave': { label: 'ลาคลอด', bg: '#fce7f3', text: '#9d174d', border: '#f472b6' },
+      'late':           { label: 'มาสาย', bg: '#fde68a', text: '#78350f', border: '#f59e0b' },
       'holiday':        { label: 'วันหยุด', bg: '#fff1f2', text: '#e11d48', border: '#fecdd3' },
-      'other_leave':    { label: 'ลาอื่นๆ', bg: '#e0e0e0', text: '#424242', border: '#cccccc' }
+      'other_leave':    { label: 'ลาอื่นๆ', bg: '#f3e8ff', text: '#6b21a8', border: '#c084fc' }
     };
 
     const SHIFT_THEMES = {
@@ -1306,7 +1338,7 @@
                 <input type="checkbox" class="w-4 h-4 rounded text-orange-600 focus:ring-0 shrink-0 cursor-pointer" ${isChecked ? 'checked' : ''} onchange="toggleEmpCheck(${eid}, this.checked)">
                 <div class="relative shrink-0 cursor-pointer group" onclick="openAvatarPreview(${eid})" title="คลิกที่รูปเพื่อดูข้อมูลแบบย่อ / ขยายรูป">
                   ${avatarSrc ? `
-                    <img src="${avatarSrc}" referrerpolicy="no-referrer" class="emp-avatar-lg" alt="" onerror="this.onerror=null;this.parentElement.innerHTML='<div class=\\'emp-avatar-lg bg-orange-100 text-orange-800 font-black text-base flex items-center justify-center\\'>${escapeHtml(emp.nickname || emp.first_name[0])}</div>'">
+                    <img src="${avatarSrc}" data-emp-code="${escapeHtml(emp.employee_code)}" data-emp-name="${escapeHtml(emp.nickname || emp.first_name[0] || '')}" referrerpolicy="no-referrer" class="emp-avatar-lg" alt="" onerror="this.onerror=null;this.parentElement.innerHTML='<div class=\\'emp-avatar-lg bg-orange-100 text-orange-800 font-black text-base flex items-center justify-center\\'>${escapeHtml(emp.nickname || emp.first_name[0])}</div>'">
                   ` : `
                     <div class="emp-avatar-lg bg-orange-100 text-orange-800 font-black text-base flex items-center justify-center">
                       ${escapeHtml(emp.nickname || emp.first_name[0])}
@@ -1318,9 +1350,9 @@
                     </span>
                   ` : ''}
                 </div>
-                <div class="min-w-0 overflow-hidden leading-snug">
+                <div class="min-w-0 leading-normal py-0.5">
                   <div class="flex items-center gap-1.5 flex-wrap">
-                    <span class="font-black text-slate-900 text-sm sm:text-base truncate cursor-pointer hover:text-blue-600 hover:underline" onclick="openGlobalQuickEditEmployee(${eid})" title="คลิกที่ชื่อเพื่อแก้ไขข้อมูล / รูปพนักงาน">${escapeHtml(emp.first_name)}</span>
+                    <span class="font-black text-slate-900 text-sm sm:text-base cursor-pointer hover:text-blue-600 hover:underline" onclick="openGlobalQuickEditEmployee(${eid})" title="คลิกที่ชื่อเพื่อแก้ไขข้อมูล / รูปพนักงาน">${escapeHtml(emp.first_name)}</span>
                     ${emp.nickname ? `<span class="text-orange-600 font-black text-sm sm:text-base">(${escapeHtml(emp.nickname)})</span>` : ''}
                     ${isLeader ? `<span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-300 font-black text-[11px]"><i class="fa-solid fa-helmet-safety text-[10px] mr-0.5"></i>หัวหน้ากะ</span>` : ''}
                     ${emp.status === 'resigned' ? `<span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-300 font-bold text-[10px]">🚪 ลาออก</span>` : ''}
@@ -1820,6 +1852,49 @@
       return !['resigned', 'terminated', 'dismissed', 'suspended', 'ลาออก', 'ไล่ออก', 'พ้นสภาพ', 'พักงาน'].includes(st);
     }
 
+    function getDefaultFilterDateStr() {
+      const filterYear = parseInt(document.getElementById('filter-year')?.value || '2026', 10);
+      const filterMonth = parseInt(document.getElementById('filter-month')?.value || '11', 10);
+      const today = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      const daysInFilterMonth = new Date(filterYear, filterMonth, 0).getDate();
+      const day = Math.min(today.getDate(), daysInFilterMonth);
+      return `${filterYear}-${pad(filterMonth)}-${pad(day)}`;
+    }
+
+    function enumerateDateRange(startStr, endStr) {
+      if (!startStr) return [];
+      if (!endStr || endStr < startStr) return [startStr];
+      const dates = [];
+      const cur = new Date(startStr + 'T00:00:00');
+      const end = new Date(endStr + 'T00:00:00');
+      if (isNaN(cur.getTime()) || isNaN(end.getTime())) return [startStr];
+      const pad = n => String(n).padStart(2, '0');
+      let safety = 0;
+      while (cur <= end && safety < 62) {
+        dates.push(`${cur.getFullYear()}-${pad(cur.getMonth() + 1)}-${pad(cur.getDate())}`);
+        cur.setDate(cur.getDate() + 1);
+        safety++;
+      }
+      return dates.length > 0 ? dates : [startStr];
+    }
+
+    function onBulkModalStartDateChange() {
+      const s = document.getElementById('bulk-date-input')?.value;
+      const eInput = document.getElementById('bulk-date-end-input');
+      if (s && eInput && (!eInput.value || eInput.value < s)) {
+        eInput.value = s;
+      }
+    }
+
+    function onFloatingStartDateChange() {
+      const s = document.getElementById('floating-bulk-date')?.value;
+      const eInput = document.getElementById('floating-bulk-date-end');
+      if (s && eInput && (!eInput.value || eInput.value < s)) {
+        eInput.value = s;
+      }
+    }
+
     function openBulkAttendanceModal() {
       const mainMachine = document.getElementById('filter-machine').value || 'BHS';
       const mainShift = document.getElementById('filter-shift').value || '';
@@ -1828,6 +1903,12 @@
       const bulkShiftEl = document.getElementById('bulk-shift-select');
       if (bulkMachineEl) bulkMachineEl.value = mainMachine;
       if (bulkShiftEl) bulkShiftEl.value = mainShift;
+
+      const defDate = getDefaultFilterDateStr();
+      const dStart = document.getElementById('bulk-date-input');
+      const dEnd = document.getElementById('bulk-date-end-input');
+      if (dStart) dStart.value = defDate;
+      if (dEnd) dEnd.value = defDate;
 
       renderBulkEmployeeList();
       document.getElementById('bulkAttendanceModal').classList.remove('hidden');
@@ -1877,39 +1958,34 @@
     }
 
     function applyBulkAttendance() {
-      const dateStr = document.getElementById('bulk-date-input').value;
+      const startStr = document.getElementById('bulk-date-input').value;
+      const endStr = document.getElementById('bulk-date-end-input')?.value || startStr;
       const st = document.getElementById('bulk-status-select').value;
-      if (!dateStr) {
+      if (!startStr) {
         Swal.fire('ข้อผิดพลาด', 'กรุณาระบุวันที่', 'error');
         return;
       }
 
+      const dateList = enumerateDateRange(startStr, endStr);
       const checkedIds = Array.from(document.querySelectorAll('.bulk-item-check:checked')).map(cb => parseInt(cb.value));
       if (checkedIds.length === 0) {
         Swal.fire('ข้อผิดพลาด', 'กรุณาเลือกพนักงานอย่างน้อย 1 คน', 'warning');
         return;
       }
 
-      checkedIds.forEach(eid => {
-        const key = `${eid}_${dateStr}`;
-        appData.attendance[key] = {
-          employee_id: eid,
-          work_date: dateStr,
-          status: st,
-          days_count: 1.0,
-          remarks: 'บันทึกแบบกลุ่ม'
-        };
-      });
-
-      saveData();
-      closeBulkModal();
-      renderDashboard();
-
-      // ซิงค์การเช็คชื่อแบบกลุ่มไปยัง Google Sheet อัตโนมัติ (ถ้าเชื่อมต่อไว้)
-      if (typeof GoogleSheetSync !== 'undefined' && GoogleSheetSync.hasWebhook()) {
-        const bulkRecords = checkedIds.map(eid => {
+      const bulkRecords = [];
+      dateList.forEach(dateStr => {
+        checkedIds.forEach(eid => {
+          const key = `${eid}_${dateStr}`;
+          appData.attendance[key] = {
+            employee_id: eid,
+            work_date: dateStr,
+            status: st,
+            days_count: 1.0,
+            remarks: 'บันทึกแบบกลุ่ม'
+          };
           const emp = appData.employees.find(e => e.id === eid);
-          return {
+          bulkRecords.push({
             work_date: dateStr,
             employee_code: emp ? emp.employee_code : String(eid),
             full_name: emp ? `${emp.first_name || ''} ${emp.last_name || ''}`.trim() : '',
@@ -1921,12 +1997,20 @@
             status_label: STATUS_MAP[st]?.label || st,
             days_count: 1.0,
             remarks: 'บันทึกแบบกลุ่ม'
-          };
+          });
         });
+      });
+
+      saveData();
+      closeBulkModal();
+      renderDashboard();
+
+      if (typeof GoogleSheetSync !== 'undefined' && GoogleSheetSync.hasWebhook() && bulkRecords.length > 0) {
         GoogleSheetSync.syncBulkAttendance(bulkRecords);
       }
 
-      Swal.fire('สำเร็จ', `เช็คชื่อพนักงานจำนวน ${checkedIds.length} คน เรียบร้อยแล้ว`, 'success');
+      const rangeLabel = dateList.length > 1 ? `${startStr} ถึง ${endStr} (${dateList.length} วัน)` : startStr;
+      Swal.fire('สำเร็จ', `บันทึกสถานะให้พนักงาน ${checkedIds.length} คน สำหรับวันที่ ${rangeLabel} เรียบร้อยแล้ว`, 'success');
     }
 
     // 9. Floating Bulk Bar & Selection Logic
@@ -1960,6 +2044,16 @@
       const countEl = document.getElementById('selected-emp-count');
       if (selectedEmpIds.size > 0) {
         countEl.textContent = selectedEmpIds.size;
+        const dInput = document.getElementById('floating-bulk-date');
+        const dEndInput = document.getElementById('floating-bulk-date-end');
+        const defDate = getDefaultFilterDateStr();
+        const filterPrefix = defDate.slice(0, 7);
+        if (dInput && (!dInput.value || !dInput.value.startsWith(filterPrefix))) {
+          dInput.value = defDate;
+        }
+        if (dEndInput && (!dEndInput.value || !dEndInput.value.startsWith(filterPrefix))) {
+          dEndInput.value = dInput ? dInput.value : defDate;
+        }
         bar.style.display = 'flex';
       } else {
         bar.style.display = 'none';
@@ -1967,58 +2061,160 @@
     }
 
     function openBulkCheckSelectedModal() {
-      const today = new Date();
-      const pad = n => String(n).padStart(2, '0');
-      const dateStr = `${today.getFullYear()}-${pad(today.getMonth()+1)}-${pad(today.getDate())}`;
+      const defDate = document.getElementById('floating-bulk-date')?.value || getDefaultFilterDateStr();
+      const defEndDate = document.getElementById('floating-bulk-date-end')?.value || defDate;
+      const defStatus = document.getElementById('floating-bulk-status')?.value || 'present';
 
       Swal.fire({
-        title: `เช็คชื่อพนักงาน ${selectedEmpIds.size} คน`,
-        html: `ต้องการบันทึกสถานะ <strong>มาทำงานปกติ</strong> สำหรับวันที่ <strong>${dateStr}</strong> ใช่หรือไม่?`,
-        icon: 'question',
+        title: `<div class="text-base font-black text-slate-900">เช็คชื่อ / ลงสถานะพนักงาน ${selectedEmpIds.size} คน</div>`,
+        html: `
+          <div class="text-left text-xs space-y-3 mt-2">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">ตั้งแต่วันที่:</label>
+                <input type="date" id="swal-bulk-sel-start" value="${defDate}" class="w-full p-2.5 border-2 border-emerald-400 rounded-xl text-xs font-black text-slate-900 bg-white focus:outline-none">
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">ถึงวันที่ (เลือกวันเดียวกันหากลงวันเดียว):</label>
+                <input type="date" id="swal-bulk-sel-end" value="${defEndDate}" class="w-full p-2.5 border-2 border-emerald-400 rounded-xl text-xs font-black text-slate-900 bg-white focus:outline-none">
+              </div>
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">เลือกสถานะ:</label>
+              <select id="swal-bulk-sel-status" class="w-full p-2.5 border-2 border-slate-300 rounded-xl text-xs font-black text-slate-900 bg-white focus:outline-none">
+                <option value="present" ${defStatus==='present'?'selected':''}>🟢 มาทำงานปกติ (Present)</option>
+                <option value="holiday_work" ${defStatus==='holiday_work'?'selected':''}>💎 มาทำงานวันหยุด (Holiday Work)</option>
+                <option value="holiday" ${defStatus==='holiday'?'selected':''}>🌸 วันหยุด (Holiday)</option>
+                <option value="sick_leave" ${defStatus==='sick_leave'?'selected':''}>🟡 ลาป่วย (Sick Leave)</option>
+                <option value="annual_leave" ${defStatus==='annual_leave'?'selected':''}>🔵 ลาพักร้อน (Annual Leave)</option>
+                <option value="business_leave" ${defStatus==='business_leave'?'selected':''}>🔷 ลากิจ (Business Leave)</option>
+                <option value="absent" ${defStatus==='absent'?'selected':''}>🔴 ขาดงาน (Absent)</option>
+                <option value="late" ${defStatus==='late'?'selected':''}>⚪ มาสาย (Late)</option>
+              </select>
+            </div>
+          </div>
+        `,
         showCancelButton: true,
         confirmButtonColor: '#10b981',
         cancelButtonColor: '#94a3b8',
-        confirmButtonText: 'บันทึกมาทำงาน',
-        cancelButtonText: 'ยกเลิก'
+        confirmButtonText: '<i class="fa-solid fa-check mr-1"></i> บันทึกข้อมูล',
+        cancelButtonText: 'ยกเลิก',
+        didOpen: () => {
+          const sEl = document.getElementById('swal-bulk-sel-start');
+          const eEl = document.getElementById('swal-bulk-sel-end');
+          if (sEl && eEl) {
+            sEl.addEventListener('change', () => {
+              if (!eEl.value || eEl.value < sEl.value) eEl.value = sEl.value;
+            });
+          }
+        },
+        preConfirm: () => {
+          return {
+            startStr: document.getElementById('swal-bulk-sel-start').value,
+            endStr: document.getElementById('swal-bulk-sel-end').value,
+            status: document.getElementById('swal-bulk-sel-status').value
+          };
+        }
       }).then((result) => {
-        if (result.isConfirmed) {
-          selectedEmpIds.forEach(eid => {
-            const key = `${eid}_${dateStr}`;
-            appData.attendance[key] = {
-              employee_id: eid,
-              work_date: dateStr,
-              status: 'present',
-              days_count: 1.0,
-              remarks: 'เช็คชื่อด่วน'
-            };
+        if (result.isConfirmed && result.value && result.value.startStr) {
+          const { startStr, endStr, status } = result.value;
+          const fStart = document.getElementById('floating-bulk-date');
+          const fEnd = document.getElementById('floating-bulk-date-end');
+          const fSt = document.getElementById('floating-bulk-status');
+          if (fStart) fStart.value = startStr;
+          if (fEnd) fEnd.value = endStr || startStr;
+          if (fSt) fSt.value = status;
+
+          const dateList = enumerateDateRange(startStr, endStr || startStr);
+          const bulkRecords = [];
+          dateList.forEach(dateStr => {
+            selectedEmpIds.forEach(eid => {
+              const key = `${eid}_${dateStr}`;
+              appData.attendance[key] = {
+                employee_id: eid,
+                work_date: dateStr,
+                status: status,
+                days_count: 1.0,
+                remarks: 'เช็คชื่อด่วน'
+              };
+              const emp = appData.employees.find(e => e.id === eid);
+              bulkRecords.push({
+                work_date: dateStr,
+                employee_code: emp ? emp.employee_code : String(eid),
+                full_name: emp ? `${emp.first_name || ''} ${emp.last_name || ''}`.trim() : '',
+                nickname: emp ? emp.nickname || '' : '',
+                machine: emp ? emp.machine || '' : '',
+                shift: emp ? emp.shift || '' : '',
+                station: emp ? emp.station || '' : '',
+                status: status,
+                status_label: STATUS_MAP[status]?.label || status,
+                days_count: 1.0,
+                remarks: 'เช็คชื่อด่วน'
+              });
+            });
           });
           saveData();
+          if (typeof GoogleSheetSync !== 'undefined' && GoogleSheetSync.hasWebhook() && bulkRecords.length > 0) {
+            GoogleSheetSync.syncBulkAttendance(bulkRecords);
+          }
           selectedEmpIds.clear();
           renderDashboard();
-          Swal.fire('สำเร็จ', 'บันทึกข้อมูลเรียบร้อยแล้ว', 'success');
+          const rangeText = dateList.length > 1 ? `${startStr} ถึง ${endStr} (${dateList.length} วัน)` : startStr;
+          Swal.fire('สำเร็จ', `บันทึกข้อมูลวันที่ ${rangeText} เรียบร้อยแล้ว`, 'success');
         }
       });
     }
 
     function clearSelectedStatusModal() {
-      const today = new Date();
-      const pad = n => String(n).padStart(2, '0');
-      const dateStr = `${today.getFullYear()}-${pad(today.getMonth()+1)}-${pad(today.getDate())}`;
+      const defDate = document.getElementById('floating-bulk-date')?.value || getDefaultFilterDateStr();
+      const defEndDate = document.getElementById('floating-bulk-date-end')?.value || defDate;
 
       Swal.fire({
-        title: `ล้างสถานะวันที่ ${dateStr}?`,
-        text: `ล้างบันทึกการลงเวลาของพนักงานที่เลือกทั้ง ${selectedEmpIds.size} คน`,
+        title: `<div class="text-base font-black text-slate-900">ล้างสถานะของพนักงาน ${selectedEmpIds.size} คน</div>`,
+        html: `
+          <div class="text-left text-xs space-y-3 mt-2">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">ตั้งแต่วันที่:</label>
+                <input type="date" id="swal-clear-sel-start" value="${defDate}" class="w-full p-2.5 border-2 border-rose-400 rounded-xl text-xs font-black text-slate-900 bg-white focus:outline-none">
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">ถึงวันที่:</label>
+                <input type="date" id="swal-clear-sel-end" value="${defEndDate}" class="w-full p-2.5 border-2 border-rose-400 rounded-xl text-xs font-black text-slate-900 bg-white focus:outline-none">
+              </div>
+            </div>
+          </div>
+        `,
         icon: 'warning',
         showCancelButton: true,
         confirmButtonColor: '#f43f5e',
         cancelButtonColor: '#94a3b8',
         confirmButtonText: 'ล้างข้อมูล',
-        cancelButtonText: 'ยกเลิก'
+        cancelButtonText: 'ยกเลิก',
+        didOpen: () => {
+          const sEl = document.getElementById('swal-clear-sel-start');
+          const eEl = document.getElementById('swal-clear-sel-end');
+          if (sEl && eEl) {
+            sEl.addEventListener('change', () => {
+              if (!eEl.value || eEl.value < sEl.value) eEl.value = sEl.value;
+            });
+          }
+        },
+        preConfirm: () => {
+          return {
+            startStr: document.getElementById('swal-clear-sel-start').value,
+            endStr: document.getElementById('swal-clear-sel-end').value
+          };
+        }
       }).then((result) => {
-        if (result.isConfirmed) {
-          selectedEmpIds.forEach(eid => {
-            const key = `${eid}_${dateStr}`;
-            delete appData.attendance[key];
+        if (result.isConfirmed && result.value && result.value.startStr) {
+          const { startStr, endStr } = result.value;
+          const dateList = enumerateDateRange(startStr, endStr || startStr);
+          dateList.forEach(dateStr => {
+            selectedEmpIds.forEach(eid => {
+              const key = `${eid}_${dateStr}`;
+              delete appData.attendance[key];
+            });
           });
           saveData();
           selectedEmpIds.clear();
@@ -2394,57 +2590,294 @@
       });
     }
 
-    // 12. HD Image Export Functions
-    function downloadSingleTableImage(cardId, shiftName) {
+    // 12. HD Image Export Functions (พร้อมแปลงรูปพนักงานทุกภาพเป็น Base64 Square เพื่อไม่ให้รูปหายตอนแคปภาพ)
+    function createFallbackInitialsDataUrl(text) {
+      const c = document.createElement('canvas');
+      c.width = 160;
+      c.height = 160;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#ffedd5';
+      ctx.fillRect(0, 0, 160, 160);
+      ctx.fillStyle = '#9a3412';
+      ctx.font = 'bold 54px Prompt, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(text || '?').slice(0, 4), 80, 82);
+      return c.toDataURL('image/png');
+    }
+
+    function cropImageToSquareDataUrl(imgSourceUrl) {
+      return new Promise((resolve) => {
+        const im = new Image();
+        im.crossOrigin = 'anonymous';
+        im.onload = () => {
+          try {
+            const size = 160;
+            const c = document.createElement('canvas');
+            c.width = size;
+            c.height = size;
+            const ctx = c.getContext('2d');
+            const w = im.naturalWidth || im.width || size;
+            const h = im.naturalHeight || im.height || size;
+            const minDim = Math.min(w, h);
+            const sx = (w - minDim) / 2;
+            const sy = (h - minDim) / 2;
+            ctx.drawImage(im, sx, sy, minDim, minDim, 0, 0, size, size);
+            resolve(c.toDataURL('image/png'));
+          } catch (e) {
+            resolve(null);
+          }
+        };
+        im.onerror = () => resolve(null);
+        im.src = imgSourceUrl;
+      });
+    }
+
+    async function resolveAvatarBase64ForCapture(imgEl) {
+      const curSrc = imgEl.getAttribute('src') || '';
+      let code = (imgEl.getAttribute('data-emp-code') || '').trim();
+      if (!code && appData && Array.isArray(appData.employees)) {
+        const matchedEmp = appData.employees.find(e => e.avatar && (curSrc.includes(e.avatar) || getEmployeeAvatarUrl(e.avatar, e.first_name) === curSrc));
+        if (matchedEmp && matchedEmp.employee_code) code = String(matchedEmp.employee_code).trim();
+      }
+      if (!code) {
+        const cardText = (imgEl.closest('td, div')?.textContent || '');
+        const m = cardText.match(/\b(24\d{6})\b/);
+        if (m) code = m[1];
+      }
+      const fallbackName = (imgEl.getAttribute('data-emp-name') || '').trim();
+
+      if (curSrc.startsWith('data:image/')) {
+        const cropped = await cropImageToSquareDataUrl(curSrc);
+        return cropped || curSrc;
+      }
+
+      // 1. Try local same-origin file in assets/uploads/employees/{code}.jpg or .png first
+      if (code) {
+        const isPng = (code === '24680046' || code === '24680048' || curSrc.toLowerCase().endsWith('.png'));
+        const exts = isPng ? ['png', 'jpg'] : ['jpg', 'png'];
+        for (const ext of exts) {
+          const localUrl = `assets/uploads/employees/${code}.${ext}`;
+          try {
+            const r = await fetch(localUrl);
+            if (r.ok) {
+              const blob = await r.blob();
+              const b64 = await new Promise((res) => {
+                const fr = new FileReader();
+                fr.onloadend = () => res(fr.result);
+                fr.onerror = () => res(null);
+                fr.readAsDataURL(blob);
+              });
+              if (b64) {
+                const cropped = await cropImageToSquareDataUrl(b64);
+                return cropped || b64;
+              }
+            }
+          } catch (e) {}
+        }
+      }
+
+      // 2. Try employees_api.php?action=avatar_base64 (server-side proxy when running on PHP)
+      try {
+        const apiRes = await fetch(`employees_api.php?action=avatar_base64&code=${encodeURIComponent(code)}&url=${encodeURIComponent(curSrc)}`);
+        if (apiRes.ok) {
+          const j = await apiRes.json();
+          if (j && j.success && j.data_url) {
+            const cropped = await cropImageToSquareDataUrl(j.data_url);
+            return cropped || j.data_url;
+          }
+        }
+      } catch (e) {}
+
+      // 3. Try wsrv.nl CORS image proxy for external Google Drive thumbnail URLs
+      if (curSrc.startsWith('http://') || curSrc.startsWith('https://')) {
+        try {
+          const proxyUrl = `https://wsrv.nl/?url=${encodeURIComponent(curSrc)}&w=200&h=200&fit=cover&output=png`;
+          const r = await fetch(proxyUrl);
+          if (r.ok) {
+            const blob = await r.blob();
+            const b64 = await new Promise((res) => {
+              const fr = new FileReader();
+              fr.onloadend = () => res(fr.result);
+              fr.onerror = () => res(null);
+              fr.readAsDataURL(blob);
+            });
+            if (b64) return b64;
+          }
+        } catch (e) {}
+      }
+
+      return createFallbackInitialsDataUrl(fallbackName || code || '?');
+    }
+
+    async function prepareContainerForHtml2Canvas(containerEl) {
+      const imgs = Array.from(containerEl.querySelectorAll('img'));
+      const restoreList = [];
+
+      await Promise.all(imgs.map(async (img) => {
+        const origSrc = img.getAttribute('src') || '';
+        const b64 = await resolveAvatarBase64ForCapture(img);
+        if (b64 && b64 !== origSrc) {
+          restoreList.push({ img, origSrc });
+          img.setAttribute('src', b64);
+          try { await img.decode(); } catch (e) {}
+        }
+      }));
+
+      // Expand horizontal scroll containers so the FULL table (Day 1..31 + all right summary columns) is captured completely!
+      const scrollContainers = Array.from(containerEl.querySelectorAll('.overflow-x-auto'));
+      if (containerEl.classList.contains('overflow-x-auto')) scrollContainers.push(containerEl);
+      const savedContainerStyle = {
+        width: containerEl.style.width,
+        minWidth: containerEl.style.minWidth,
+        maxWidth: containerEl.style.maxWidth,
+        overflow: containerEl.style.overflow
+      };
+      const savedScrollStyles = scrollContainers.map(sc => ({
+        sc,
+        overflow: sc.style.overflow,
+        overflowX: sc.style.overflowX,
+        maxHeight: sc.style.maxHeight,
+        width: sc.style.width,
+        scrollLeft: sc.scrollLeft
+      }));
+
+      // Temporarily disable sticky positioning on .col-emp so left column never shifts during full-width capture
+      const stickyCols = Array.from(containerEl.querySelectorAll('.col-emp, thead th'));
+      const savedStickyStyles = stickyCols.map(col => ({
+        col,
+        position: col.style.position,
+        left: col.style.left,
+        top: col.style.top
+      }));
+      stickyCols.forEach(col => {
+        col.style.position = 'static';
+      });
+
+      let maxTableWidth = containerEl.scrollWidth;
+      scrollContainers.forEach(sc => {
+        sc.scrollLeft = 0;
+        sc.style.overflow = 'visible';
+        sc.style.overflowX = 'visible';
+        sc.style.maxHeight = 'none';
+        sc.style.width = 'max-content';
+      });
+
+      const tables = Array.from(containerEl.querySelectorAll('table.att-table'));
+      tables.forEach(tb => {
+        if (tb.scrollWidth > maxTableWidth) maxTableWidth = tb.scrollWidth;
+      });
+
+      const fullWidthPx = Math.max(maxTableWidth + 16, 1800);
+      containerEl.style.width = fullWidthPx + 'px';
+      containerEl.style.minWidth = fullWidthPx + 'px';
+      containerEl.style.maxWidth = 'none';
+      containerEl.style.overflow = 'visible';
+
+      // Wait one animation frame for layout expansion
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+      return {
+        fullWidth: containerEl.scrollWidth || fullWidthPx,
+        fullHeight: containerEl.scrollHeight,
+        restore: () => {
+          restoreList.forEach(({ img, origSrc }) => {
+            img.setAttribute('src', origSrc);
+          });
+          stickyCols.forEach((col, i) => {
+            col.style.position = savedStickyStyles[i].position;
+            col.style.left = savedStickyStyles[i].left;
+            col.style.top = savedStickyStyles[i].top;
+          });
+          savedScrollStyles.forEach(({ sc, overflow, overflowX, maxHeight, width, scrollLeft }) => {
+            sc.style.overflow = overflow;
+            sc.style.overflowX = overflowX;
+            sc.style.maxHeight = maxHeight;
+            sc.style.width = width;
+            sc.scrollLeft = scrollLeft;
+          });
+          containerEl.style.width = savedContainerStyle.width;
+          containerEl.style.minWidth = savedContainerStyle.minWidth;
+          containerEl.style.maxWidth = savedContainerStyle.maxWidth;
+          containerEl.style.overflow = savedContainerStyle.overflow;
+        }
+      };
+    }
+
+    async function downloadSingleTableImage(cardId, shiftName) {
       const el = document.getElementById(cardId);
       if (!el) return;
 
       Swal.fire({
-        title: `กำลังสร้างรูปภาพ HD สำหรับ ${shiftName}...`,
-        text: 'กรุณารอสักครู่ ระบบกำลังเรนเดอร์ภาพความละเอียดสูง',
+        title: `กำลังสร้างรูปภาพ HD แบบเต็มตาราง (${shiftName})...`,
+        text: 'กรุณารอสักครู่ ระบบกำลังเรนเดอร์ตารางครบทุกวันและช่องผลรวมขวาสุด',
         allowOutsideClick: false,
         didOpen: () => { Swal.showLoading(); }
       });
 
-      html2canvas(el, {
-        scale: 2.2,
-        useCORS: true,
-        backgroundColor: '#ffffff'
-      }).then(canvas => {
+      let prep = null;
+      try {
+        prep = await prepareContainerForHtml2Canvas(el);
+        const canvas = await html2canvas(el, {
+          scale: 2.0,
+          useCORS: true,
+          allowTaint: true,
+          backgroundColor: '#ffffff',
+          width: prep.fullWidth,
+          height: prep.fullHeight,
+          windowWidth: prep.fullWidth + 80,
+          windowHeight: prep.fullHeight + 80,
+          scrollX: 0,
+          scrollY: 0
+        });
+        prep.restore();
         const link = document.createElement('a');
         link.download = `ตารางบันทึกเวลาทำงาน_${shiftName}_${new Date().toISOString().slice(0,10)}.png`;
         link.href = canvas.toDataURL('image/png');
         link.click();
         Swal.close();
-      }).catch(err => {
+      } catch (err) {
+        if (prep) prep.restore();
         Swal.fire('เกิดข้อผิดพลาด', 'ไม่สามารถบันทึกภาพได้: ' + err.message, 'error');
-      });
+      }
     }
 
-    function downloadAllTablesImage() {
+    async function downloadAllTablesImage() {
       const el = document.getElementById('attendance-tables-container');
       if (!el) return;
 
       Swal.fire({
-        title: 'กำลังสร้างรูปภาพรายงาน HD รวม...',
-        text: 'กรุณารอสักครู่ ระบบกำลังเรนเดอร์ภาพความละเอียดสูง',
+        title: 'กำลังสร้างรูปภาพรายงาน HD รวมแบบเต็มตาราง...',
+        text: 'กรุณารอสักครู่ ระบบกำลังเรนเดอร์ตารางครบทุกวันและช่องผลรวมขวาสุด',
         allowOutsideClick: false,
         didOpen: () => { Swal.showLoading(); }
       });
 
-      html2canvas(el, {
-        scale: 2.0,
-        useCORS: true,
-        backgroundColor: '#f8fafc'
-      }).then(canvas => {
+      let prep = null;
+      try {
+        prep = await prepareContainerForHtml2Canvas(el);
+        const canvas = await html2canvas(el, {
+          scale: 2.0,
+          useCORS: true,
+          allowTaint: true,
+          backgroundColor: '#f8fafc',
+          width: prep.fullWidth,
+          height: prep.fullHeight,
+          windowWidth: prep.fullWidth + 80,
+          windowHeight: prep.fullHeight + 80,
+          scrollX: 0,
+          scrollY: 0
+        });
+        prep.restore();
         const link = document.createElement('a');
         link.download = `รายงานบันทึกเวลาทำงานฝ่ายผลิต_TOTAL_${new Date().toISOString().slice(0,10)}.png`;
         link.href = canvas.toDataURL('image/png');
         link.click();
         Swal.close();
-      }).catch(err => {
+      } catch (err) {
+        if (prep) prep.restore();
         Swal.fire('เกิดข้อผิดพลาด', 'ไม่สามารถบันทึกภาพได้: ' + err.message, 'error');
-      });
+      }
     }
 
     // 13. Helpers

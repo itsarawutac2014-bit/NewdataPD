@@ -1707,29 +1707,97 @@
     // ========================================================
     // Capture HD Chart Image
     // ========================================================
-    function captureChartImage() {
+    async function captureChartImage() {
       const el = document.getElementById('chart-printable-area');
       if (!el) return;
 
       Swal.fire({
         title: 'กำลังสร้างรูปภาพผังบุคลากร HD...',
+        text: 'กำลังโหลดรูปภาพพนักงานให้ครบถ้วน...',
         allowOutsideClick: false,
         didOpen: () => { Swal.showLoading(); }
       });
 
-      html2canvas(el, {
-        scale: 2.2,
-        useCORS: true,
-        backgroundColor: '#f1f5f9'
-      }).then(canvas => {
+      const store = getStoreData();
+      const allEmps = store.employees || [];
+      const imgs = Array.from(el.querySelectorAll('img'));
+      const restoreList = [];
+
+      const cropSquare = (srcUrl) => new Promise((res) => {
+        const im = new Image();
+        im.crossOrigin = 'anonymous';
+        im.onload = () => {
+          try {
+            const c = document.createElement('canvas');
+            c.width = 160; c.height = 160;
+            const ctx = c.getContext('2d');
+            const w = im.naturalWidth || 160, h = im.naturalHeight || 160;
+            const m = Math.min(w, h);
+            ctx.drawImage(im, (w - m) / 2, (h - m) / 2, m, m, 0, 0, 160, 160);
+            res(c.toDataURL('image/png'));
+          } catch (e) { res(null); }
+        };
+        im.onerror = () => res(null);
+        im.src = srcUrl;
+      });
+
+      await Promise.all(imgs.map(async (img) => {
+        const origSrc = img.getAttribute('src') || '';
+        if (origSrc.startsWith('data:image/')) return;
+        let code = '';
+        const matchedEmp = allEmps.find(e => e.avatar && (origSrc.includes(e.avatar) || getEmployeeAvatarUrl(e.avatar, e.first_name) === origSrc));
+        if (matchedEmp) code = String(matchedEmp.employee_code || '').trim();
+        if (!code) {
+          const m = (img.closest('div')?.parentElement?.textContent || '').match(/\b(24\d{6})\b/);
+          if (m) code = m[1];
+        }
+        let b64 = null;
+        if (code) {
+          const exts = (code === '24680046' || code === '24680048') ? ['png', 'jpg'] : ['jpg', 'png'];
+          for (const ext of exts) {
+            try {
+              const r = await fetch(`assets/uploads/employees/${code}.${ext}`);
+              if (r.ok) {
+                const blob = await r.blob();
+                const rawB64 = await new Promise(res => { const fr = new FileReader(); fr.onloadend = () => res(fr.result); fr.onerror = () => res(null); fr.readAsDataURL(blob); });
+                if (rawB64) { b64 = (await cropSquare(rawB64)) || rawB64; break; }
+              }
+            } catch (e) {}
+          }
+        }
+        if (!b64) {
+          try {
+            const apiRes = await fetch(`employees_api.php?action=avatar_base64&code=${encodeURIComponent(code)}&url=${encodeURIComponent(origSrc)}`);
+            if (apiRes.ok) {
+              const j = await apiRes.json();
+              if (j && j.success && j.data_url) b64 = (await cropSquare(j.data_url)) || j.data_url;
+            }
+          } catch (e) {}
+        }
+        if (b64) {
+          restoreList.push({ img, origSrc });
+          img.setAttribute('src', b64);
+          try { await img.decode(); } catch (e) {}
+        }
+      }));
+
+      try {
+        const canvas = await html2canvas(el, {
+          scale: 2.2,
+          useCORS: true,
+          allowTaint: true,
+          backgroundColor: '#f1f5f9'
+        });
+        restoreList.forEach(({ img, origSrc }) => img.setAttribute('src', origSrc));
         const link = document.createElement('a');
         link.download = `ผังประจำจุดเครื่องจักร_${document.getElementById('filter-chart-machine').value}_${new Date().toISOString().slice(0,10)}.png`;
         link.href = canvas.toDataURL('image/png');
         link.click();
         Swal.close();
-      }).catch(err => {
+      } catch (err) {
+        restoreList.forEach(({ img, origSrc }) => img.setAttribute('src', origSrc));
         Swal.fire('ข้อผิดพลาด', err.message, 'error');
-      });
+      }
     }
 
     // ========================================================
