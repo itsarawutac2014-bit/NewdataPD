@@ -12,8 +12,6 @@
       var hash = window.location.hash || '';
       if (path.indexOf('output') !== -1) {
         window.location.replace('output.html' + search + hash);
-      } else if (path.indexOf('orders') !== -1) {
-        window.location.replace('orders.html' + search + hash);
       } else {
         window.location.replace('index.html' + search + hash);
       }

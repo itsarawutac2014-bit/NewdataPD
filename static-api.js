@@ -1547,6 +1547,110 @@
 
   const isStaticHost = /\.github\.io$|\.vercel\.app$|\.pages\.dev$|\.netlify\.app$/i.test(window.location.hostname) || window.location.protocol === 'file:';
 
+  // ==========================================================
+  // เอฟเฟกต์สวยงามตอนกดเข้าหน้า "ระเบียนพนักงานผลิต" และตอนสลับหน้าในหมวดพนักงาน
+  // ==========================================================
+  window.openEmployeePageWithEffect = function (event, targetUrl) {
+    if (event && (event.ctrlKey || event.metaKey || event.shiftKey || event.button === 1)) {
+      return true;
+    }
+    if (event) event.preventDefault();
+    const url = targetUrl || 'employees.html';
+
+    let overlay = document.getElementById('emp-portal-transition-overlay');
+    if (!overlay) {
+      overlay = document.createElement('div');
+      overlay.id = 'emp-portal-transition-overlay';
+      overlay.style.cssText = [
+        'position:fixed',
+        'inset:0',
+        'z-index:99999',
+        'display:flex',
+        'flex-direction:column',
+        'align-items:center',
+        'justify-content:center',
+        'background:radial-gradient(circle at center, rgba(15,23,42,0.88) 0%, rgba(2,6,23,0.97) 100%)',
+        'backdrop-filter:blur(10px)',
+        'opacity:0',
+        'transition:opacity 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
+        'font-family:"Prompt",sans-serif',
+        'color:#ffffff',
+        'pointer-events:all'
+      ].join(';');
+
+      overlay.innerHTML = `
+        <style>
+          @keyframes empPortalPop {
+            0% { transform: scale(0.75) translateY(16px); opacity: 0; }
+            60% { transform: scale(1.04) translateY(-2px); opacity: 1; }
+            100% { transform: scale(1) translateY(0); opacity: 1; }
+          }
+          @keyframes empRingPulse {
+            0% { transform: scale(0.9); opacity: 0.85; }
+            100% { transform: scale(1.55); opacity: 0; }
+          }
+          @keyframes empBarSlide {
+            0% { width: 15%; }
+            100% { width: 100%; }
+          }
+        </style>
+        <div style="animation: empPortalPop 0.38s cubic-bezier(0.16, 1, 0.3, 1) forwards; text-align:center; padding: 28px 36px; border-radius: 28px; background: linear-gradient(145deg, rgba(30,41,59,0.9), rgba(15,23,42,0.95)); border: 1px solid rgba(251,146,60,0.4); box-shadow: 0 25px 60px -15px rgba(249,115,22,0.35);">
+          <div style="position:relative; width:76px; height:76px; margin:0 auto 16px auto; display:flex; align-items:center; justify-content:center;">
+            <div style="position:absolute; inset:0; border-radius:22px; background:linear-gradient(135deg,#f97316,#f59e0b); animation: empRingPulse 1s cubic-bezier(0,0,0.2,1) infinite;"></div>
+            <div style="position:relative; width:72px; height:72px; border-radius:22px; background:linear-gradient(135deg,#f97316,#d97706); display:flex; align-items:center; justify-content:center; font-size:30px; color:#fff; box-shadow:0 10px 25px rgba(249,115,22,0.5);">
+              <i class="fa-solid fa-id-card-clip"></i>
+            </div>
+          </div>
+          <div style="font-size:18px; font-weight:900; letter-spacing:0.3px; background:linear-gradient(90deg,#fff,#fed7aa); -webkit-background-clip:text; -webkit-text-fill-color:transparent;">
+            ระเบียนพนักงานฝ่ายผลิต (PD)
+          </div>
+          <div style="font-size:12px; color:#cbd5e1; margin-top:4px; font-weight:500;">
+            กำลังเข้าสู่ระบบทะเบียนประวัติและข้อมูลพนักงาน...
+          </div>
+          <div style="width:200px; height:5px; background:rgba(255,255,255,0.12); border-radius:99px; margin:16px auto 0 auto; overflow:hidden;">
+            <div style="height:100%; background:linear-gradient(90deg,#f97316,#fbbf24); border-radius:99px; animation: empBarSlide 0.36s ease-out forwards;"></div>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(overlay);
+    }
+
+    requestAnimationFrame(() => {
+      overlay.style.opacity = '1';
+    });
+
+    setTimeout(() => {
+      window.location.href = url;
+    }, 340);
+    return false;
+  };
+
+  // เพิ่มเอฟเฟกต์เปิดตัวนุ่มนวล (Smooth Staggered Entrance) เมื่อเข้ามาที่หน้ากลุ่มระเบียนพนักงาน
+  document.addEventListener('DOMContentLoaded', () => {
+    const pageName = (window.location.pathname.split('/').pop() || '').toLowerCase();
+    const empPages = ['employees.html', 'dashboard.html', 'chart.html', 'attendance.html', 'kpi.html', 'users.html'];
+    if (empPages.includes(pageName)) {
+      const styleEl = document.createElement('style');
+      styleEl.textContent = `
+        @keyframes pdPageReveal {
+          0% { opacity: 0; transform: translateY(18px) scale(0.985); filter: blur(4px); }
+          100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+        }
+        main {
+          animation: pdPageReveal 0.48s cubic-bezier(0.16, 1, 0.3, 1) both;
+        }
+        main > * {
+          animation: pdPageReveal 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+        }
+        main > *:nth-child(1) { animation-delay: 0.05s; }
+        main > *:nth-child(2) { animation-delay: 0.11s; }
+        main > *:nth-child(3) { animation-delay: 0.17s; }
+        main > *:nth-child(4) { animation-delay: 0.22s; }
+      `;
+      document.head.appendChild(styleEl);
+    }
+  });
+
   window.fetch = async function (input, init) {
     const urlStr = typeof input === 'string' ? input : (input?.url || '');
     const matched = matchPhpRoute(urlStr);

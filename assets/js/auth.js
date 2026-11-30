@@ -160,7 +160,7 @@
   function requireAuth(pageKey) {
     const u = getAuthUser();
     const rawPop = window.location.pathname.split('/').pop();
-    const currentPath = (!rawPop || rawPop === 'dashboard.html') ? 'index.html' : rawPop;
+    const currentPath = rawPop || 'employees.html';
 
     if (!u) {
       // Not logged in -> Redirect to login.html with return url

@@ -236,18 +236,92 @@ const GoogleSheetSync = (function() {
   }
 
   /**
-   * ดึงข้อมูลพนักงานและรูปภาพล่าสุดจาก Google Sheet / Drive มาอัปเดตลงหน้าเว็บ
+   * ดึงข้อมูลพนักงานและรูปภาพล่าสุดจาก Google Sheet โดยตรง (ผ่าน Gviz JSONP ไม่ติด CORS ทำงานได้ 100% ทุกเครื่อง)
+   * และ fallback ไปที่ Webhook URL หากมี
    */
+  const DEFAULT_SHEET_ID = '1viioRJ5I3BmqiD7KLwSG9_uNQ_9u_a8LYR-4GaPGuYI';
+
+  function fetchEmployeesSheetDirectGviz() {
+    return new Promise((resolve) => {
+      const cbName = '__emp_gviz_cb_' + Math.random().toString(36).slice(2);
+      const script = document.createElement('script');
+      let done = false;
+      const cleanup = () => {
+        try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+        if (script.parentNode) script.parentNode.removeChild(script);
+      };
+      const timer = setTimeout(() => {
+        if (done) return;
+        done = true;
+        cleanup();
+        resolve(null);
+      }, 10000);
+
+      window[cbName] = function (resp) {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        cleanup();
+        if (!resp || !resp.table || !Array.isArray(resp.table.rows)) {
+          resolve(null);
+          return;
+        }
+        const emps = [];
+        resp.table.rows.forEach((r) => {
+          const c = r.c || [];
+          const code = String(c[0]?.f || c[0]?.v || '').trim();
+          if (!code || !/\d/.test(code)) return;
+          emps.push({
+            employee_code: code,
+            title: String(c[1]?.v || '').trim(),
+            first_name: String(c[2]?.v || '').trim(),
+            last_name: String(c[3]?.v || '').trim(),
+            nickname: String(c[4]?.v || '').trim(),
+            machine: String(c[5]?.v || '').trim(),
+            shift: String(c[6]?.v || '').trim(),
+            station: String(c[7]?.v || '').trim(),
+            position: String(c[8]?.v || '').trim(),
+            start_date: String(c[9]?.f || c[9]?.v || '').trim(),
+            birth_date: String(c[10]?.f || c[10]?.v || '').trim(),
+            phone: String(c[11]?.f || c[11]?.v || '').trim(),
+            probation_status: String(c[12]?.v || 'passed').trim(),
+            status: String(c[13]?.v || 'active').trim(),
+            avatar: String(c[14]?.v || '').trim(),
+            resigned_date: String(c[15]?.f || c[15]?.v || '').trim(),
+            notes: String(c[16]?.v || '').trim()
+          });
+        });
+        resolve(emps.length > 0 ? { success: true, employees: emps } : null);
+      };
+
+      script.onerror = () => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        cleanup();
+        resolve(null);
+      };
+      script.src = `https://docs.google.com/spreadsheets/d/${DEFAULT_SHEET_ID}/gviz/tq?tqx=responseHandler:${cbName}&sheet=Employees&_t=${Date.now()}`;
+      document.head.appendChild(script);
+    });
+  }
+
   async function pullDataFromSheet(showNotification = false) {
-    const url = getWebhookUrl();
-    if (!url) return false;
     try {
       if (showNotification) {
         showToast('กำลังดึงข้อมูลล่าสุดจาก Google Sheet...', 'info');
       }
-      const res = await fetch(url);
-      if (!res.ok) return false;
-      const data = await res.json();
+      // 1. ดึงตรงจากแท็บ Employees ของ Google Sheet (1viioRJ5I3BmqiD7KLwSG9_uNQ_9u_a8LYR-4GaPGuYI) ทันที
+      let data = await fetchEmployeesSheetDirectGviz();
+
+      // 2. หากดึงตรงไม่ได้ ค่อยลองดึงผ่าน Webhook URL
+      if (!data) {
+        const url = getWebhookUrl();
+        if (url) {
+          const res = await fetch(url);
+          if (res.ok) data = await res.json();
+        }
+      }
       if (data && data.success && Array.isArray(data.employees) && data.employees.length > 0) {
         let store = {};
         try {
@@ -255,7 +329,8 @@ const GoogleSheetSync = (function() {
           if (raw) store = JSON.parse(raw);
         } catch(e) {}
         
-        const existingEmps = store.employees || (window.DATAMANBHS_INITIAL ? window.DATAMANBHS_INITIAL.employees : []);
+        const initEmps = (window.DATAMANBHS_INITIAL && Array.isArray(window.DATAMANBHS_INITIAL.employees)) ? window.DATAMANBHS_INITIAL.employees : [];
+        const existingEmps = (Array.isArray(store.employees) && store.employees.length > 0) ? store.employees : initEmps;
 
         // ฟังก์ชันล้างฟอร์แมตวันที่ให้เป็น YYYY-MM-DD มาตรฐาน ป้องกันช่อง date input ว่างเปล่า และตัด T17:00:00.000Z
         function cleanDateStr(val) {
@@ -292,16 +367,18 @@ const GoogleSheetSync = (function() {
         store.employees = data.employees.map(newEmp => {
           const codeStr = String(newEmp.employee_code || '').trim();
           const exist = existingEmps.find(o => String(o.employee_code || '').trim() === codeStr);
-          const sDate = cleanDateStr(newEmp.start_date) || cleanDateStr(exist?.start_date);
-          const bDate = cleanDateStr(newEmp.birth_date) || cleanDateStr(exist?.birth_date);
+          const master = initEmps.find(o => String(o.employee_code || '').trim() === codeStr);
+          const sDate = cleanDateStr(newEmp.start_date) || cleanDateStr(exist?.start_date) || cleanDateStr(master?.start_date);
+          const bDate = cleanDateStr(newEmp.birth_date) || cleanDateStr(exist?.birth_date) || cleanDateStr(master?.birth_date);
           const rDate = cleanDateStr(newEmp.resigned_date) || cleanDateStr(exist?.resigned_date);
           return {
+            ...(master || {}),
             ...(exist || {}),
             ...newEmp,
             start_date: sDate,
             birth_date: bDate,
             resigned_date: rDate,
-            id: exist ? exist.id : (parseInt(codeStr) || Math.floor(Math.random() * 100000))
+            id: master ? master.id : (exist ? exist.id : (parseInt(codeStr) || Math.floor(Math.random() * 100000)))
           };
         });
 
@@ -570,4 +647,659 @@ const GoogleSheetSync = (function() {
     disconnect,
     updateBadges
   };
+})();
+
+/**
+ * ============================================================================
+ * Universal Employee Quick Editor (แก้ไขข้อมูล รูป / ชื่อ / รหัส / จุด / กะ ได้จากทุกหน้า)
+ * และซิงค์ข้อมูลสอดคล้องกันทุกหน้า (localStorage + employees_api.php + Google Sheet)
+ * ============================================================================
+ */
+(function() {
+  let gEditCurrentAvatar = '';
+  let gEditTargetEmpId = null;
+
+  function resolveAvatarPreviewUrl(avatar, fallbackName = 'User') {
+    if (typeof window.getEmployeeAvatarUrl === 'function') {
+      return window.getEmployeeAvatarUrl(avatar, fallbackName);
+    }
+    if (!avatar || !String(avatar).trim()) {
+      return 'https://ui-avatars.com/api/?name=' + encodeURIComponent(fallbackName) + '&background=ff7900&color=fff&size=256';
+    }
+    let s = String(avatar).trim();
+    if (s.startsWith('data:image/') || s.startsWith('blob:') || s.startsWith('http://') || s.startsWith('https://')) {
+      const m = s.match(/drive\.google\.com\/(?:file\/d\/|open\?id=)([a-zA-Z0-9_-]+)/);
+      if (m) return `https://drive.google.com/thumbnail?id=${m[1]}&sz=w400`;
+      return s;
+    }
+    const codeMatch = s.match(/(\d{8})/);
+    if (codeMatch) {
+      const isPng = s.toLowerCase().endsWith('.png') || codeMatch[1] === '24680046' || codeMatch[1] === '24680048';
+      s = `${codeMatch[1]}.${isPng ? 'png' : 'jpg'}`;
+    }
+    return `assets/uploads/employees/${s}`;
+  }
+
+  function compressUploadedAvatar(file, maxW = 320, maxH = 320, quality = 0.82) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          let w = img.width, h = img.height;
+          if (w > h && w > maxW) { h = Math.round((h * maxW) / w); w = maxW; }
+          else if (h >= w && h > maxH) { w = Math.round((w * maxH) / h); h = maxH; }
+          const canvas = document.createElement('canvas');
+          canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL('image/jpeg', quality));
+        };
+        img.onerror = reject;
+        img.src = ev.target.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function loadUnifiedStore() {
+    let store = null;
+    try {
+      const raw = localStorage.getItem('datamanbhs_attendance_v1');
+      if (raw) store = JSON.parse(raw);
+    } catch (e) {}
+    if (!store || !Array.isArray(store.employees) || store.employees.length === 0) {
+      store = window.DATAMANBHS_INITIAL ? JSON.parse(JSON.stringify(window.DATAMANBHS_INITIAL)) : { employees: [] };
+    }
+    return store;
+  }
+
+  function saveUnifiedStore(store, updatedEmp) {
+    localStorage.setItem('datamanbhs_attendance_v1', JSON.stringify(store));
+    // หากหน้าปัจจุบันมีตัวแปร appData (เช่น attendance.html) ให้อัปเดตทันทีด้วย
+    if (typeof window.appData === 'object' && window.appData && Array.isArray(window.appData.employees)) {
+      const idx = window.appData.employees.findIndex(e => String(e.id) === String(updatedEmp.id) || String(e.employee_code) === String(updatedEmp.employee_code));
+      if (idx !== -1) window.appData.employees[idx] = { ...window.appData.employees[idx], ...updatedEmp };
+    }
+    try {
+      fetch('employees_api.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'save_all',
+          employees: store.employees || [],
+          attendance: store.attendance || {},
+          daily_shifts: store.dailyShifts || store.daily_shifts || {}
+        })
+      }).catch(() => {});
+    } catch (e) {}
+
+    if (typeof GoogleSheetSync !== 'undefined' && GoogleSheetSync.hasWebhook() && updatedEmp) {
+      GoogleSheetSync.syncEditEmployee(updatedEmp);
+    }
+  }
+
+  function refreshCurrentPageUI() {
+    if (typeof window.initData === 'function') {
+      try { window.initData(); } catch (e) {}
+    }
+    if (typeof window.renderDashboard === 'function') {
+      try { window.renderDashboard(); } catch (e) {}
+    }
+    if (typeof window.renderChart === 'function') {
+      try { window.renderChart(); } catch (e) {}
+    }
+    if (typeof window.renderEmployees === 'function') {
+      try { window.renderEmployees(); } catch (e) {}
+    }
+  }
+
+  function ensureGlobalEditModalDOM() {
+    let modal = document.getElementById('global-quick-edit-emp-modal');
+    if (modal) return modal;
+
+    modal = document.createElement('div');
+    modal.id = 'global-quick-edit-emp-modal';
+    modal.className = 'fixed inset-0 z-[100] bg-slate-900/60 backdrop-blur-xs hidden flex items-center justify-center p-4';
+    modal.onclick = (e) => { if (e.target === modal) window.closeGlobalQuickEditEmployee(); };
+    modal.innerHTML = `
+      <div class="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-xl overflow-hidden flex flex-col max-h-[92vh]">
+        <div class="bg-gradient-to-r from-blue-600 to-indigo-700 p-4 px-5 text-white flex items-center justify-between shrink-0">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center text-lg">
+              <i class="fa-solid fa-user-pen"></i>
+            </div>
+            <div>
+              <h3 class="text-sm sm:text-base font-black">แก้ไขข้อมูลพนักงาน & รูปโปรไฟล์</h3>
+              <p class="text-[11px] text-blue-100">บันทึกแล้วข้อมูลจะซิงค์สอดคล้องกันทุกหน้าและ Google Sheet ทันที</p>
+            </div>
+          </div>
+          <button type="button" onclick="closeGlobalQuickEditEmployee()" class="text-white/80 hover:text-white p-1 text-lg cursor-pointer">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <form id="global-quick-edit-form" onsubmit="submitGlobalQuickEditEmployee(event)" class="p-5 overflow-y-auto space-y-4 flex-1 text-xs">
+          <!-- Photo Upload & Link Box -->
+          <div class="p-3.5 bg-slate-50 rounded-2xl border border-slate-200 flex flex-col sm:flex-row items-center gap-4">
+            <div class="relative shrink-0">
+              <img id="gq-edit-avatar-preview" src="" referrerpolicy="no-referrer" alt="Preview" class="w-24 h-24 rounded-2xl object-cover border-3 border-orange-500 shadow-md bg-white">
+            </div>
+            <div class="flex-1 w-full space-y-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <label class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold cursor-pointer transition inline-flex items-center gap-1.5 shadow-2xs">
+                  <i class="fa-solid fa-upload"></i> เลือกรูปจากเครื่อง
+                  <input type="file" id="gq-edit-avatar-file" accept="image/*" class="hidden">
+                </label>
+                <button type="button" id="gq-btn-open-full-page" class="px-3 py-1.5 bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200 rounded-xl font-bold transition cursor-pointer inline-flex items-center gap-1.5">
+                  <i class="fa-solid fa-up-right-from-square"></i> เปิดในหน้าทะเบียนเต็ม
+                </button>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-500 mb-0.5">หรือวางลิงก์รูปภาพ (Google Drive / URL):</label>
+                <input type="text" id="gq-edit-avatar-text" placeholder="วางลิงก์รูป Google Drive หรือชื่อไฟล์..." class="w-full bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+            <div class="sm:col-span-4">
+              <label class="block font-bold text-slate-700 mb-1">รหัสพนักงาน <span class="text-rose-500">*</span></label>
+              <input type="text" id="gq-edit-code" required class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+            <div class="sm:col-span-3">
+              <label class="block font-bold text-slate-700 mb-1">คำนำหน้า</label>
+              <select id="gq-edit-title" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-2 font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="นาย">นาย</option>
+                <option value="นาง">นาง</option>
+                <option value="นางสาว">นางสาว</option>
+              </select>
+            </div>
+            <div class="sm:col-span-5">
+              <label class="block font-bold text-slate-700 mb-1">ชื่อเล่น</label>
+              <input type="text" id="gq-edit-nickname" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-bold text-orange-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">ชื่อจริง <span class="text-rose-500">*</span></label>
+              <input type="text" id="gq-edit-firstname" required class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">นามสกุล</label>
+              <input type="text" id="gq-edit-lastname" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">เครื่องจักร</label>
+              <select id="gq-edit-machine" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="BHS">BHS</option>
+                <option value="YUELI">YUELI</option>
+                <option value="ISOWA">ISOWA</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">กะการทำงาน</label>
+              <select id="gq-edit-shift" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="A">กะ A</option>
+                <option value="B">กะ B</option>
+                <option value="AB">กะ AB (กลาง)</option>
+                <option value="Normal">Normal</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">จุดประจำการ (Station)</label>
+              <input type="text" id="gq-edit-station" list="gq-station-datalist" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-bold text-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <datalist id="gq-station-datalist">
+                <option value="Host">Host (หัวหน้ากะ)</option>
+                <option value="M1">M1</option>
+                <option value="SF-C">SF-C</option>
+                <option value="M2">M2</option>
+                <option value="M3">M3</option>
+                <option value="SF-B">SF-B</option>
+                <option value="M5">M5</option>
+                <option value="DOUBLE">DOUBLE</option>
+                <option value="Control">Control</option>
+                <option value="Stacker">Stacker</option>
+                <option value="สำนักงาน BHS">สำนักงาน BHS</option>
+              </datalist>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">ตำแหน่งงาน</label>
+              <input type="text" id="gq-edit-position" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">สถานะการทำงาน</label>
+              <select id="gq-edit-status" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="active">🟢 ปฏิบัติงานอยู่ (Active)</option>
+                <option value="probation">🟡 ทดลองงาน (Probation)</option>
+                <option value="resigned">🟠 ลาออก -> ย้ายเข้าประวัติพนักงานเก่า</option>
+                <option value="terminated">🔴 พ้นสภาพ / ไล่ออก -> ย้ายเข้าประวัติพนักงานเก่า</option>
+                <option value="suspended">⚪ พักงาน (Suspended)</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="gq-resigned-history-box" class="p-3.5 bg-amber-50/90 border-2 border-amber-200 rounded-2xl space-y-2.5">
+            <div class="font-black text-amber-950 text-xs flex items-center gap-1.5">
+              <i class="fa-solid fa-folder-open text-amber-600"></i> บันทึกประวัติพนักงานเก่า / การลาออก (ใช้เก็บประวัติ)
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="block font-bold text-amber-900 text-[11px] mb-1">วันที่มีผลการลาออก / พ้นสภาพ:</label>
+                <input type="date" id="gq-edit-resigneddate" class="w-full bg-white border border-amber-300 rounded-xl px-2.5 py-1.5 font-bold text-slate-900">
+              </div>
+              <div>
+                <label class="block font-bold text-amber-900 text-[11px] mb-1">สาเหตุการออก / บันทึกประวัติการทำงาน:</label>
+                <input type="text" id="gq-edit-notes" placeholder="เช่น ลาออกกลับภูมิลำเนา / ประวัติการทำงานดี..." class="w-full bg-white border border-amber-300 rounded-xl px-2.5 py-1.5 font-medium text-slate-900">
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">วันเริ่มงาน</label>
+              <input type="date" id="gq-edit-startdate" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">วันเกิด</label>
+              <input type="date" id="gq-edit-birthdate" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">เบอร์โทรศัพท์</label>
+              <input type="text" id="gq-edit-phone" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
+            <button type="button" onclick="closeGlobalQuickEditEmployee()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 font-bold hover:bg-slate-50 cursor-pointer">
+              ยกเลิก
+            </button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black shadow-sm flex items-center gap-1.5 cursor-pointer">
+              <i class="fa-solid fa-floppy-disk"></i> บันทึกการแก้ไข
+            </button>
+          </div>
+        </form>
+      </div>
+    `;
+    document.body.appendChild(modal);
+
+    const fileInput = document.getElementById('gq-edit-avatar-file');
+    fileInput.addEventListener('change', async (ev) => {
+      const f = ev.target.files && ev.target.files[0];
+      if (!f) return;
+      try {
+        const b64 = await compressUploadedAvatar(f);
+        gEditCurrentAvatar = b64;
+        document.getElementById('gq-edit-avatar-preview').src = b64;
+        document.getElementById('gq-edit-avatar-text').value = '(รูปภาพใหม่ที่อัปโหลด)';
+      } catch (err) {
+        alert('ไม่สามารถอ่านไฟล์รูปภาพได้');
+      }
+    });
+
+    const textInput = document.getElementById('gq-edit-avatar-text');
+    textInput.addEventListener('input', (ev) => {
+      const val = (ev.target.value || '').trim();
+      if (val && val !== '(รูปภาพใหม่ที่อัปโหลด)') {
+        gEditCurrentAvatar = val;
+        const fn = document.getElementById('gq-edit-firstname').value || 'User';
+        document.getElementById('gq-edit-avatar-preview').src = resolveAvatarPreviewUrl(val, fn);
+      }
+    });
+
+    return modal;
+  }
+
+  window.openGlobalQuickEditEmployee = function(empIdOrCode) {
+    if (typeof window.closeAvatarModal === 'function') {
+      try { window.closeAvatarModal(); } catch (e) {}
+    }
+    // หากอยู่หน้า employees.html ที่มี openEditEmployeeModal อยู่แล้ว ให้เปิด Modal เต็มของหน้านั้นทันที
+    if (typeof window.openEditEmployeeModal === 'function') {
+      window.openEditEmployeeModal(empIdOrCode);
+      return;
+    }
+
+    const store = loadUnifiedStore();
+    const emp = (store.employees || []).find(e => String(e.id) === String(empIdOrCode) || String(e.employee_code) === String(empIdOrCode));
+    if (!emp) return;
+
+    gEditTargetEmpId = emp.id;
+    gEditCurrentAvatar = emp.avatar || '';
+
+    const modal = ensureGlobalEditModalDOM();
+    document.getElementById('gq-edit-avatar-preview').src = resolveAvatarPreviewUrl(emp.avatar, emp.first_name);
+    document.getElementById('gq-edit-avatar-text').value = (emp.avatar && !String(emp.avatar).startsWith('data:image/')) ? emp.avatar : '';
+    document.getElementById('gq-edit-code').value = emp.employee_code || '';
+    document.getElementById('gq-edit-title').value = emp.title || 'นาย';
+    document.getElementById('gq-edit-firstname').value = emp.first_name || '';
+    document.getElementById('gq-edit-lastname').value = emp.last_name || '';
+    document.getElementById('gq-edit-nickname').value = emp.nickname || '';
+    document.getElementById('gq-edit-machine').value = emp.machine || 'BHS';
+    document.getElementById('gq-edit-shift').value = emp.shift || 'A';
+    document.getElementById('gq-edit-station').value = emp.station || '';
+    document.getElementById('gq-edit-position').value = emp.position || '';
+    document.getElementById('gq-edit-status').value = (emp.status || 'active').toLowerCase();
+    document.getElementById('gq-edit-startdate').value = (emp.start_date || '').slice(0, 10);
+    document.getElementById('gq-edit-birthdate').value = (emp.birth_date || '').slice(0, 10);
+    document.getElementById('gq-edit-phone').value = emp.phone || '';
+    if (document.getElementById('gq-edit-resigneddate')) document.getElementById('gq-edit-resigneddate').value = (emp.resigned_date || '').slice(0, 10);
+    if (document.getElementById('gq-edit-notes')) document.getElementById('gq-edit-notes').value = emp.notes || '';
+
+    const fullBtn = document.getElementById('gq-btn-open-full-page');
+    if (fullBtn) {
+      fullBtn.onclick = () => {
+        window.location.href = 'employees.html?edit=' + encodeURIComponent(emp.id);
+      };
+    }
+
+    modal.classList.remove('hidden');
+  };
+
+  window.closeGlobalQuickEditEmployee = function() {
+    const modal = document.getElementById('global-quick-edit-emp-modal');
+    if (modal) modal.classList.add('hidden');
+  };
+
+  window.submitGlobalQuickEditEmployee = function(event) {
+    event.preventDefault();
+    const store = loadUnifiedStore();
+    const idx = (store.employees || []).findIndex(e => String(e.id) === String(gEditTargetEmpId));
+    if (idx === -1) return;
+
+    const oldEmp = store.employees[idx];
+    const updatedEmp = {
+      ...oldEmp,
+      employee_code: document.getElementById('gq-edit-code').value.trim(),
+      title: document.getElementById('gq-edit-title').value,
+      first_name: document.getElementById('gq-edit-firstname').value.trim(),
+      last_name: document.getElementById('gq-edit-lastname').value.trim(),
+      nickname: document.getElementById('gq-edit-nickname').value.trim(),
+      machine: document.getElementById('gq-edit-machine').value,
+      shift: document.getElementById('gq-edit-shift').value,
+      station: document.getElementById('gq-edit-station').value.trim(),
+      position: document.getElementById('gq-edit-position').value.trim(),
+      status: document.getElementById('gq-edit-status').value,
+      start_date: document.getElementById('gq-edit-startdate').value,
+      birth_date: document.getElementById('gq-edit-birthdate').value,
+      phone: document.getElementById('gq-edit-phone').value.trim(),
+      resigned_date: document.getElementById('gq-edit-resigneddate') ? document.getElementById('gq-edit-resigneddate').value : (oldEmp.resigned_date || ''),
+      notes: document.getElementById('gq-edit-notes') ? document.getElementById('gq-edit-notes').value.trim() : (oldEmp.notes || ''),
+      avatar: gEditCurrentAvatar,
+      updated_at: new Date().toISOString().slice(0, 19).replace('T', ' ')
+    };
+
+    store.employees[idx] = updatedEmp;
+    saveUnifiedStore(store, updatedEmp);
+    window.closeGlobalQuickEditEmployee();
+    refreshCurrentPageUI();
+
+    if (typeof Swal !== 'undefined') {
+      Swal.fire({
+        icon: 'success',
+        title: 'บันทึกข้อมูลเรียบร้อย',
+        text: `อัปเดตข้อมูลคุณ ${updatedEmp.first_name} (${updatedEmp.employee_code}) สอดคล้องกันทุกหน้าแล้ว`,
+        timer: 2000,
+        showConfirmButton: false
+      });
+    }
+  };
+
+  
+  // ============================================================================
+  // ระบบจัดการ "จุดบันทึกประวัติพนักงานเก่า (ลาออก / พ้นสภาพ)" ใช้ร่วมกันทุกหน้า
+  // ============================================================================
+  window.isFormerEmployeeStatus = function(emp) {
+    if (!emp) return false;
+    const st = String(emp.status || 'active').trim().toLowerCase();
+    return ['resigned', 'terminated', 'dismissed', 'ลาออก', 'ไล่ออก', 'พ้นสภาพ'].includes(st);
+  };
+
+  window.openRecordFormerEmployeeModal = function(preselectedEmpId = null) {
+    const store = loadUnifiedStore();
+    const allEmps = store.employees || [];
+    let targetEmp = preselectedEmpId
+      ? allEmps.find(e => String(e.id) === String(preselectedEmpId) || String(e.employee_code) === String(preselectedEmpId))
+      : null;
+
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const optionsHtml = allEmps.map(e => {
+      const isF = window.isFormerEmployeeStatus(e);
+      const sel = (targetEmp && String(targetEmp.id) === String(e.id)) ? 'selected' : '';
+      return `<option value="${e.id}" ${sel}>${e.employee_code} - ${e.first_name} ${e.last_name || ''} (${e.nickname || '-'}) [${e.machine} กะ ${e.shift} • จุด ${e.station || '-'}] ${isF ? '(อยู่หน้าประวัติพนักงานเก่าแล้ว)' : ''}</option>`;
+    }).join('');
+
+    const initStatus = (targetEmp && ['resigned', 'terminated'].includes(targetEmp.status)) ? targetEmp.status : 'resigned';
+    const initDate = (targetEmp && targetEmp.resigned_date) ? targetEmp.resigned_date.slice(0, 10) : todayStr;
+    const initStation = (targetEmp && (targetEmp.last_station || targetEmp.station)) ? (targetEmp.last_station || targetEmp.station) : '';
+    const initNotes = (targetEmp && targetEmp.notes) ? targetEmp.notes : '';
+
+    if (typeof Swal === 'undefined') return;
+    Swal.fire({
+      title: `<div class="text-base sm:text-lg font-black text-slate-900 flex items-center justify-center gap-2"><i class="fa-solid fa-folder-plus text-amber-600"></i> บันทึกประวัติพนักงานเก่า / แจ้งลาออก</div>`,
+      width: 560,
+      html: `
+        <div class="text-left text-xs space-y-3.5 mt-2">
+          <div class="p-3 bg-amber-50 border border-amber-200 rounded-2xl text-amber-900 font-semibold leading-relaxed">
+            <i class="fa-solid fa-circle-info text-amber-600 mr-1"></i>
+            เมื่อบันทึกเป็นพนักงานลาออก/พ้นสภาพ ระบบจะ<strong>คืนช่องจุดประจำการในผังให้ว่างอัตโนมัติ</strong> และย้ายข้อมูลพนักงานไปเก็บไว้ใน <strong>"จุดบันทึกประวัติพนักงานเก่า"</strong>
+          </div>
+
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">เลือกพนักงาน:</label>
+            <select id="swal-former-emp-id" class="w-full p-2.5 border-2 border-slate-300 rounded-xl text-xs font-bold bg-white text-slate-900 focus:outline-none focus:border-amber-500">
+              ${optionsHtml}
+            </select>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">ประเภทการพ้นสภาพ:</label>
+              <select id="swal-former-status" class="w-full p-2.5 border-2 border-slate-300 rounded-xl text-xs font-bold bg-white text-slate-900 focus:outline-none focus:border-amber-500">
+                <option value="resigned" ${initStatus==='resigned'?'selected':''}>🟠 ลาออกเอง (Resigned)</option>
+                <option value="terminated" ${initStatus==='terminated'?'selected':''}>🔴 พ้นสภาพ / เลิกจ้าง (Terminated)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">วันที่มีผล (วันที่ออก):</label>
+              <input type="date" id="swal-former-date" value="${initDate}" class="w-full p-2 border-2 border-slate-300 rounded-xl text-xs font-bold bg-white text-slate-900 focus:outline-none focus:border-amber-500">
+            </div>
+          </div>
+
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">จุดประจำการสุดท้ายก่อนออก (เก็บเป็นประวัติ):</label>
+            <input type="text" id="swal-former-station" value="${initStation}" placeholder="เช่น M3, Stacker, SF-B, Control..." class="w-full p-2.5 border-2 border-slate-300 rounded-xl text-xs font-bold bg-white text-slate-900 focus:outline-none focus:border-amber-500">
+          </div>
+
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">สาเหตุการลาออก & บันทึกประวัติการทำงาน:</label>
+            <textarea id="swal-former-notes" rows="3" placeholder="ระบุสาเหตุการออก, พฤติกรรมการทำงาน, หรือหมายเหตุเผื่อตรวจสอบย้อนหลัง..." class="w-full p-2.5 border-2 border-slate-300 rounded-xl text-xs font-medium bg-white text-slate-900 focus:outline-none focus:border-amber-500">${initNotes}</textarea>
+          </div>
+        </div>
+      `,
+      showCancelButton: true,
+      confirmButtonText: '<i class="fa-solid fa-floppy-disk mr-1"></i> บันทึกเข้าประวัติพนักงานเก่า',
+      cancelButtonText: 'ยกเลิก',
+      confirmButtonColor: '#d97706',
+      cancelButtonColor: '#64748b',
+      didOpen: () => {
+        const empSelect = document.getElementById('swal-former-emp-id');
+        empSelect.addEventListener('change', () => {
+          const selEmp = allEmps.find(e => String(e.id) === String(empSelect.value));
+          if (selEmp) {
+            document.getElementById('swal-former-station').value = selEmp.last_station || selEmp.station || '';
+            document.getElementById('swal-former-notes').value = selEmp.notes || '';
+            if (selEmp.resigned_date) document.getElementById('swal-former-date').value = selEmp.resigned_date.slice(0, 10);
+          }
+        });
+      },
+      preConfirm: () => {
+        return {
+          empId: document.getElementById('swal-former-emp-id').value,
+          status: document.getElementById('swal-former-status').value,
+          resignedDate: document.getElementById('swal-former-date').value,
+          lastStation: document.getElementById('swal-former-station').value.trim(),
+          notes: document.getElementById('swal-former-notes').value.trim()
+        };
+      }
+    }).then((res) => {
+      if (!res.isConfirmed || !res.value) return;
+      const { empId, status, resignedDate, lastStation, notes } = res.value;
+      const idx = (store.employees || []).findIndex(e => String(e.id) === String(empId));
+      if (idx === -1) return;
+
+      const updated = {
+        ...store.employees[idx],
+        status: status,
+        resigned_date: resignedDate,
+        last_station: lastStation || store.employees[idx].station || '',
+        station: lastStation || store.employees[idx].station || '',
+        notes: notes,
+        updated_at: new Date().toISOString().slice(0, 19).replace('T', ' ')
+      };
+      store.employees[idx] = updated;
+      saveUnifiedStore(store, updated);
+      refreshCurrentPageUI();
+
+      Swal.fire({
+        icon: 'success',
+        title: 'บันทึกประวัติพนักงานเก่าเรียบร้อย',
+        text: `ย้ายคุณ ${updated.first_name} (${updated.employee_code}) ไปยังจุดบันทึกประวัติพนักงานเก่าแล้ว`,
+        timer: 2200,
+        showConfirmButton: false
+      });
+    });
+  };
+
+  window.restoreFormerEmployeeToActive = function(empId) {
+    const store = loadUnifiedStore();
+    const idx = (store.employees || []).findIndex(e => String(e.id) === String(empId));
+    if (idx === -1) return;
+    const emp = store.employees[idx];
+
+    Swal.fire({
+      title: `รับคุณ ${emp.first_name} (${emp.nickname || '-'}) กลับเข้าทำงาน?`,
+      text: 'ระบบจะเปลี่ยนสถานะกลับเป็น "ปฏิบัติงานอยู่ (Active)" และส่งไปที่ช่องรอจัดตำแหน่งในผัง',
+      icon: 'question',
+      showCancelButton: true,
+      confirmButtonText: '<i class="fa-solid fa-rotate-left mr-1"></i> ยืนยันรับกลับเข้าทำงาน',
+      cancelButtonText: 'ยกเลิก',
+      confirmButtonColor: '#10b981',
+      cancelButtonColor: '#64748b'
+    }).then((res) => {
+      if (!res.isConfirmed) return;
+      const updated = {
+        ...emp,
+        status: 'active',
+        resigned_date: '',
+        updated_at: new Date().toISOString().slice(0, 19).replace('T', ' ')
+      };
+      store.employees[idx] = updated;
+      saveUnifiedStore(store, updated);
+      refreshCurrentPageUI();
+      Swal.fire({
+        icon: 'success',
+        title: 'คืนสถานะปฏิบัติงานเรียบร้อย',
+        timer: 1800,
+        showConfirmButton: false
+      });
+    });
+  };
+
+  window.buildFormerEmployeesCardsHtml = function(formerList) {
+    if (!Array.isArray(formerList) || formerList.length === 0) {
+      return `
+        <div class="col-span-full py-8 px-4 text-center bg-slate-50/80 rounded-2xl border border-dashed border-slate-300 text-xs text-slate-500 font-bold">
+          <i class="fa-solid fa-folder-open text-2xl text-slate-300 block mb-1.5"></i>
+          ยังไม่มีรายชื่อในจุดบันทึกประวัติพนักงานเก่า (สามารถกดปุ่ม "+ บันทึกพนักงานลาออก / เก็บประวัติ" ด้านขวาบนเพื่อบันทึกได้ทันที)
+        </div>
+      `;
+    }
+
+    return formerList.map(emp => {
+      const avatarSrc = resolveAvatarPreviewUrl(emp.avatar, emp.first_name);
+      const isTerm = String(emp.status || '').toLowerCase() === 'terminated';
+      const statusBadge = isTerm
+        ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-rose-100 text-rose-900 border border-rose-300"><i class="fa-solid fa-ban mr-1"></i>พ้นสภาพ / เลิกจ้าง</span>`
+        : `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-amber-100 text-amber-900 border border-amber-300"><i class="fa-solid fa-door-open mr-1"></i>ลาออกแล้ว</span>`;
+      const lastSt = emp.last_station || emp.station || '-';
+      const rDate = emp.resigned_date ? emp.resigned_date.slice(0, 10) : 'ไม่ระบุวันที่';
+      const sDate = emp.start_date ? emp.start_date.slice(0, 10) : '-';
+
+      return `
+        <div class="bg-gradient-to-br from-slate-50 via-white to-amber-50/40 rounded-3xl p-4 sm:p-5 border-2 border-slate-300 hover:border-amber-400 shadow-xs hover:shadow-md transition flex flex-col justify-between space-y-3.5">
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-center gap-3.5 min-w-0">
+              <div class="relative shrink-0 cursor-pointer" onclick="if(typeof openAvatarPreview==='function') openAvatarPreview(${emp.id}); else openGlobalQuickEditEmployee(${emp.id});" title="คลิกดูรูป / ข้อมูล">
+                <img src="${avatarSrc}" referrerpolicy="no-referrer" class="w-16 h-16 sm:w-18 sm:h-18 rounded-2xl object-cover border-2 border-slate-400 grayscale-[20%] shadow-sm hover:grayscale-0 transition" alt="">
+                <span class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full ${isTerm ? 'bg-rose-600' : 'bg-amber-500'} text-white text-[10px] flex items-center justify-center shadow border border-white">
+                  <i class="fa-solid ${isTerm ? 'fa-ban' : 'fa-door-open'}"></i>
+                </span>
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  ${statusBadge}
+                  <span class="font-mono text-xs font-bold text-slate-500 cursor-pointer hover:text-blue-600 hover:underline" onclick="openGlobalQuickEditEmployee(${emp.id})">${emp.employee_code || '-'}</span>
+                </div>
+                <div class="font-black text-base text-slate-900 mt-1 cursor-pointer hover:text-blue-600 hover:underline truncate" onclick="openGlobalQuickEditEmployee(${emp.id})">
+                  ${emp.first_name || ''} ${emp.last_name || ''} <span class="text-orange-600">(${emp.nickname || '-'})</span>
+                </div>
+                <div class="text-xs font-bold text-slate-600 mt-0.5 flex items-center gap-1.5 flex-wrap">
+                  <span class="px-2 py-0.5 rounded-md bg-slate-200 text-slate-800 font-black text-[11px]">อดีต: ${emp.machine || 'BHS'} กะ ${emp.shift || '-'}</span>
+                  <span class="px-2 py-0.5 rounded-md bg-blue-50 text-blue-800 border border-blue-200 font-black text-[11px]">จุดสุดท้าย: ${lastSt}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-2xl bg-white border border-slate-200 text-xs space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-slate-500 font-semibold"><i class="fa-regular fa-calendar-check text-emerald-600 mr-1"></i>วันเริ่มงาน:</span>
+              <span class="font-bold text-slate-800 font-mono">${sDate}</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-rose-700 font-bold"><i class="fa-regular fa-calendar-xmark text-rose-600 mr-1"></i>วันที่มีผลออก:</span>
+              <span class="font-black text-rose-700 font-mono">${rDate}</span>
+            </div>
+            <div class="pt-1.5 border-t border-slate-100">
+              <span class="text-slate-500 font-bold block mb-0.5"><i class="fa-solid fa-file-lines text-amber-600 mr-1"></i>สาเหตุการออก / บันทึกประวัติ:</span>
+              <p class="text-slate-800 font-semibold bg-amber-50/70 p-2 rounded-xl border border-amber-200/80">${emp.notes ? emp.notes : '<span class="text-slate-400 italic">ยังไม่ได้ระบุสาเหตุ (กดปุ่มบันทึกประวัติเพื่อเพิ่มรายละเอียด)</span>'}</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-1.5 pt-1 text-xs">
+            <button type="button" onclick="openRecordFormerEmployeeModal(${emp.id})" class="py-2 px-2.5 bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-xl font-black transition flex items-center justify-center gap-1 cursor-pointer shadow-2xs" title="บันทึกวันที่ออก / สาเหตุ / ประวัติ">
+              <i class="fa-solid fa-file-pen"></i> บันทึกประวัติ
+            </button>
+            <button type="button" onclick="openGlobalQuickEditEmployee(${emp.id})" class="py-2 px-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold transition flex items-center justify-center gap-1 cursor-pointer shadow-2xs" title="แก้ไขข้อมูลส่วนตัว / รูปภาพ">
+              <i class="fa-solid fa-user-pen"></i> แก้ไขข้อมูล
+            </button>
+            <button type="button" onclick="restoreFormerEmployeeToActive(${emp.id})" class="py-2 px-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-xl font-bold transition flex items-center justify-center gap-1 cursor-pointer" title="คืนสถานะกลับเป็นพนักงานปัจจุบัน">
+              <i class="fa-solid fa-rotate-left"></i> รับกลับ
+            </button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  };
+
+  // Auto-open edit modal on employees.html if URL has ?edit=<id>
+  document.addEventListener('DOMContentLoaded', () => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const editId = params.get('edit');
+      if (editId && typeof window.openEditEmployeeModal === 'function') {
+        setTimeout(() => {
+          window.openEditEmployeeModal(editId);
+        }, 350);
+      }
+    } catch (e) {}
+  });
 })();

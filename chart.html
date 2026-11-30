@@ -47,7 +47,7 @@
   <!-- Top Global Navigation Bar -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-50 shadow-xs">
     <div class="max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="flex items-center justify-between h-16">
+      <div class="flex flex-wrap items-center justify-between min-h-[64px] py-2.5 gap-3">
         
         <!-- Brand & Title -->
         <a href="dashboard.html" class="flex items-center gap-3">
@@ -85,35 +85,11 @@
             <span>Butget</span>
           </a>
 
-          <!-- 4. ระเบียนพนักงานผลิต (รวมระบบพนักงานทั้งหมด) -->
-          <div class="relative group inline-block text-left">
-            <a href="dashboard.html" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl transition bg-gradient-to-r from-orange-500 to-amber-600 text-white shadow-sm border border-orange-400 font-black">
-              <i class="fa-solid fa-id-card-clip text-white"></i>
-              <span>ระเบียนพนักงานผลิต</span>
-              <i class="fa-solid fa-chevron-down text-[10px] ml-0.5 opacity-75"></i>
-            </a>
-            <div class="absolute left-0 mt-1 w-52 bg-white rounded-2xl shadow-xl border border-slate-200 py-1.5 hidden group-hover:block z-50 animate-scaleIn">
-              <a href="dashboard.html" class="flex items-center gap-2 px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-orange-50 hover:text-orange-600 transition">
-                <i class="fa-solid fa-chart-pie text-orange-500 w-4"></i> แดชบอร์ดภาพรวม
-              </a>
-              <a href="employees.html" class="flex items-center gap-2 px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-orange-50 hover:text-orange-600 transition">
-                <i class="fa-solid fa-users text-blue-500 w-4"></i> ทะเบียนพนักงาน & ประวัติ
-              </a>
-              <a href="chart.html" class="flex items-center gap-2 px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-orange-50 hover:text-orange-600 transition">
-                <i class="fa-solid fa-sitemap text-indigo-500 w-4"></i> ผังประจำจุด & กะ
-              </a>
-              <a href="attendance.html" class="flex items-center gap-2 px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-orange-50 hover:text-orange-600 transition">
-                <i class="fa-solid fa-calendar-check text-emerald-500 w-4"></i> บันทึกเวลาทำงาน
-              </a>
-              <a href="kpi.html" class="flex items-center gap-2 px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-orange-50 hover:text-orange-600 transition">
-                <i class="fa-solid fa-chart-line text-rose-500 w-4"></i> สรุป KPI ฝ่ายผลิต
-              </a>
-              <div class="border-t border-slate-100 my-1"></div>
-              <a href="users.html" class="flex items-center gap-2 px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-orange-50 hover:text-orange-600 transition">
-                <i class="fa-solid fa-user-gear text-slate-500 w-4"></i> จัดการผู้ใช้งาน
-              </a>
-            </div>
-          </div>
+          <!-- 4. ระเบียนพนักงานผลิต -->
+          <a href="employees.html" onclick="return openEmployeePageWithEffect(event, 'employees.html')" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl transition-all duration-200 hover:scale-105 hover:shadow-md bg-gradient-to-r from-orange-500 to-amber-600 text-white shadow-sm border border-orange-400 font-black">
+            <i class="fa-solid fa-id-card-clip text-white"></i>
+            <span>ระเบียนพนักงานผลิต</span>
+          </a>
         </nav>
       </div>
     </div>
@@ -137,9 +113,6 @@
         </a>
         <a href="attendance.html" class="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition">
           <i class="fa-solid fa-calendar-check mr-1"></i> บันทึกเวลาทำงาน
-        </a>
-        <a href="kpi.html" class="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition">
-          <i class="fa-solid fa-chart-line mr-1"></i> สรุป KPI ฝ่ายผลิต
         </a>
         <a href="users.html" class="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition">
           <i class="fa-solid fa-user-gear mr-1"></i> จัดการผู้ใช้งาน
@@ -262,6 +235,34 @@
         </div>
 
       </div>
+      <!-- ========================================== -->
+      <!-- จุดบันทึกประวัติพนักงานเก่า (ลาออก / พ้นสภาพ) -->
+      <!-- ========================================== -->
+      <div id="former-employees-archive-section" class="bg-white rounded-3xl border-2 border-amber-300 shadow-sm p-5 sm:p-6 space-y-4 mt-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3.5 border-b border-amber-200">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 text-white flex items-center justify-center text-lg shadow-xs shrink-0">
+              <i class="fa-solid fa-folder-open"></i>
+            </div>
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h2 class="text-base sm:text-lg font-black text-slate-900">จุดบันทึกประวัติพนักงานเก่า (ลาออก / พ้นสภาพ)</h2>
+                <span id="former-employees-count-badge" class="px-2.5 py-0.5 rounded-full text-xs font-black bg-amber-100 text-amber-900 border border-amber-300">0 คน</span>
+              </div>
+              <p class="text-xs text-slate-500 font-medium mt-0.5">พนักงานที่ลาออกหรือพ้นสภาพจะถูกย้ายมาเก็บประวัติที่นี่อัตโนมัติ (ไม่ไปทับช่องจุดประจำการในผัง)</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button type="button" onclick="openRecordFormerEmployeeModal()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs shadow-xs transition flex items-center gap-1.5 cursor-pointer">
+              <i class="fa-solid fa-folder-plus"></i> + บันทึกพนักงานลาออก / เก็บประวัติ
+            </button>
+          </div>
+        </div>
+
+        <div id="former-employees-archive-container" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          <!-- Injected by JS -->
+        </div>
+      </div>
 
     </div>
 
@@ -307,9 +308,14 @@
         </div>
       </div>
 
-      <button type="button" onclick="closeAvatarModal()" class="w-full py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-bold transition">
-        ปิดหน้าต่าง
-      </button>
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" onclick="openGlobalQuickEditEmployee(currentPreviewEmpId)" class="py-2.5 px-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-black transition flex items-center justify-center gap-1.5 cursor-pointer shadow-xs">
+          <i class="fa-solid fa-pen-to-square"></i> แก้ไขข้อมูล / รูป
+        </button>
+        <button type="button" onclick="closeAvatarModal()" class="py-2.5 px-3 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-bold transition cursor-pointer">
+          ปิดหน้าต่าง
+        </button>
+      </div>
     </div>
   </div>
 
@@ -696,8 +702,20 @@
       const store = getStoreData();
       const allEmps = store.employees || [];
 
-      // Filter by machine
-      const emps = allEmps.filter(e => e.machine === machine);
+      // แยกพนักงานที่ปฏิบัติงานอยู่ กับ พนักงานเก่าที่ลาออก/พ้นสภาพ
+      const isFormer = (e) => (typeof window.isFormerEmployeeStatus === 'function')
+        ? window.isFormerEmployeeStatus(e)
+        : ['resigned', 'terminated', 'dismissed', 'ลาออก', 'ไล่ออก', 'พ้นสภาพ'].includes(String(e.status || '').trim().toLowerCase());
+
+      // พนักงานที่ยังปฏิบัติงานอยู่ในเครื่องจักรนี้
+      const emps = allEmps.filter(e => e.machine === machine && !isFormer(e));
+
+      // พนักงานเก่า (ลาออก / พ้นสภาพ) ทั้งหมด (เรียงเครื่องจักรที่เลือกขึ้นก่อน)
+      const formerEmps = allEmps.filter(e => isFormer(e)).sort((a, b) => {
+        if (a.machine === machine && b.machine !== machine) return -1;
+        if (a.machine !== machine && b.machine === machine) return 1;
+        return String(b.resigned_date || '').localeCompare(String(a.resigned_date || ''));
+      });
 
       // Dept Heads / Office (shift AB / Normal or Office)
       const deptHeads = emps.filter(e => e.shift === 'AB' || e.shift === 'Normal' || (e.station && e.station.includes('สำนักงาน')));
@@ -715,7 +733,7 @@
       const shiftA = emps.filter(e => e.shift === 'A' && activeStationsA.includes(e.station));
       const shiftB = emps.filter(e => e.shift === 'B' && activeStationsB.includes(e.station));
 
-      // Unassigned / Waiting Pool: Any employee in this machine (not Dept Head) whose station is unassigned or not in active stations
+      // Unassigned / Waiting Pool: Any active employee in this machine (not Dept Head) whose station is unassigned or not in active stations
       const deptHeadIds = new Set(deptHeads.map(d => d.id));
       const assignedIds = new Set([...shiftA.map(e => e.id), ...shiftB.map(e => e.id)]);
       const unassignedEmps = emps.filter(e => !deptHeadIds.has(e.id) && !assignedIds.has(e.id));
@@ -724,6 +742,14 @@
       renderUnassignedPool(unassignedEmps);
       renderShiftTiers('A', shiftA, customA, document.getElementById('shift-a-tiers-container'));
       renderShiftTiers('B', shiftB, customB, document.getElementById('shift-b-tiers-container'));
+
+      // Render Former Employees History Archive
+      const formerContainer = document.getElementById('former-employees-archive-container');
+      const formerBadge = document.getElementById('former-employees-count-badge');
+      if (formerBadge) formerBadge.textContent = `${formerEmps.length} คน`;
+      if (formerContainer && typeof window.buildFormerEmployeesCardsHtml === 'function') {
+        formerContainer.innerHTML = window.buildFormerEmployeesCardsHtml(formerEmps);
+      }
 
       // Update counters
       document.getElementById('shift-a-count').textContent = `${shiftA.length} คน (จาก ${activeStationsA.length} จุด)`;
@@ -746,9 +772,9 @@
             <div class="flex items-center gap-4">
               <div class="relative shrink-0 cursor-pointer" onclick="openAvatarPreview(${h.id})" title="คลิกดูรูปขยาย">
                 ${avatarSrc ? `
-                  <img src="${avatarSrc}" referrerpolicy="no-referrer" class="w-16 h-16 sm:w-18 sm:h-18 rounded-2xl object-cover border-3 border-amber-400 shadow-md hover:scale-105 transition" alt="">
+                  <img src="${avatarSrc}" referrerpolicy="no-referrer" class="w-20 h-20 rounded-2xl object-cover border-3 border-amber-400 shadow-md hover:scale-105 transition" alt="">
                 ` : `
-                  <div class="w-16 h-16 sm:w-18 sm:h-18 rounded-2xl bg-amber-500 text-slate-950 font-black flex items-center justify-center text-2xl hover:scale-105 transition">
+                  <div class="w-20 h-20 rounded-2xl bg-amber-500 text-slate-950 font-black flex items-center justify-center text-2xl hover:scale-105 transition">
                     ${h.nickname || h.first_name[0]}
                   </div>
                 `}
@@ -758,14 +784,14 @@
               </div>
               <div>
                 <div class="flex items-center gap-2">
-                  <span class="font-black text-base sm:text-lg">${h.first_name} ${h.last_name || ''}</span>
+                  <span class="font-black text-base sm:text-lg cursor-pointer hover:text-amber-300 hover:underline" onclick="openGlobalQuickEditEmployee(${h.id})" title="คลิกเพื่อแก้ไขข้อมูล / รูปพนักงาน">${h.first_name} ${h.last_name || ''} <i class="fa-solid fa-pen-to-square text-xs opacity-80 ml-1"></i></span>
                   <span class="text-amber-400 font-black text-base sm:text-lg">(${h.nickname || '-'})</span>
                 </div>
                 <p class="text-xs sm:text-sm text-slate-300 font-semibold mt-0.5 flex items-center gap-1.5">
                   <i class="fa-solid fa-user-tie text-amber-400"></i> ${h.position || 'หัวหน้าแผนก / สำนักงาน'}
                 </p>
                 <div class="mt-1 text-xs text-slate-400 font-mono flex items-center gap-2">
-                  <span>${h.employee_code}</span>
+                  <span class="cursor-pointer hover:text-white hover:underline" onclick="openGlobalQuickEditEmployee(${h.id})" title="คลิกเพื่อแก้ไขข้อมูลพนักงาน">${h.employee_code}</span>
                   <span>&bull;</span>
                   <span class="px-2 py-0.5 rounded-md bg-white/10 text-slate-200 font-bold">สำนักงาน ${h.machine}</span>
                 </div>
@@ -817,7 +843,7 @@
                 </span>
               </div>
               <div class="min-w-0">
-                <div class="font-black text-sm text-slate-900 truncate flex items-center gap-1.5">
+                <div class="font-black text-sm text-slate-900 truncate flex items-center gap-1.5 cursor-pointer hover:text-blue-600 hover:underline" onclick="openGlobalQuickEditEmployee(${emp.id})" title="คลิกเพื่อแก้ไขข้อมูล / รูปพนักงาน">
                   <span>${emp.first_name}</span>
                   <span class="${mTheme.textAccent} font-black">(${emp.nickname || '-'})</span>
                 </div>
@@ -825,7 +851,7 @@
                   <i class="${posInfo.icon} ${posInfo.color}"></i> ${emp.position || 'พนักงานสำรอง'}
                 </div>
                 <div class="text-[10px] text-slate-500 font-mono flex items-center gap-1.5 mt-0.5">
-                  <span class="font-bold">${emp.employee_code}</span>
+                  <span class="font-bold cursor-pointer hover:text-blue-600 hover:underline" onclick="openGlobalQuickEditEmployee(${emp.id})" title="คลิกเพื่อแก้ไขข้อมูลพนักงาน">${emp.employee_code}</span>
                   <span>&bull;</span>
                   <span class="px-1.5 py-0.2 rounded-md ${mTheme.badge} font-black text-[9px]">${emp.machine}</span>
                   <span class="px-1.5 py-0.2 rounded-md bg-slate-100 text-slate-700 font-bold text-[9px]">กะ ${emp.shift || '-'}</span>
@@ -901,7 +927,7 @@
                       </button>
                     ` : ''}
                   </div>
-                  <span class="font-mono text-xs text-slate-500 font-bold">${emp.employee_code}</span>
+                  <span class="font-mono text-xs text-slate-500 font-bold cursor-pointer hover:text-blue-600 hover:underline inline-flex items-center gap-1" onclick="openGlobalQuickEditEmployee(${emp.id})" title="คลิกเพื่อแก้ไขข้อมูล / รูปพนักงาน">${emp.employee_code} <i class="fa-solid fa-pen-to-square text-[10px] text-blue-500"></i></span>
                 </div>
 
                 <!-- Employee Info (Enlarged) -->
@@ -921,7 +947,7 @@
                     ` : ''}
                   </div>
                   <div class="min-w-0 flex-1">
-                    <div class="font-black text-sm sm:text-base text-slate-900 truncate">
+                    <div class="font-black text-sm sm:text-base text-slate-900 truncate cursor-pointer hover:text-blue-600 hover:underline" onclick="openGlobalQuickEditEmployee(${emp.id})" title="คลิกเพื่อแก้ไขข้อมูล / รูปพนักงาน">
                       ${emp.first_name} ${emp.last_name || ''}
                     </div>
                     <div class="${empMTheme.textAccent} font-black text-sm sm:text-base truncate">
@@ -940,10 +966,16 @@
                           class="px-3 py-1.5 rounded-xl bg-orange-100 hover:bg-orange-200 text-orange-900 font-black flex items-center gap-1.5 transition cursor-pointer shadow-2xs">
                     <i class="fa-solid fa-arrows-up-down-left-right text-[11px]"></i> ย้าย/สลับ
                   </button>
-                  <button type="button" onclick="quickUnassign(${emp.id})" title="ปลดไปช่องรอจัดตำแหน่ง"
-                          class="px-2.5 py-1 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg font-bold transition cursor-pointer flex items-center gap-1">
-                    <i class="fa-solid fa-arrow-right-from-bracket"></i> ปลด
-                  </button>
+                  <div class="flex items-center gap-1">
+                    <button type="button" onclick="openRecordFormerEmployeeModal(${emp.id})" title="บันทึกการลาออก / ย้ายไปจุดบันทึกประวัติพนักงานเก่า"
+                            class="px-2 py-1 text-amber-800 hover:text-amber-950 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-lg font-bold transition cursor-pointer flex items-center gap-1 text-[11px]">
+                      <i class="fa-solid fa-door-open"></i> แจ้งออก
+                    </button>
+                    <button type="button" onclick="quickUnassign(${emp.id})" title="ปลดไปช่องรอจัดตำแหน่ง"
+                            class="px-2 py-1 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg font-bold transition cursor-pointer flex items-center gap-1 text-[11px]">
+                      <i class="fa-solid fa-arrow-right-from-bracket"></i> ปลด
+                    </button>
+                  </div>
                 </div>
               </div>
             `;
@@ -1574,7 +1606,7 @@
 
       // Filter employees of this machine, excluding current station
       let candidates = allEmps.filter(e => {
-        if (e.machine !== machine) return false;
+        if (e.machine !== machine) return false; if (typeof window.isFormerEmployeeStatus === "function" && window.isFormerEmployeeStatus(e)) return false;
         if (e.shift === currentAssignShift && e.station === currentAssignStation) return false;
         if (!query) return true;
         const searchPool = `${e.first_name} ${e.last_name || ''} ${e.nickname || ''} ${e.employee_code} ${e.station || ''} ${e.position || ''}`.toLowerCase();
@@ -1703,10 +1735,11 @@
     // ========================================================
     // Avatar Lightbox / Preview
     // ========================================================
+    let currentPreviewEmpId = null;
     function openAvatarPreview(empId) {
       if (!empId) return;
       const store = getStoreData();
-      const emp = (store.employees || []).find(e => e.id === empId);
+      const emp = (store.employees || []).find(e => String(e.id) === String(empId)); if (emp) currentPreviewEmpId = emp.id;
       if (!emp) return;
 
       const isLeader = (emp.station === 'Host' || (emp.position && emp.position.includes('หัวหน้า')));

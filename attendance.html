@@ -47,12 +47,12 @@
       width: 100%;
       border-collapse: separate;
       border-spacing: 0;
-      font-size: 0.78rem;
+      font-size: 0.9rem;
     }
     .att-table th, .att-table td {
-      border: 1px solid #e2e8f0;
+      border: 1px solid #cbd5e1;
       text-align: center;
-      padding: 3px 2px;
+      padding: 6px 4px;
       vertical-align: middle;
     }
     .att-table thead th {
@@ -60,30 +60,31 @@
       top: 0;
       background: #f8fafc;
       z-index: 10;
-      font-weight: 700;
+      font-weight: 800;
+      padding: 8px 4px;
     }
     .col-emp {
-      min-width: 230px;
-      max-width: 250px;
+      min-width: 350px;
+      max-width: 390px;
       text-align: left !important;
-      padding: 6px 8px !important;
+      padding: 10px 14px !important;
       position: sticky;
       left: 0;
       background: #ffffff;
       z-index: 20;
-      box-shadow: 2px 0 5px rgba(0,0,0,0.04);
+      box-shadow: 3px 0 8px rgba(0,0,0,0.06);
     }
     thead th.col-emp {
       z-index: 30;
       background: #f1f5f9;
     }
     .col-shift {
-      min-width: 44px;
-      width: 44px;
+      min-width: 54px;
+      width: 54px;
     }
     .col-day {
-      min-width: 38px;
-      width: 38px;
+      min-width: 48px;
+      width: 48px;
       cursor: pointer;
       user-select: none;
     }
@@ -120,16 +121,17 @@
 
     /* Right Sticky Summary Columns */
     .col-sum {
-      min-width: 42px;
-      width: 42px;
-      font-weight: 800;
-      font-size: 0.74rem;
+      min-width: 52px;
+      width: 52px;
+      font-weight: 900;
+      font-size: 0.88rem;
       background: #f8fafc;
     }
     .col-sum-start {
-      border-left: 2px solid #cbd5e1 !important;
+      border-left: 2px solid #94a3b8 !important;
     }
     .sum-present { color: #166534; background: #f0fdf4 !important; }
+    .sum-holiday-work { color: #0f766e; background: #f0fdfa !important; }
     .sum-holiday { color: #991b1b; background: #fef2f2 !important; }
     .sum-annual { color: #075985; background: #f0f9ff !important; }
     .sum-sick { color: #92400e; background: #fefce8 !important; }
@@ -139,30 +141,52 @@
     .sum-absent { color: #9f1239; background: #fff1f2 !important; }
 
     .cell-badge-full {
-      font-size: 0.68rem;
-      font-weight: 700;
+      font-size: 0.82rem;
+      font-weight: 800;
       display: block;
-      line-height: 1.25;
-      padding: 3px 1px;
-      border-radius: 4px;
+      line-height: 1.35;
+      padding: 6px 2px;
+      border-radius: 6px;
       text-align: center;
     }
     .legend-box {
       display: inline-block;
-      width: 20px;
-      height: 15px;
+      width: 22px;
+      height: 16px;
       border-radius: 4px;
       border: 1px solid #cbd5e1;
       vertical-align: middle;
     }
     .emp-avatar-lg {
-      width: 42px;
-      height: 42px;
-      border-radius: 50%;
+      width: 72px;
+      height: 72px;
+      border-radius: 16px;
       object-fit: cover;
-      border: 2px solid #ff7900;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+      border: 3px solid #ff7900;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.16);
       flex-shrink: 0;
+      transition: all 0.2s ease;
+    }
+    .emp-avatar-lg:hover {
+      transform: scale(1.1);
+      box-shadow: 0 6px 16px rgba(234, 88, 12, 0.35);
+    }
+    .att-table.compact-avatar-mode .emp-avatar-lg {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border-width: 2px;
+    }
+    .att-table.compact-avatar-mode td.col-emp {
+      padding: 4px 10px !important;
+      min-width: 240px;
+    }
+    .att-table.compact-avatar-mode .leader-crown-badge {
+      width: 15px !important;
+      height: 15px !important;
+      font-size: 8px !important;
+      top: -3px !important;
+      right: -3px !important;
     }
     .floating-bulk-bar {
       position: fixed;
@@ -192,8 +216,8 @@
   <!-- Top Global Navigation Bar                  -->
   <!-- ========================================== -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-50 shadow-xs">
-    <div class="max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="flex items-center justify-between h-16">
+    <div class="max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-wrap items-center justify-between min-h-[64px] py-2.5 gap-3">
         
         <!-- Brand & Title -->
         <div class="flex items-center gap-3">
@@ -231,35 +255,11 @@
             <span>Butget</span>
           </a>
 
-          <!-- 4. ระเบียนพนักงานผลิต (รวมระบบพนักงานทั้งหมด) -->
-          <div class="relative group inline-block text-left">
-            <a href="dashboard.html" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl transition bg-gradient-to-r from-orange-500 to-amber-600 text-white shadow-sm border border-orange-400 font-black">
-              <i class="fa-solid fa-id-card-clip text-white"></i>
-              <span>ระเบียนพนักงานผลิต</span>
-              <i class="fa-solid fa-chevron-down text-[10px] ml-0.5 opacity-75"></i>
-            </a>
-            <div class="absolute left-0 mt-1 w-52 bg-white rounded-2xl shadow-xl border border-slate-200 py-1.5 hidden group-hover:block z-50 animate-scaleIn">
-              <a href="dashboard.html" class="flex items-center gap-2 px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-orange-50 hover:text-orange-600 transition">
-                <i class="fa-solid fa-chart-pie text-orange-500 w-4"></i> แดชบอร์ดภาพรวม
-              </a>
-              <a href="employees.html" class="flex items-center gap-2 px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-orange-50 hover:text-orange-600 transition">
-                <i class="fa-solid fa-users text-blue-500 w-4"></i> ทะเบียนพนักงาน & ประวัติ
-              </a>
-              <a href="chart.html" class="flex items-center gap-2 px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-orange-50 hover:text-orange-600 transition">
-                <i class="fa-solid fa-sitemap text-indigo-500 w-4"></i> ผังประจำจุด & กะ
-              </a>
-              <a href="attendance.html" class="flex items-center gap-2 px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-orange-50 hover:text-orange-600 transition">
-                <i class="fa-solid fa-calendar-check text-emerald-500 w-4"></i> บันทึกเวลาทำงาน
-              </a>
-              <a href="kpi.html" class="flex items-center gap-2 px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-orange-50 hover:text-orange-600 transition">
-                <i class="fa-solid fa-chart-line text-rose-500 w-4"></i> สรุป KPI ฝ่ายผลิต
-              </a>
-              <div class="border-t border-slate-100 my-1"></div>
-              <a href="users.html" class="flex items-center gap-2 px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-orange-50 hover:text-orange-600 transition">
-                <i class="fa-solid fa-user-gear text-slate-500 w-4"></i> จัดการผู้ใช้งาน
-              </a>
-            </div>
-          </div>
+          <!-- 4. ระเบียนพนักงานผลิต -->
+          <a href="employees.html" onclick="return openEmployeePageWithEffect(event, 'employees.html')" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl transition-all duration-200 hover:scale-105 hover:shadow-md bg-gradient-to-r from-orange-500 to-amber-600 text-white shadow-sm border border-orange-400 font-black">
+            <i class="fa-solid fa-id-card-clip text-white"></i>
+            <span>ระเบียนพนักงานผลิต</span>
+          </a>
         </nav>
       </div>
     </div>
@@ -267,7 +267,7 @@
 
   <!-- Sub-Nav Pill Bar: เฉพาะเมื่อเข้ามาในระบบระเบียนพนักงานผลิต -->
   <div class="bg-white border-b border-slate-200 py-2.5 px-4 sm:px-6 lg:px-8 shadow-2xs">
-    <div class="max-w-[1680px] mx-auto flex items-center justify-between gap-3 overflow-x-auto no-scrollbar">
+    <div class="max-w-[1920px] mx-auto flex items-center justify-between gap-3 overflow-x-auto no-scrollbar">
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
         <span class="text-xs font-black text-slate-500 mr-2 flex items-center gap-1.5">
           <i class="fa-solid fa-id-card-clip text-orange-500"></i> ระเบียนพนักงาน:
@@ -284,9 +284,6 @@
         <a href="attendance.html" class="px-3 py-1.5 rounded-xl text-xs font-black bg-orange-600 text-white shadow-xs">
           <i class="fa-solid fa-calendar-check mr-1"></i> บันทึกเวลาทำงาน
         </a>
-        <a href="kpi.html" class="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition">
-          <i class="fa-solid fa-chart-line mr-1"></i> สรุป KPI ฝ่ายผลิต
-        </a>
         <a href="users.html" class="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition">
           <i class="fa-solid fa-user-gear mr-1"></i> จัดการผู้ใช้งาน
         </a>
@@ -297,7 +294,7 @@
   <!-- ========================================== -->
   <!-- Main Content Container                     -->
   <!-- ========================================== -->
-  <main class="flex-1 max-w-[1680px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5">
+  <main class="flex-1 max-w-[1920px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5">
 
     <!-- Top Action / Header Area -->
     <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
@@ -421,6 +418,10 @@
           <span style="color:#155724;font-weight:700;">มา (ทำงาน)</span>
         </span>
         <span class="inline-flex items-center gap-1.5">
+          <span class="legend-box" style="background:#99f6e4; border-color:#2dd4bf;"></span>
+          <span style="color:#0f766e;font-weight:700;">มาทำงานวันหยุด</span>
+        </span>
+        <span class="inline-flex items-center gap-1.5">
           <span class="legend-box" style="background:#f8d7da"></span>
           <span style="color:#721c24;font-weight:700;">ขาด (ขาดงาน)</span>
         </span>
@@ -481,32 +482,33 @@
         </div>
       </div>
 
-      <!-- Top Present & Leaver Rankings -->
+      <!-- Top Present & Leaver Rankings (Interactive Top 5 by Leave/Attendance Category) -->
       <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-        <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4 flex-wrap gap-2">
           <h3 class="text-sm font-black text-slate-900 flex items-center gap-2">
-            <i class="fa-solid fa-trophy text-amber-500"></i> สรุปอันดับการมาปฏิบัติงาน & วันลา
+            <i class="fa-solid fa-trophy text-amber-500"></i> สรุปอันดับการมาปฏิบัติงาน & วันลา (Top 5)
           </h3>
-          <span class="text-xs text-slate-400">ประจำเดือนปัจจุบัน</span>
+          <span class="text-xs font-bold text-orange-600">คลิกเลือกหัวข้อการลาทางขวาเพื่อดู Top 5</span>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <!-- Top Present -->
-          <div class="bg-emerald-50/50 rounded-xl p-3 border border-emerald-100">
-            <h4 class="text-xs font-bold text-emerald-900 flex items-center gap-1.5 mb-2.5">
-              <i class="fa-solid fa-award text-emerald-600"></i> พนักงานมาทำงานสูงสุด (Top Present)
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+          <!-- Left: Dynamic Top 5 Ranking List with Employee Photos -->
+          <div class="md:col-span-7 bg-slate-50/80 rounded-2xl p-3.5 border border-slate-200">
+            <h4 class="text-xs font-black text-slate-900 flex items-center gap-1.5 mb-3" id="att-top5-title">
+              <i class="fa-solid fa-award text-emerald-600"></i>
+              <span>Top 5 พนักงาน: มาทำงานสูงสุด (Present)</span>
             </h4>
-            <div id="top-present-list" class="space-y-2 text-xs">
+            <div id="top-present-list" class="space-y-2.5 text-xs">
               <!-- Injected by JS -->
             </div>
           </div>
 
-          <!-- Top Leavers -->
-          <div class="bg-amber-50/50 rounded-xl p-3 border border-amber-100">
-            <h4 class="text-xs font-bold text-amber-900 flex items-center gap-1.5 mb-2.5">
-              <i class="fa-solid fa-user-clock text-amber-600"></i> สรุปจำนวนวันลาแต่ละประเภท
+          <!-- Right: Clickable Category Selector List -->
+          <div class="md:col-span-5 bg-amber-50/40 rounded-2xl p-3.5 border border-amber-100">
+            <h4 class="text-xs font-black text-amber-950 flex items-center gap-1.5 mb-2.5">
+              <i class="fa-solid fa-hand-pointer text-amber-600"></i> เลือกหัวข้อเพื่อดู Top 5
             </h4>
-            <div id="top-leavers-list" class="space-y-2 text-xs">
+            <div id="top-leavers-list" class="space-y-1.5 text-xs">
               <!-- Injected by JS -->
             </div>
           </div>
@@ -565,6 +567,9 @@
           <div class="grid grid-cols-2 gap-2 text-xs font-bold" id="status-button-group">
             <button type="button" onclick="selectStatusInModal('present')" data-status="present" class="p-2.5 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-800 text-left flex items-center gap-2">
               <span class="w-3 h-3 rounded-full bg-emerald-500"></span> มาทำงานปกติ
+            </button>
+            <button type="button" onclick="selectStatusInModal('holiday_work')" data-status="holiday_work" class="p-2.5 rounded-xl border border-teal-400 bg-teal-50 text-teal-900 text-left flex items-center gap-2">
+              <span class="w-3 h-3 rounded-full bg-teal-600"></span> มาทำงานวันหยุด
             </button>
             <button type="button" onclick="selectStatusInModal('sick_leave')" data-status="sick_leave" class="p-2.5 rounded-xl border border-amber-300 bg-amber-50 text-amber-800 text-left flex items-center gap-2">
               <span class="w-3 h-3 rounded-full bg-amber-500"></span> ลาป่วย
@@ -662,6 +667,7 @@
             <label class="block text-xs font-bold text-slate-700 mb-1">สถานะ:</label>
             <select id="bulk-status-select" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-900">
               <option value="present">มาทำงานปกติ (Present)</option>
+              <option value="holiday_work">มาทำงานวันหยุด (Holiday Work)</option>
               <option value="holiday">วันหยุด (Holiday)</option>
               <option value="absent">ขาดงาน (Absent)</option>
             </select>
@@ -694,19 +700,57 @@
     </div>
   </div>
 
-  <!-- Modal 3: Employee Avatar & Profile Preview -->
+  <!-- Modal 3: Employee Avatar & Profile Preview (การ์ดดูข้อมูลแบบย่อ & ย่อ/ขยายรูป) -->
   <div id="avatarPreviewModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden flex items-center justify-center p-4" onclick="if(event.target===this) closeAvatarModal()">
-    <div class="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-sm overflow-hidden text-center p-6 space-y-4">
-      <div class="relative inline-block mx-auto">
-        <img id="preview-avatar-img" src="" alt="" referrerpolicy="no-referrer" class="w-36 h-36 rounded-full object-cover border-4 border-orange-500 shadow-xl mx-auto">
+    <div id="avatar-modal-card" class="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-sm overflow-hidden text-center p-5 space-y-3.5 transition-all duration-200">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+        <span class="text-xs font-black text-slate-700 flex items-center gap-1.5">
+          <i class="fa-solid fa-id-badge text-orange-500"></i> ข้อมูลพนักงานแบบย่อ
+        </span>
+        <div class="flex items-center gap-1.5">
+          <button type="button" id="btn-toggle-modal-photo-size" onclick="toggleModalPhotoSize()" class="px-2.5 py-1 rounded-lg bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200 text-[11px] font-bold transition cursor-pointer flex items-center gap-1" title="สลับขนาดรูปย่อ / รูปขยาย">
+            <i class="fa-solid fa-compress" id="icon-modal-photo-size"></i>
+            <span id="text-modal-photo-size">ดูรูปขนาดย่อ</span>
+          </button>
+          <button type="button" onclick="closeAvatarModal()" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-xs cursor-pointer">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="relative inline-block mx-auto cursor-pointer group" onclick="toggleModalPhotoSize()" title="คลิกที่รูปเพื่อสลับขนาด ย่อ / ขยาย">
+        <img id="preview-avatar-img" src="" alt="" referrerpolicy="no-referrer" class="w-36 h-36 rounded-full object-cover border-4 border-orange-500 shadow-xl mx-auto transition-all duration-200">
         <span id="preview-leader-crown" class="absolute top-1 right-1 w-8 h-8 rounded-full bg-amber-500 text-white flex items-center justify-center shadow hidden" title="หัวหน้ากะ (Shift Leader)">
           <i class="fa-solid fa-helmet-safety text-sm"></i>
+        </span>
+        <span class="absolute bottom-1 right-1 px-2 py-0.5 rounded-full bg-slate-900/75 text-white text-[10px] font-bold shadow">
+          <i class="fa-solid fa-magnifying-glass-plus mr-0.5"></i> ย่อ/ขยาย
         </span>
       </div>
 
       <div>
-        <h3 class="text-lg font-black text-slate-900" id="preview-emp-name">นายคะนอง ศิริวรรณ</h3>
+        <h3 class="text-lg font-black text-slate-900 leading-tight" id="preview-emp-name">นายคะนอง ศิริวรรณ</h3>
         <p class="text-sm font-extrabold text-orange-600" id="preview-emp-nickname">(นอง)</p>
+      </div>
+
+      <!-- Quick Monthly Attendance Mini Summary -->
+      <div class="grid grid-cols-4 gap-1.5 text-center bg-slate-50 p-2 rounded-2xl border border-slate-200 text-[11px]">
+        <div class="bg-emerald-50 border border-emerald-200 rounded-xl py-1 px-1">
+          <span class="text-emerald-700 font-bold block text-[10px]">มาทำงาน</span>
+          <strong class="text-emerald-900 font-black text-xs" id="preview-stat-present">0</strong>
+        </div>
+        <div class="bg-rose-50 border border-rose-200 rounded-xl py-1 px-1">
+          <span class="text-rose-700 font-bold block text-[10px]">วันหยุด</span>
+          <strong class="text-rose-900 font-black text-xs" id="preview-stat-holiday">0</strong>
+        </div>
+        <div class="bg-sky-50 border border-sky-200 rounded-xl py-1 px-1">
+          <span class="text-sky-700 font-bold block text-[10px]">รวมวันลา</span>
+          <strong class="text-sky-900 font-black text-xs" id="preview-stat-leave">0</strong>
+        </div>
+        <div class="bg-amber-50 border border-amber-200 rounded-xl py-1 px-1">
+          <span class="text-amber-800 font-bold block text-[10px]">ขาดงาน</span>
+          <strong class="text-amber-950 font-black text-xs" id="preview-stat-absent">0</strong>
+        </div>
       </div>
 
       <div class="bg-slate-50 rounded-2xl p-3 border border-slate-200 text-xs space-y-1.5 text-left">
@@ -732,9 +776,14 @@
         </div>
       </div>
 
-      <button type="button" onclick="closeAvatarModal()" class="w-full py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-bold transition">
-        ปิดหน้าต่าง
-      </button>
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" onclick="openGlobalQuickEditEmployee(currentPreviewEmpId)" class="py-2.5 px-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-black transition flex items-center justify-center gap-1.5 cursor-pointer shadow-xs">
+          <i class="fa-solid fa-pen-to-square"></i> แก้ไขข้อมูล / รูป
+        </button>
+        <button type="button" onclick="closeAvatarModal()" class="py-2.5 px-3 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-bold transition cursor-pointer">
+          ปิดหน้าต่าง
+        </button>
+      </div>
     </div>
   </div>
 
@@ -752,6 +801,7 @@
 
     const STATUS_MAP = {
       'present':        { label: 'มา', bg: '#d4edda', text: '#155724', border: '#c3e6cb' },
+      'holiday_work':   { label: 'มา(หยุด)', bg: '#99f6e4', text: '#0f766e', border: '#2dd4bf' },
       'absent':         { label: 'ขาด', bg: '#f8d7da', text: '#721c24', border: '#f5c6cb' },
       'sick_leave':     { label: 'ลาป่วย', bg: '#fff3cd', text: '#856404', border: '#ffeeba' },
       'annual_leave':   { label: 'พักร้อน', bg: '#cce5ff', text: '#004085', border: '#b8daff' },
@@ -807,12 +857,97 @@
     let doughnutChart = null;
     let selectedEmpIds = new Set();
 
-    // 3. Initialize Data
+    // 3. Initialize & Normalize Data (รองรับทั้งรูปแบบ Array จาก DATAMANBHS_INITIAL/API และ Object Map)
+    function normalizeAttendanceAppData(raw) {
+      const src = window.DATAMANBHS_INITIAL || { employees: [], attendance: [], daily_shifts: [] };
+      const masterByCode = {};
+      (src.employees || []).forEach(m => {
+        if (m && m.employee_code) masterByCode[String(m.employee_code).trim()] = m;
+      });
+      const rawEmps = (raw && Array.isArray(raw.employees) && raw.employees.length > 0)
+        ? raw.employees
+        : JSON.parse(JSON.stringify(src.employees || []));
+      const out = {
+        employees: rawEmps.map(e => {
+          const code = String(e.employee_code || '').trim();
+          const master = masterByCode[code];
+          return master ? { ...master, ...e, id: master.id } : e;
+        }),
+        attendance: {},
+        dailyShifts: {}
+      };
+
+      const mergeAttendanceSource = (attSrc) => {
+        if (!attSrc) return;
+        if (Array.isArray(attSrc)) {
+          attSrc.forEach(r => {
+            if (!r || !r.employee_id || !r.work_date) return;
+            const key = `${r.employee_id}_${r.work_date}`;
+            out.attendance[key] = {
+              id: r.id,
+              employee_id: r.employee_id,
+              work_date: r.work_date,
+              status: r.status,
+              days_count: parseFloat(r.days_count || 1.0),
+              remarks: r.remarks || ''
+            };
+          });
+        } else if (typeof attSrc === 'object') {
+          Object.entries(attSrc).forEach(([k, v]) => {
+            if (v && typeof v === 'object' && v.work_date) {
+              out.attendance[k] = {
+                id: v.id,
+                employee_id: v.employee_id,
+                work_date: v.work_date,
+                status: v.status,
+                days_count: parseFloat(v.days_count || 1.0),
+                remarks: v.remarks || ''
+              };
+            }
+          });
+        }
+      };
+
+      const mergeDailyShiftsSource = (shiftSrc) => {
+        if (!shiftSrc) return;
+        if (Array.isArray(shiftSrc)) {
+          shiftSrc.forEach(s => {
+            if (!s || !s.work_date || !s.shift_type) return;
+            const grp = String(s.shift_group || 'A').toUpperCase();
+            const key = `${s.machine || 'BHS'}_${grp}_${s.work_date}`;
+            out.dailyShifts[key] = s.shift_type;
+          });
+        } else if (typeof shiftSrc === 'object') {
+          Object.entries(shiftSrc).forEach(([k, v]) => {
+            if (typeof v === 'string' && k.includes('_')) {
+              out.dailyShifts[k] = v;
+            } else if (v && typeof v === 'object' && v.work_date && v.shift_type) {
+              const grp = String(v.shift_group || 'A').toUpperCase();
+              const key = `${v.machine || 'BHS'}_${grp}_${v.work_date}`;
+              out.dailyShifts[key] = v.shift_type;
+            }
+          });
+        }
+      };
+
+      mergeAttendanceSource(src.attendance);
+      mergeDailyShiftsSource(src.daily_shifts);
+      if (raw) {
+        mergeAttendanceSource(raw.attendance);
+        mergeDailyShiftsSource(raw.daily_shifts);
+        mergeDailyShiftsSource(raw.dailyShifts);
+      }
+
+      return out;
+    }
+
     function initData() {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
         try {
-          appData = JSON.parse(saved);
+          const parsed = JSON.parse(saved);
+          appData = normalizeAttendanceAppData(parsed);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
         } catch (e) {
           loadFromDatamanbhsInitial();
         }
@@ -829,33 +964,7 @@
     }
 
     function loadFromDatamanbhsInitial() {
-      const src = window.DATAMANBHS_INITIAL || { employees: [], attendance: [], daily_shifts: [] };
-      appData.employees = src.employees || [];
-      appData.attendance = {};
-      appData.dailyShifts = {};
-
-      if (Array.isArray(src.attendance)) {
-        src.attendance.forEach(r => {
-          const key = `${r.employee_id}_${r.work_date}`;
-          appData.attendance[key] = {
-            id: r.id,
-            employee_id: r.employee_id,
-            work_date: r.work_date,
-            status: r.status,
-            days_count: parseFloat(r.days_count || 1.0),
-            remarks: r.remarks || ''
-          };
-        });
-      }
-
-      if (Array.isArray(src.daily_shifts)) {
-        src.daily_shifts.forEach(s => {
-          const grp = (s.shift_group || 'A').toUpperCase();
-          const key = `${s.machine || 'BHS'}_${grp}_${s.work_date}`;
-          appData.dailyShifts[key] = s.shift_type;
-        });
-      }
-
+      appData = normalizeAttendanceAppData(null);
       saveData();
     }
 
@@ -908,6 +1017,50 @@
       renderDashboard();
     }
 
+    let compactAvatarMode = false;
+    let isModalPhotoCompact = false;
+    let currentPreviewEmpId = null;
+
+    function toggleCompactAvatarMode() {
+      compactAvatarMode = !compactAvatarMode;
+      renderDashboard();
+    }
+
+    // ลำดับจุดประจำการ: หัวหน้ากะ (Host) ขึ้นก่อนคนแรกเสมอ -> M1 -> SF-C -> M2 -> M3 -> SF-B -> M5 -> DOUBLE -> Control -> Stacker
+    const STATION_ORDER_LIST = [
+      'HOST',
+      'M1',
+      'SF-C',
+      'M2',
+      'M3',
+      'SF-B',
+      'M5',
+      'DOUBLE',
+      'CONTROL',
+      'STACKER'
+    ];
+
+    function getEmployeeStationOrderRank(emp) {
+      if (!emp) return 999;
+      const st = String(emp.station || '').trim().toUpperCase();
+      const pos = String(emp.position || '').trim();
+      if (st === 'HOST' || pos.includes('หัวหน้ากะ') || pos.includes('หัวหน้า')) {
+        return 0;
+      }
+      const exactIdx = STATION_ORDER_LIST.indexOf(st);
+      if (exactIdx !== -1) return exactIdx;
+      if (st.includes('M1')) return 1;
+      if (st.includes('SF-C') || st.includes('SINGLE-C') || st.includes('SINGLE_C')) return 2;
+      if (st.includes('M2')) return 3;
+      if (st.includes('M3')) return 4;
+      if (st.includes('SF-B') || st.includes('SINGLE-B') || st.includes('SINGLE_B')) return 5;
+      if (st.includes('M5')) return 6;
+      if (st.includes('DOUBLE') || st === 'DF') return 7;
+      if (st.includes('CONTROL')) return 8;
+      if (st.includes('STACKER')) return 9;
+      return 100;
+    }
+
     function renderDashboard() {
       const machine = document.getElementById('filter-machine').value;
       const shift = document.getElementById('filter-shift').value;
@@ -934,6 +1087,14 @@
         if (machine !== 'ALL' && e.machine !== machine) return false;
         if (shift !== '' && e.shift !== shift) return false;
         return true;
+      });
+
+      // เรียงลำดับตามจุดประจำการ: หัวหน้ากะ (คนแรกเสมอ) -> M1 -> SF-C -> M2 -> M3 -> SF-B -> M5 -> DOUBLE -> Control -> Stacker
+      filteredEmps.sort((a, b) => {
+        const rA = getEmployeeStationOrderRank(a);
+        const rB = getEmployeeStationOrderRank(b);
+        if (rA !== rB) return rA - rB;
+        return String(a.employee_code || '').localeCompare(String(b.employee_code || ''));
       });
 
       // Group by shift
@@ -1013,11 +1174,11 @@
 
         headersDays += `
           <th class="col-day ${colClass}" title="${THAI_DAYS[dow]} ${d}/${month}/${year+543} ${shiftBadge ? `[${shiftBadge}]` : ''}">
-            <span class="day-num font-mono text-[11px] block">${d}</span>
-            <span class="day-name text-[9px] block opacity-80">${THAI_DAYS[dow]}</span>
+            <span class="day-num font-mono text-sm font-black block">${d}</span>
+            <span class="day-name text-[11px] font-bold block opacity-90">${THAI_DAYS[dow]}</span>
             <div class="mt-0.5">
               <button type="button" onclick="cycleShiftType('${shiftMapMachine}', '${shiftKey}', '${dateStr}', event)" 
-                      class="text-[9px] font-bold px-1 py-0 rounded-full border shadow-2xs cursor-pointer ${shiftType ? 'bg-white/90 text-slate-900 border-slate-300' : 'bg-slate-200/80 text-slate-700 border-transparent hover:bg-slate-300'}"
+                      class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-full border shadow-2xs cursor-pointer ${shiftType ? 'bg-white/90 text-slate-900 border-slate-300' : 'bg-slate-200/80 text-slate-700 border-transparent hover:bg-slate-300'}"
                       title="คลิกที่วันใดก็ได้เพื่อตั้งกะ (☀️ เช้า -> 🌙 ดึก -> 🌆 PM -> ปกติ) ครั้งละ 7 วันรวด">
                 ${shiftBadge || '+ กะ'}
               </button>
@@ -1051,7 +1212,7 @@
 
     // Generate Employee Rows
     let rowsHtml = '';
-      const shiftColTotals = { present: 0, holiday: 0, annual: 0, sick: 0, business: 0, other: 0, total_leave: 0, absent: 0 };
+      const shiftColTotals = { present: 0, holiday_work: 0, holiday: 0, annual: 0, sick: 0, business: 0, other: 0, total_leave: 0, absent: 0 };
       const dayTotals = Array.from({ length: daysInMonth + 1 }, () => ({ present: 0, absent: 0, leave: 0 }));
 
       emps.forEach(emp => {
@@ -1062,7 +1223,7 @@
         const isChecked = selectedEmpIds.has(eid);
 
         // Employee Totals
-        const empSum = { present: 0, holiday: 0, annual: 0, sick: 0, business: 0, other: 0, total_leave: 0, absent: 0 };
+        const empSum = { present: 0, holiday_work: 0, holiday: 0, annual: 0, sick: 0, business: 0, other: 0, total_leave: 0, absent: 0 };
 
         let cellsHtml = '';
         for (let d = 1; d <= daysInMonth; d++) {
@@ -1085,6 +1246,9 @@
             // Count for summary
             if (st === 'present') {
               empSum.present += daysCount;
+              dayTotals[d].present += 1;
+            } else if (st === 'holiday_work') {
+              empSum.holiday_work += daysCount;
               dayTotals[d].present += 1;
             } else if (st === 'absent') {
               empSum.absent += daysCount;
@@ -1110,14 +1274,14 @@
             }
           } else if (isSunday) {
             cellStyle = 'background:#fff1f2; color:#e11d48;';
-            cellLabel = '<span style="color:#e11d48;font-size:0.62rem;font-weight:700;">วันหยุด</span>';
+            cellLabel = '<span style="color:#e11d48;font-size:0.76rem;font-weight:800;">วันหยุด</span>';
             empSum.holiday += 1;
           } else {
-            cellLabel = '<span style="opacity:0.25;font-size:0.9rem;">·</span>';
+            cellLabel = '<span style="opacity:0.3;font-size:1.1rem;font-weight:700;">·</span>';
           }
 
           cellsHtml += `
-            <td class="col-day ${isSunday ? 'cell-sunday' : ''}" style="${cellStyle}" 
+            <td class="col-day ${(isSunday && (!st || st === 'holiday')) ? 'cell-sunday' : ''}" style="${cellStyle}" 
                 onclick="openCellModal(${eid}, '${dateStr}', '${st || (isSunday ? 'holiday' : 'present')}', '${escapeHtml(emp.first_name)} (${escapeHtml(emp.nickname||'')})', '${escapeHtml(emp.station||'')}')">
               <span class="cell-badge-full">${cellLabel}</span>
             </td>
@@ -1126,6 +1290,7 @@
 
         // Add to shift totals
         shiftColTotals.present += empSum.present;
+        shiftColTotals.holiday_work += empSum.holiday_work;
         shiftColTotals.holiday += empSum.holiday;
         shiftColTotals.annual += empSum.annual;
         shiftColTotals.sick += empSum.sick;
@@ -1135,44 +1300,45 @@
         shiftColTotals.absent += empSum.absent;
 
         rowsHtml += `
-          <tr class="hover:bg-amber-50/30 transition">
+          <tr class="hover:bg-amber-50/40 transition">
             <td class="col-emp">
-              <div class="flex items-center gap-2">
-                <input type="checkbox" class="rounded text-orange-600 focus:ring-0 shrink-0" ${isChecked ? 'checked' : ''} onchange="toggleEmpCheck(${eid}, this.checked)">
-                <div class="relative shrink-0 cursor-pointer" onclick="openAvatarPreview(${eid})">
+              <div class="flex items-center gap-3">
+                <input type="checkbox" class="w-4 h-4 rounded text-orange-600 focus:ring-0 shrink-0 cursor-pointer" ${isChecked ? 'checked' : ''} onchange="toggleEmpCheck(${eid}, this.checked)">
+                <div class="relative shrink-0 cursor-pointer group" onclick="openAvatarPreview(${eid})" title="คลิกที่รูปเพื่อดูข้อมูลแบบย่อ / ขยายรูป">
                   ${avatarSrc ? `
-                    <img src="${avatarSrc}" referrerpolicy="no-referrer" class="emp-avatar-lg" alt="" onerror="this.onerror=null;this.parentElement.innerHTML='<div class=\\'emp-avatar-lg bg-orange-100 text-orange-800 font-bold flex items-center justify-center\\'>${escapeHtml(emp.nickname || emp.first_name[0])}</div>'">
+                    <img src="${avatarSrc}" referrerpolicy="no-referrer" class="emp-avatar-lg" alt="" onerror="this.onerror=null;this.parentElement.innerHTML='<div class=\\'emp-avatar-lg bg-orange-100 text-orange-800 font-black text-base flex items-center justify-center\\'>${escapeHtml(emp.nickname || emp.first_name[0])}</div>'">
                   ` : `
-                    <div class="emp-avatar-lg bg-orange-100 text-orange-800 font-black text-xs flex items-center justify-center">
+                    <div class="emp-avatar-lg bg-orange-100 text-orange-800 font-black text-base flex items-center justify-center">
                       ${escapeHtml(emp.nickname || emp.first_name[0])}
                     </div>
                   `}
                   ${isLeader ? `
-                    <span class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-amber-500 text-slate-950 flex items-center justify-center text-[10px] shadow" title="หัวหน้ากะ (Shift Leader)">
+                    <span class="leader-crown-badge absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full bg-amber-500 text-slate-950 flex items-center justify-center text-xs shadow-md border-2 border-white" title="หัวหน้ากะ (Shift Leader)">
                       <i class="fa-solid fa-helmet-safety"></i>
                     </span>
                   ` : ''}
                 </div>
-                <div class="min-w-0 overflow-hidden leading-tight">
-                  <div class="flex items-center gap-1 flex-wrap">
-                    <span class="font-bold text-slate-900 text-xs truncate">${escapeHtml(emp.first_name)}</span>
-                    ${emp.nickname ? `<span class="text-orange-600 font-black text-xs">(${escapeHtml(emp.nickname)})</span>` : ''}
-                    ${isLeader ? `<span class="px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 border border-amber-300 font-bold text-[9px]"><i class="fa-solid fa-helmet-safety text-[8px] mr-0.5"></i>หัวหน้ากะ</span>` : ''}
-                    ${emp.status === 'resigned' ? `<span class="px-1.5 py-0.2 rounded bg-amber-100 text-amber-900 border border-amber-300 font-bold text-[9px]">🚪 ลาออก</span>` : ''}
-                    ${emp.status === 'terminated' ? `<span class="px-1.5 py-0.2 rounded bg-rose-100 text-rose-900 border border-rose-300 font-bold text-[9px]">🚫 พ้นสภาพ</span>` : ''}
+                <div class="min-w-0 overflow-hidden leading-snug">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="font-black text-slate-900 text-sm sm:text-base truncate cursor-pointer hover:text-blue-600 hover:underline" onclick="openGlobalQuickEditEmployee(${eid})" title="คลิกที่ชื่อเพื่อแก้ไขข้อมูล / รูปพนักงาน">${escapeHtml(emp.first_name)}</span>
+                    ${emp.nickname ? `<span class="text-orange-600 font-black text-sm sm:text-base">(${escapeHtml(emp.nickname)})</span>` : ''}
+                    ${isLeader ? `<span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-300 font-black text-[11px]"><i class="fa-solid fa-helmet-safety text-[10px] mr-0.5"></i>หัวหน้ากะ</span>` : ''}
+                    ${emp.status === 'resigned' ? `<span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-300 font-bold text-[10px]">🚪 ลาออก</span>` : ''}
+                    ${emp.status === 'terminated' ? `<span class="px-2 py-0.5 rounded-md bg-rose-100 text-rose-900 border border-rose-300 font-bold text-[10px]">🚫 พ้นสภาพ</span>` : ''}
                   </div>
-                  <div class="flex items-center gap-1 text-[11px] text-slate-500 mt-0.5">
-                    <span class="px-1 py-0 rounded bg-slate-100 text-slate-700 font-bold text-[10px] border border-slate-200">${escapeHtml(emp.station || '-')}</span>
-                    <span class="font-mono text-[10px] text-slate-400">${escapeHtml(emp.employee_code)}</span>
+                  <div class="flex items-center gap-1.5 text-xs text-slate-600 mt-1">
+                    <span class="px-2 py-0.5 rounded-md ${isLeader ? 'bg-amber-500 text-slate-950 border-amber-600' : 'bg-blue-50 text-blue-800 border-blue-200'} font-black text-xs border shadow-2xs">${escapeHtml(emp.station || '-')}</span>
+                    <span class="font-mono text-xs font-bold text-slate-500 cursor-pointer hover:text-blue-600 hover:underline inline-flex items-center gap-1" onclick="openGlobalQuickEditEmployee(${eid})" title="คลิกที่รหัสเพื่อแก้ไขข้อมูล / รูปพนักงาน">${escapeHtml(emp.employee_code)} <i class="fa-solid fa-pen-to-square text-[10px] text-blue-500 opacity-75"></i></span>
                   </div>
                 </div>
               </div>
             </td>
             <td class="col-shift">
-              <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold ${emp.shift==='A' ? 'bg-blue-100 text-blue-800' : (emp.shift==='B' ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-800')}">${emp.shift}</span>
+              <span class="px-2.5 py-1 rounded-lg text-xs font-black ${emp.shift==='A' ? 'bg-blue-100 text-blue-800' : (emp.shift==='B' ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-800')}">${emp.shift}</span>
             </td>
             ${cellsHtml}
             <td class="col-sum sum-present col-sum-start">${fmtNumber(empSum.present)}</td>
+            <td class="col-sum sum-holiday-work">${fmtNumber(empSum.holiday_work)}</td>
             <td class="col-sum sum-holiday">${fmtNumber(empSum.holiday)}</td>
             <td class="col-sum sum-annual">${fmtNumber(empSum.annual)}</td>
             <td class="col-sum sum-sick">${fmtNumber(empSum.sick)}</td>
@@ -1237,19 +1403,26 @@
           </div>
 
           <!-- Table Container with Scroll -->
-          <div class="overflow-x-auto max-h-[75vh]" id="${tableCardId}-scroll">
-            <table class="att-table">
+          <div class="overflow-x-auto" id="${tableCardId}-scroll">
+            <table class="att-table ${compactAvatarMode ? 'compact-avatar-mode' : ''}">
               <thead>
                 <tr>
                   <th class="col-emp">
-                    <div class="flex items-center gap-2">
-                      <input type="checkbox" onchange="toggleSelectShiftGroup('${shiftKey}', this.checked)" class="rounded text-orange-600 focus:ring-0">
-                      <span>พนักงาน (รูป / ชื่อ / จุดประจำการ)</span>
+                    <div class="flex items-center justify-between gap-1.5">
+                      <div class="flex items-center gap-1.5">
+                        <input type="checkbox" onchange="toggleSelectShiftGroup('${shiftKey}', this.checked)" class="rounded text-orange-600 focus:ring-0">
+                        <span>พนักงาน (รูป/จุด)</span>
+                      </div>
+                      <button type="button" onclick="toggleCompactAvatarMode()" class="px-2 py-0.5 rounded-lg border text-[10px] font-bold transition cursor-pointer flex items-center gap-1 shadow-2xs ${compactAvatarMode ? 'bg-orange-600 text-white border-orange-600' : 'bg-white hover:bg-orange-50 text-orange-700 border-orange-300'}" title="สลับขนาดรูปพนักงานแบบย่อ / ปกติ">
+                        <i class="fa-solid ${compactAvatarMode ? 'fa-expand' : 'fa-compress'}"></i>
+                        <span>${compactAvatarMode ? 'ขยายรูป' : 'รูปแบบย่อ'}</span>
+                      </button>
                     </div>
                   </th>
                   <th class="col-shift">กะ</th>
                   ${headersDays}
-                  <th class="col-sum sum-present col-sum-start" title="รวมมาทำงาน (วัน)"><span class="text-[9px] text-emerald-800 block">รวม</span>มา</th>
+                  <th class="col-sum sum-present col-sum-start" title="รวมมาทำงานปกติ (วัน)"><span class="text-[9px] text-emerald-800 block">รวม</span>มา</th>
+                  <th class="col-sum sum-holiday-work" title="รวมมาทำงานวันหยุด (วัน)"><span class="text-[9px] text-teal-800 block">มา</span>วันหยุด</th>
                   <th class="col-sum sum-holiday" title="วันหยุดรวม (วัน)"><span class="text-[9px] text-rose-800 block">รวม</span>หยุด</th>
                   <th class="col-sum sum-annual" title="ลาพักร้อนรวม (วัน)"><span class="text-[9px] text-sky-800 block">รวม</span>พักร้อน</th>
                   <th class="col-sum sum-sick" title="ลาป่วยรวม (วัน)"><span class="text-[9px] text-amber-800 block">ลา</span>ป่วย</th>
@@ -1267,6 +1440,7 @@
                   <td class="col-shift"></td>
                   ${daySumCells}
                   <td class="col-sum sum-present col-sum-start">${fmtNumber(shiftColTotals.present)}</td>
+                  <td class="col-sum sum-holiday-work">${fmtNumber(shiftColTotals.holiday_work)}</td>
                   <td class="col-sum sum-holiday">${fmtNumber(shiftColTotals.holiday)}</td>
                   <td class="col-sum sum-annual">${fmtNumber(shiftColTotals.annual)}</td>
                   <td class="col-sum sum-sick">${fmtNumber(shiftColTotals.sick)}</td>
@@ -1854,10 +2028,36 @@
       });
     }
 
-    // 10. Avatar Profile Preview Modal
+    // 10. Avatar Profile Preview Modal (ดูข้อมูลแบบย่อ & สลับขนาดรูปย่อ/ขยายได้)
+    function applyModalPhotoSizeState() {
+      const imgEl = document.getElementById('preview-avatar-img');
+      const cardEl = document.getElementById('avatar-modal-card');
+      const iconEl = document.getElementById('icon-modal-photo-size');
+      const textEl = document.getElementById('text-modal-photo-size');
+      if (!imgEl) return;
+
+      if (isModalPhotoCompact) {
+        imgEl.className = 'w-20 h-20 rounded-full object-cover border-3 border-orange-500 shadow-md mx-auto transition-all duration-200';
+        if (cardEl) cardEl.className = 'bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-xs overflow-hidden text-center p-4 space-y-2.5 transition-all duration-200';
+        if (iconEl) iconEl.className = 'fa-solid fa-expand';
+        if (textEl) textEl.textContent = 'ขยายรูปใหญ่';
+      } else {
+        imgEl.className = 'w-36 h-36 rounded-full object-cover border-4 border-orange-500 shadow-xl mx-auto transition-all duration-200';
+        if (cardEl) cardEl.className = 'bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-sm overflow-hidden text-center p-5 space-y-3.5 transition-all duration-200';
+        if (iconEl) iconEl.className = 'fa-solid fa-compress';
+        if (textEl) textEl.textContent = 'ดูรูปขนาดย่อ';
+      }
+    }
+
+    function toggleModalPhotoSize() {
+      isModalPhotoCompact = !isModalPhotoCompact;
+      applyModalPhotoSizeState();
+    }
+
     function openAvatarPreview(empId) {
-      const emp = appData.employees.find(e => e.id === empId);
+      const emp = appData.employees.find(e => String(e.id) === String(empId));
       if (!emp) return;
+      currentPreviewEmpId = emp.id;
 
       const isLeader = (emp.station === 'Host' || (emp.position && emp.position.includes('หัวหน้า')));
       const avatarSrc = getEmployeeAvatarUrl(emp.avatar, emp.first_name);
@@ -1866,12 +2066,44 @@
       imgEl.src = avatarSrc;
       imgEl.onerror = () => { imgEl.src = 'https://ui-avatars.com/api/?name=' + encodeURIComponent(emp.first_name) + '&background=ff7900&color=fff&size=256'; };
 
+      applyModalPhotoSizeState();
+
       document.getElementById('preview-emp-name').textContent = `${emp.title || ''} ${emp.first_name} ${emp.last_name || ''}`;
       document.getElementById('preview-emp-nickname').textContent = emp.nickname ? `(${emp.nickname})` : '';
       document.getElementById('preview-emp-code').textContent = emp.employee_code || '-';
       document.getElementById('preview-emp-machine-shift').textContent = `${emp.machine || '-'} / กะ ${emp.shift || '-'}`;
       document.getElementById('preview-emp-station').textContent = emp.station || '-';
       document.getElementById('preview-emp-position').textContent = emp.position || '-';
+
+      // คำนวณสรุปสถิติรายเดือนแบบย่อของพนักงานคนนี้
+      const month = parseInt(document.getElementById('filter-month')?.value || '11');
+      const year = parseInt(document.getElementById('filter-year')?.value || '2026');
+      const daysInMonth = new Date(year, month, 0).getDate();
+      const pad = n => String(n).padStart(2, '0');
+      let pSum = 0, hSum = 0, lSum = 0, aSum = 0;
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dateObj = new Date(year, month - 1, d);
+        const isSun = dateObj.getDay() === 0;
+        const dateStr = `${year}-${pad(month)}-${pad(d)}`;
+        const rec = appData.attendance[`${emp.id}_${dateStr}`];
+        if (rec && rec.status) {
+          const cnt = parseFloat(rec.days_count || 1.0);
+          if (rec.status === 'present' || rec.status === 'holiday_work') pSum += cnt;
+          else if (rec.status === 'holiday') hSum += cnt;
+          else if (rec.status === 'absent') aSum += cnt;
+          else lSum += cnt;
+        } else if (isSun) {
+          hSum += 1;
+        }
+      }
+      const elP = document.getElementById('preview-stat-present');
+      const elH = document.getElementById('preview-stat-holiday');
+      const elL = document.getElementById('preview-stat-leave');
+      const elA = document.getElementById('preview-stat-absent');
+      if (elP) elP.textContent = `${fmtNumber(pSum)} วัน`;
+      if (elH) elH.textContent = `${fmtNumber(hSum)} วัน`;
+      if (elL) elL.textContent = `${fmtNumber(lSum)} วัน`;
+      if (elA) elA.textContent = `${fmtNumber(aSum)} วัน`;
 
       const statusBox = document.getElementById('preview-status-box');
       if (statusBox) {
@@ -1896,106 +2128,230 @@
       document.getElementById('avatarPreviewModal').classList.add('hidden');
     }
 
-    // 11. Analytics & Charts
+    // 11. Analytics & Charts (Interactive Top 5 by Leave/Attendance Category)
+    let currentAttRankCat = 'present';
+    let lastAttEmpRankData = [];
+
+    const ATT_RANK_CAT_META = {
+      'present':        { title: 'Top 5 พนักงาน: มาทำงานสูงสุด (Present)', unit: 'วัน', badge: 'bg-emerald-100 text-emerald-800 border-emerald-300', ring: 'ring-2 ring-emerald-500 bg-emerald-50/90' },
+      'holiday_work':   { title: 'Top 5 พนักงาน: มาทำงานวันหยุดสูงสุด', unit: 'วัน', badge: 'bg-teal-100 text-teal-800 border-teal-300', ring: 'ring-2 ring-teal-500 bg-teal-50/90' },
+      'sick_leave':     { title: 'Top 5 พนักงาน: ลาป่วยสูงสุด (Sick Leave)', unit: 'วัน', badge: 'bg-amber-100 text-amber-800 border-amber-300', ring: 'ring-2 ring-amber-500 bg-amber-50/90' },
+      'annual_leave':   { title: 'Top 5 พนักงาน: ลาพักร้อนสูงสุด (Annual Leave)', unit: 'วัน', badge: 'bg-sky-100 text-sky-800 border-sky-300', ring: 'ring-2 ring-sky-500 bg-sky-50/90' },
+      'business_leave': { title: 'Top 5 พนักงาน: ลากิจสูงสุด (Business Leave)', unit: 'วัน', badge: 'bg-cyan-100 text-cyan-800 border-cyan-300', ring: 'ring-2 ring-cyan-500 bg-cyan-50/90' },
+      'absent':         { title: 'Top 5 พนักงาน: ขาดงานสูงสุด (Absent)', unit: 'วัน', badge: 'bg-rose-100 text-rose-800 border-rose-300', ring: 'ring-2 ring-rose-500 bg-rose-50/90' },
+      'late':           { title: 'Top 5 พนักงาน: มาสายสูงสุด (Late)', unit: 'ครั้ง', badge: 'bg-slate-200 text-slate-800 border-slate-300', ring: 'ring-2 ring-slate-500 bg-slate-100' },
+      'other_leave':    { title: 'Top 5 พนักงาน: ลาอื่นๆ สูงสุด (Other Leave)', unit: 'วัน', badge: 'bg-purple-100 text-purple-800 border-purple-300', ring: 'ring-2 ring-purple-500 bg-purple-50/90' },
+      'total_leave':    { title: 'Top 5 พนักงาน: รวมวันลาทั้งหมดสูงสุด', unit: 'วัน', badge: 'bg-indigo-100 text-indigo-800 border-indigo-300', ring: 'ring-2 ring-indigo-500 bg-indigo-50/90' }
+    };
+
+    function selectAttRankCategory(cat) {
+      currentAttRankCat = cat || 'present';
+      renderAttTop5BySelectedCategory();
+    }
+
+    function renderAttTop5BySelectedCategory() {
+      const meta = ATT_RANK_CAT_META[currentAttRankCat] || ATT_RANK_CAT_META['present'];
+      const titleEl = document.getElementById('att-top5-title');
+      if (titleEl) {
+        titleEl.innerHTML = `<i class="fa-solid fa-award text-orange-600"></i> <span>${meta.title}</span>`;
+      }
+
+      document.querySelectorAll('#top-leavers-list button[data-rank-cat]').forEach(btn => {
+        const c = btn.getAttribute('data-rank-cat');
+        const m = ATT_RANK_CAT_META[c];
+        if (m) m.ring.split(' ').forEach(cls => btn.classList.remove(cls));
+        if (c === currentAttRankCat && m) m.ring.split(' ').forEach(cls => btn.classList.add(cls));
+      });
+
+      const topListEl = document.getElementById('top-present-list');
+      if (!topListEl) return;
+      topListEl.innerHTML = '';
+
+      const ranked = [...lastAttEmpRankData]
+        .map(item => ({ emp: item.emp, val: item[currentAttRankCat] || 0 }))
+        .filter(item => item.val > 0)
+        .sort((a, b) => b.val - a.val)
+        .slice(0, 5);
+
+      if (ranked.length === 0) {
+        topListEl.innerHTML = `
+          <div class="p-6 rounded-2xl bg-white border border-slate-200 text-center text-xs text-slate-400 font-bold">
+            <i class="fa-solid fa-circle-check text-emerald-500 text-lg block mb-1"></i>
+            ไม่มีข้อมูลพนักงานในหมวดนี้ (0 ${meta.unit})
+          </div>
+        `;
+        return;
+      }
+
+      ranked.forEach((item, idx) => {
+        const e = item.emp;
+        const avatarSrc = getEmployeeAvatarUrl(e.avatar, e.first_name);
+        topListEl.insertAdjacentHTML('beforeend', `
+          <div class="flex items-center justify-between p-2.5 rounded-2xl bg-white hover:bg-orange-50/40 border border-slate-200 shadow-2xs transition">
+            <div class="flex items-center gap-3">
+              <span class="w-6 h-6 rounded-full ${idx===0?'bg-amber-400 text-slate-950 font-black shadow-2xs':'bg-slate-100 text-slate-600 font-bold'} text-xs flex items-center justify-center shrink-0">
+                ${idx + 1}
+              </span>
+              <div class="relative shrink-0 cursor-pointer" onclick="openAvatarPreview(${e.id})" title="คลิกดูรูปขยาย">
+                ${avatarSrc ? `
+                  <img src="${avatarSrc}" referrerpolicy="no-referrer" class="w-14 h-14 rounded-xl object-cover border-2 border-orange-400 hover:scale-110 transition shadow-xs" alt="">
+                ` : `
+                  <div class="w-14 h-14 rounded-xl bg-orange-100 text-orange-800 font-black text-xs flex items-center justify-center border border-orange-300">
+                    ${escapeHtml(e.nickname || e.first_name[0])}
+                  </div>
+                `}
+              </div>
+              <div>
+                <div class="font-black text-slate-900 text-sm cursor-pointer hover:text-blue-600 hover:underline" onclick="openGlobalQuickEditEmployee(${e.id})" title="คลิกเพื่อแก้ไขข้อมูล / รูปพนักงาน">${escapeHtml(e.first_name)} ${e.nickname ? `<span class="text-orange-600">(${escapeHtml(e.nickname)})</span>` : ''} <i class="fa-solid fa-pen-to-square text-[10px] text-blue-500 opacity-75 ml-1"></i></div>
+                <div class="flex items-center gap-1.5 mt-0.5">
+                  <span class="px-1.5 py-0.2 rounded bg-blue-50 text-blue-800 border border-blue-200 font-black text-[10px]">${escapeHtml(e.station || '-')}</span>
+                  <span class="text-[11px] text-slate-500 font-bold">${e.machine} กะ ${e.shift}</span>
+                </div>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-xl border font-black text-xs font-num shrink-0 ${meta.badge}">${fmtNumber(item.val)} ${meta.unit}</span>
+          </div>
+        `);
+      });
+    }
+
     function renderAnalytics(employees, month, year, daysInMonth) {
       const pad = n => String(n).padStart(2, '0');
       const leaveCounts = {
+        present: 0,
+        holiday_work: 0,
         sick_leave: 0,
         annual_leave: 0,
         business_leave: 0,
         absent: 0,
         late: 0,
-        other_leave: 0
+        other_leave: 0,
+        total_leave: 0
       };
 
-      const presentRank = [];
+      lastAttEmpRankData = [];
 
       employees.forEach(emp => {
-        let pDays = 0;
-        let lDays = 0;
+        const stat = {
+          emp,
+          present: 0,
+          holiday_work: 0,
+          sick_leave: 0,
+          annual_leave: 0,
+          business_leave: 0,
+          absent: 0,
+          late: 0,
+          other_leave: 0,
+          total_leave: 0
+        };
         for (let d = 1; d <= daysInMonth; d++) {
           const dateStr = `${year}-${pad(month)}-${pad(d)}`;
           const rec = appData.attendance[`${emp.id}_${dateStr}`];
           if (rec) {
             const st = rec.status;
-            const cnt = rec.days_count || 1.0;
-            if (st === 'present') pDays += cnt;
-            else if (st === 'sick_leave') { leaveCounts.sick_leave += cnt; lDays += cnt; }
-            else if (st === 'annual_leave') { leaveCounts.annual_leave += cnt; lDays += cnt; }
-            else if (st === 'business_leave' || st === 'personal_leave') { leaveCounts.business_leave += cnt; lDays += cnt; }
-            else if (st === 'absent') { leaveCounts.absent += cnt; lDays += cnt; }
-            else if (st === 'late') { leaveCounts.late += cnt; }
-            else if (st !== 'holiday') { leaveCounts.other_leave += cnt; lDays += cnt; }
+            const cnt = parseFloat(rec.days_count || 1.0);
+            if (st === 'present') {
+              leaveCounts.present += cnt;
+              stat.present += cnt;
+            } else if (st === 'holiday_work') {
+              leaveCounts.present += cnt;
+              leaveCounts.holiday_work += cnt;
+              stat.present += cnt;
+              stat.holiday_work += cnt;
+            } else if (st === 'sick_leave') {
+              leaveCounts.sick_leave += cnt;
+              leaveCounts.total_leave += cnt;
+              stat.sick_leave += cnt;
+              stat.total_leave += cnt;
+            } else if (st === 'annual_leave') {
+              leaveCounts.annual_leave += cnt;
+              leaveCounts.total_leave += cnt;
+              stat.annual_leave += cnt;
+              stat.total_leave += cnt;
+            } else if (st === 'business_leave' || st === 'personal_leave') {
+              leaveCounts.business_leave += cnt;
+              leaveCounts.total_leave += cnt;
+              stat.business_leave += cnt;
+              stat.total_leave += cnt;
+            } else if (st === 'absent') {
+              leaveCounts.absent += cnt;
+              stat.absent += cnt;
+            } else if (st === 'late') {
+              leaveCounts.late += cnt;
+              stat.late += cnt;
+            } else if (st !== 'holiday') {
+              leaveCounts.other_leave += cnt;
+              leaveCounts.total_leave += cnt;
+              stat.other_leave += cnt;
+              stat.total_leave += cnt;
+            }
           }
         }
-        presentRank.push({ emp, pDays, lDays });
+        lastAttEmpRankData.push(stat);
       });
 
-      // Sort Top Present
-      presentRank.sort((a, b) => b.pDays - a.pDays);
-
-      // Render Top Present List
-      const topListEl = document.getElementById('top-present-list');
-      topListEl.innerHTML = '';
-      presentRank.slice(0, 5).forEach((item, idx) => {
-        topListEl.insertAdjacentHTML('beforeend', `
-          <div class="flex items-center justify-between p-2 rounded-xl bg-white border border-emerald-100 shadow-2xs">
-            <div class="flex items-center gap-2">
-              <span class="w-5 h-5 rounded-full ${idx===0?'bg-amber-400 text-slate-900 font-black':'bg-slate-100 text-slate-600 font-bold'} text-[10px] flex items-center justify-center">
-                ${idx + 1}
-              </span>
-              <span class="font-bold text-slate-800">${escapeHtml(item.emp.first_name)} ${item.emp.nickname ? `(${escapeHtml(item.emp.nickname)})` : ''}</span>
-              <span class="text-[10px] text-slate-400 font-mono">${item.emp.machine} กะ ${item.emp.shift}</span>
-            </div>
-            <span class="font-extrabold text-emerald-700 font-num">${fmtNumber(item.pDays)} วัน</span>
-          </div>
-        `);
-      });
-
-      // Render Top Leavers List
       const leaverListEl = document.getElementById('top-leavers-list');
       leaverListEl.innerHTML = `
-        <div class="flex items-center justify-between p-2 rounded-xl bg-white border border-amber-100 shadow-2xs">
+        <button type="button" onclick="selectAttRankCategory('present')" data-rank-cat="present" class="w-full flex items-center justify-between p-2 rounded-xl bg-white hover:bg-emerald-50 border border-emerald-200 shadow-2xs transition cursor-pointer">
+          <span class="flex items-center gap-2 font-bold text-slate-700">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> มาทำงานรวม (Present)
+          </span>
+          <span class="font-black text-emerald-700 font-num">${fmtNumber(leaveCounts.present)} วัน</span>
+        </button>
+        <button type="button" onclick="selectAttRankCategory('holiday_work')" data-rank-cat="holiday_work" class="w-full flex items-center justify-between p-2 rounded-xl bg-white hover:bg-teal-50 border border-teal-200 shadow-2xs transition cursor-pointer">
+          <span class="flex items-center gap-2 font-bold text-slate-700">
+            <span class="w-2.5 h-2.5 rounded-full bg-teal-500"></span> มาทำงานวันหยุด
+          </span>
+          <span class="font-black text-teal-700 font-num">${fmtNumber(leaveCounts.holiday_work)} วัน</span>
+        </button>
+        <button type="button" onclick="selectAttRankCategory('sick_leave')" data-rank-cat="sick_leave" class="w-full flex items-center justify-between p-2 rounded-xl bg-white hover:bg-amber-50 border border-amber-200 shadow-2xs transition cursor-pointer">
           <span class="flex items-center gap-2 font-bold text-slate-700">
             <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> ลาป่วย (Sick Leave)
           </span>
           <span class="font-black text-amber-700 font-num">${fmtNumber(leaveCounts.sick_leave)} วัน</span>
-        </div>
-        <div class="flex items-center justify-between p-2 rounded-xl bg-white border border-sky-100 shadow-2xs">
+        </button>
+        <button type="button" onclick="selectAttRankCategory('annual_leave')" data-rank-cat="annual_leave" class="w-full flex items-center justify-between p-2 rounded-xl bg-white hover:bg-sky-50 border border-sky-200 shadow-2xs transition cursor-pointer">
           <span class="flex items-center gap-2 font-bold text-slate-700">
             <span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span> พักร้อน (Annual Leave)
           </span>
           <span class="font-black text-sky-700 font-num">${fmtNumber(leaveCounts.annual_leave)} วัน</span>
-        </div>
-        <div class="flex items-center justify-between p-2 rounded-xl bg-white border border-cyan-100 shadow-2xs">
+        </button>
+        <button type="button" onclick="selectAttRankCategory('business_leave')" data-rank-cat="business_leave" class="w-full flex items-center justify-between p-2 rounded-xl bg-white hover:bg-cyan-50 border border-cyan-200 shadow-2xs transition cursor-pointer">
           <span class="flex items-center gap-2 font-bold text-slate-700">
             <span class="w-2.5 h-2.5 rounded-full bg-cyan-500"></span> ลากิจ (Business Leave)
           </span>
           <span class="font-black text-cyan-700 font-num">${fmtNumber(leaveCounts.business_leave)} วัน</span>
-        </div>
-        <div class="flex items-center justify-between p-2 rounded-xl bg-white border border-rose-100 shadow-2xs">
+        </button>
+        <button type="button" onclick="selectAttRankCategory('absent')" data-rank-cat="absent" class="w-full flex items-center justify-between p-2 rounded-xl bg-white hover:bg-rose-50 border border-rose-200 shadow-2xs transition cursor-pointer">
           <span class="flex items-center gap-2 font-bold text-slate-700">
             <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> ขาดงาน (Absent)
           </span>
           <span class="font-black text-rose-700 font-num">${fmtNumber(leaveCounts.absent)} วัน</span>
-        </div>
-        <div class="flex items-center justify-between p-2 rounded-xl bg-white border border-slate-100 shadow-2xs">
+        </button>
+        <button type="button" onclick="selectAttRankCategory('late')" data-rank-cat="late" class="w-full flex items-center justify-between p-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 shadow-2xs transition cursor-pointer">
           <span class="flex items-center gap-2 font-bold text-slate-700">
             <span class="w-2.5 h-2.5 rounded-full bg-slate-500"></span> มาสาย (Late)
           </span>
           <span class="font-black text-slate-700 font-num">${fmtNumber(leaveCounts.late)} ครั้ง</span>
-        </div>
+        </button>
+        <button type="button" onclick="selectAttRankCategory('total_leave')" data-rank-cat="total_leave" class="w-full flex items-center justify-between p-2 rounded-xl bg-white hover:bg-indigo-50 border border-indigo-200 shadow-2xs transition cursor-pointer">
+          <span class="flex items-center gap-2 font-bold text-slate-700">
+            <span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span> รวมวันลาทั้งหมด
+          </span>
+          <span class="font-black text-indigo-700 font-num">${fmtNumber(leaveCounts.total_leave)} วัน</span>
+        </button>
       `;
 
-      // Total Leaves & Subtitle
+      renderAttTop5BySelectedCategory();
+
       const totalLeaves = leaveCounts.sick_leave + leaveCounts.annual_leave + leaveCounts.business_leave + leaveCounts.absent + leaveCounts.other_leave;
       document.getElementById('chart-total-leaves-badge').textContent = `รวม ${fmtNumber(totalLeaves)} วัน`;
 
-      // Doughnut Chart
       const chartCtx = document.getElementById('leaveDoughnutChart').getContext('2d');
       if (doughnutChart) doughnutChart.destroy();
 
       const labels = ['ลาป่วย', 'พักร้อน', 'ลากิจ', 'ขาดงาน', 'ลาอื่นๆ'];
+      const catKeys = ['sick_leave', 'annual_leave', 'business_leave', 'absent', 'other_leave'];
       const dataValues = [
         leaveCounts.sick_leave,
         leaveCounts.annual_leave,
@@ -2026,15 +2382,14 @@
         }
       });
 
-      // Badges
       const badgesEl = document.getElementById('chart-legend-badges');
       badgesEl.innerHTML = '';
       labels.forEach((lbl, i) => {
         badgesEl.insertAdjacentHTML('beforeend', `
-          <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold border border-slate-200 flex items-center gap-1.5">
-            <span class="w-2 h-2 rounded-full" style="background:${colors[i]}"></span>
+          <button type="button" onclick="selectAttRankCategory('${catKeys[i]}')" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-orange-50 text-slate-700 hover:text-orange-700 text-[11px] font-bold border border-slate-200 hover:border-orange-300 flex items-center gap-1.5 transition cursor-pointer">
+            <span class="w-2.5 h-2.5 rounded-full" style="background:${colors[i]}"></span>
             ${lbl}: <strong>${fmtNumber(dataValues[i])}</strong>
-          </span>
+          </button>
         `);
       });
     }
@@ -2117,11 +2472,24 @@
         if (res.ok) {
           const sData = await res.json();
           if (sData && sData.success && Array.isArray(sData.employees) && sData.employees.length > 0) {
-            appData.employees = sData.employees;
-            if (sData.daily_shifts && typeof sData.daily_shifts === 'object' && Object.keys(sData.daily_shifts).length > 0) {
-              appData.dailyShifts = { ...(appData.dailyShifts || {}), ...sData.daily_shifts };
-            }
+            const merged = normalizeAttendanceAppData({
+              employees: sData.employees,
+              attendance: sData.attendance,
+              daily_shifts: sData.daily_shifts,
+              dailyShifts: appData.dailyShifts
+            });
+            merged.attendance = { ...merged.attendance, ...(appData.attendance || {}) };
+            appData = merged;
             localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+            renderDashboard();
+          }
+        }
+      } catch(e) {}
+      try {
+        if (typeof GoogleSheetSync !== 'undefined' && GoogleSheetSync.pullDataFromSheet) {
+          const pulled = await GoogleSheetSync.pullDataFromSheet(false);
+          if (pulled) {
+            initData();
             renderDashboard();
           }
         }

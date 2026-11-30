@@ -187,9 +187,9 @@
 <script>
   function getSafeRedirectUrl() {
     const urlParams = new URLSearchParams(window.location.search);
-    const raw = (urlParams.get('redirect') || 'index.html').trim();
-    if (!raw || /^(dashboard|employees|attendance|chart|kpi|users)\.html/i.test(raw)) {
-      return 'index.html';
+    const raw = (urlParams.get('redirect') || 'employees.html').trim();
+    if (!raw || raw.startsWith('http') || raw.startsWith('//') || /^login\.html/i.test(raw)) {
+      return 'employees.html';
     }
     return raw;
   }
