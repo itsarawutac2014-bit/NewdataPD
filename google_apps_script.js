@@ -144,7 +144,72 @@ function doPost(e) {
       result.updatedCount = rows.length;
     }
 
-    // 2. อัปเดตข้อมูลของเสีย 11 รายการลง Sheet "Waste "
+    // 2. อัปเดตข้อมูลตาราง Waste รายวันลง Sheet "Waste " ตามบล็อกของเดือน (baseCol = (month - 1) * 9) และแถวของวันที่ (1-31)
+    else if (action === 'update_waste_crosstab_block') {
+      var sheet = ss.getSheetByName('Waste ') || ss.getSheetByName('Waste');
+      if (!sheet) {
+        return ContentService.createTextOutput(JSON.stringify({ success: false, error: 'ไม่พบชีต Waste' }))
+          .setMimeType(ContentService.MimeType.JSON);
+      }
+
+      // แผนที่บรรทัดเริ่มต้น (1-based row) ของแต่ละวัน (วันที่ 1 ถึง 31) ในชีต "Waste "
+      var DAY_START_ROWS = {
+        1: 1, 2: 24, 3: 49, 4: 73, 5: 99, 6: 128, 7: 154, 8: 181, 9: 206, 10: 232,
+        11: 260, 12: 287, 13: 312, 14: 336, 15: 360, 16: 386, 17: 412, 18: 439, 19: 465, 20: 490,
+        21: 515, 22: 541, 23: 566, 24: 590, 25: 615, 26: 639, 27: 666, 28: 692, 29: 716, 30: 742, 31: 768
+      };
+
+      var blocks = payload.blocks || []; // [{ day: 27, month: 11, year: 2026, dateStr: '27/11/2026', grid: [[7 cols], ...] }]
+      var updatedDays = [];
+
+      blocks.forEach(function(blk) {
+        var day = Number(blk.day);
+        var month = Number(blk.month);
+        var year = Number(blk.year || 2026);
+        if (!day || !month || !DAY_START_ROWS[day]) return;
+
+        var startRow = DAY_START_ROWS[day];
+        var nextDayStartRow = DAY_START_ROWS[day + 1] ? DAY_START_ROWS[day + 1] : (startRow + 26);
+        var maxRowsInSlot = nextDayStartRow - startRow; // จำนวนบรรทัดทั้งหมดของช่องวันที่นั้น (ประมาณ 23-29 บรรทัด)
+        var startCol = ((month - 1) * 9) + 1; // 1-based column (เช่น เดือน 11 = คอลัมน์ 91 หรือ CM)
+
+        // ล้างข้อมูลเดิมในช่องของวันนั้น (7 คอลัมน์) ก่อนวางข้อมูลใหม่
+        sheet.getRange(startRow, startCol, maxRowsInSlot, 7).clearContent();
+
+        // บรรทัดแรกของบล็อก: ใส่วันที่ เช่น "27/11/2026"
+        var dateLabel = blk.dateStr || (day + '/' + month + '/' + year);
+        sheet.getRange(startRow, startCol).setValue(dateLabel);
+
+        // บรรทัดที่ 2 เป็นต้นไป: วางตาราง 7 คอลัมน์ (Reason Code | Description | LastDim | BHS | ISOWA | YUELI | Grand Total)
+        var grid = blk.grid || [];
+        if (grid.length > 0) {
+          var maxGridRows = Math.min(grid.length, maxRowsInSlot - 1);
+          var cleanGrid = [];
+          for (var r = 0; r < maxGridRows; r++) {
+            var rowArr = grid[r] || [];
+            var outRow = [];
+            for (var c = 0; c < 7; c++) {
+              var v = (rowArr[c] !== undefined && rowArr[c] !== null) ? String(rowArr[c]).trim() : '';
+              if (c >= 2 && r >= 1 && v !== '') {
+                var num = Number(v.replace(/,/g, ''));
+                outRow.push(isNaN(num) ? v : num);
+              } else {
+                outRow.push(v);
+              }
+            }
+            cleanGrid.push(outRow);
+          }
+          sheet.getRange(startRow + 1, startCol, cleanGrid.length, 7).setValues(cleanGrid);
+        }
+
+        updatedDays.push(dateLabel);
+      });
+
+      result.updatedDays = updatedDays;
+      result.updatedCount = updatedDays.length;
+    }
+
+    // 3. อัปเดตข้อมูลของเสีย 11 รายการลง Sheet "Waste " (แบบเดิม)
     else if (action === 'update_waste') {
       var sheet = ss.getSheetByName('Waste ') || ss.getSheetByName('Waste') || ss.insertSheet('Waste ');
       var dateStr = payload.date; // เช่น "19/10/2026"

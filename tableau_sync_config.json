@@ -2,5 +2,8 @@
   "webhook_url": "",
   "tableau_username": "administrator",
   "tableau_password": "",
-  "auto_current_month": true
+  "auto_current_month": true,
+  "con_out_interval_hours": 4,
+  "waste_interval_hours": 8,
+  "waste_lookback_days": 3
 }
