@@ -1435,6 +1435,96 @@
     return makeJsonResponse({ success: true, data: current });
   }
 
+  async function handleEmployeesApi(urlObj, init) {
+    const method = (init?.method || 'GET').toUpperCase();
+    const staticStore = await fetchStaticJson('data/employees_store.json');
+    let store = staticStore || { employees: [], attendance: [], daily_shifts: [], updated_at: null };
+    try {
+      const saved = localStorage.getItem('employees_store_static_v1');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && Array.isArray(parsed.employees) && parsed.employees.length > 0) {
+          store = Object.assign({}, store, parsed);
+        }
+      }
+    } catch (e) {}
+
+    if (method === 'GET') {
+      return makeJsonResponse({
+        success: true,
+        employees: store.employees || [],
+        attendance: store.attendance || [],
+        daily_shifts: store.daily_shifts || [],
+        updated_at: store.updated_at || null
+      });
+    }
+
+    if (method === 'POST') {
+      let payload = {};
+      try { payload = JSON.parse(init.body || '{}'); } catch (e) {}
+      const action = payload.action || 'edit_employee';
+
+      if (action === 'sync_all' || action === 'save_all') {
+        if (Array.isArray(payload.employees)) store.employees = payload.employees;
+        if (payload.attendance) store.attendance = payload.attendance;
+        if (payload.daily_shifts) store.daily_shifts = payload.daily_shifts;
+        store.updated_at = new Date().toISOString();
+        try { localStorage.setItem('employees_store_static_v1', JSON.stringify(store)); } catch (e) {}
+        return makeJsonResponse({ success: true, message: 'บันทึกข้อมูลพนักงานทั้งหมดสำเร็จ' });
+      }
+
+      if (action === 'edit_employee' || action === 'update_employee') {
+        const emp = payload.employee || payload;
+        const code = String(emp.employee_code || '');
+        const id = emp.id ?? null;
+        if (!Array.isArray(store.employees)) store.employees = [];
+        let found = false;
+        for (let i = 0; i < store.employees.length; i++) {
+          const ex = store.employees[i];
+          if ((id !== null && String(ex.id ?? '') === String(id)) || (code !== '' && String(ex.employee_code ?? '') === code)) {
+            const merged = Object.assign({}, ex, emp);
+            if (!emp.start_date && ex.start_date) merged.start_date = ex.start_date;
+            if (!emp.birth_date && ex.birth_date) merged.birth_date = ex.birth_date;
+            if (!emp.phone && ex.phone) merged.phone = ex.phone;
+            store.employees[i] = merged;
+            found = true;
+            break;
+          }
+        }
+        if (!found) store.employees.push(emp);
+        store.updated_at = new Date().toISOString();
+        try { localStorage.setItem('employees_store_static_v1', JSON.stringify(store)); } catch (e) {}
+        return makeJsonResponse({ success: true, message: 'อัปเดตข้อมูลพนักงานสำเร็จ', employee: emp });
+      }
+
+      if (action === 'update_status') {
+        const id = payload.id ?? null;
+        const code = String(payload.employee_code || '');
+        const status = payload.status || 'active';
+        const resignedDate = payload.resigned_date || '';
+        const notes = payload.notes || '';
+        let updatedEmp = null;
+        if (Array.isArray(store.employees)) {
+          for (let i = 0; i < store.employees.length; i++) {
+            const ex = store.employees[i];
+            if ((id !== null && String(ex.id ?? '') === String(id)) || (code !== '' && String(ex.employee_code ?? '') === code)) {
+              ex.status = status;
+              ex.resigned_date = ['resigned', 'terminated', 'suspended'].includes(status) ? resignedDate : '';
+              ex.notes = notes;
+              ex.updated_at = new Date().toISOString();
+              updatedEmp = ex;
+              break;
+            }
+          }
+        }
+        store.updated_at = new Date().toISOString();
+        try { localStorage.setItem('employees_store_static_v1', JSON.stringify(store)); } catch (e) {}
+        return makeJsonResponse({ success: true, message: 'ปรับสถานะพนักงานสำเร็จ', employee: updatedEmp });
+      }
+    }
+    return makeJsonResponse({ success: false, error: 'Unknown action' });
+  }
+
   // ==========================================================
   // ตัวดักจับ window.fetch (Interceptor)
   // ==========================================================
@@ -1450,6 +1540,7 @@
       if (path.endsWith('/budget_cost_detail_api.php') || path === 'budget_cost_detail_api.php') return { handler: handleBudgetCostDetailApi, urlObj };
       if (path.endsWith('/budget_api.php') || path === 'budget_api.php') return { handler: handleBudgetApi, urlObj };
       if (path.endsWith('/upload_api.php') || path === 'upload_api.php') return { handler: handleUploadApi, urlObj };
+      if (path.endsWith('/employees_api.php') || path === 'employees_api.php') return { handler: handleEmployeesApi, urlObj };
     } catch (e) {}
     return null;
   }
