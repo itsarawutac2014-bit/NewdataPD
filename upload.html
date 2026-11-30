@@ -475,8 +475,28 @@
 
       const reader = new FileReader();
       reader.onload = function(e) {
-        const data = new Uint8Array(e.target.result);
-        const workbook = XLSX.read(data, { type: 'array' });
+        const buffer = e.target.result;
+        // รองรับไฟล์ Cons-Output_crosstab.csv ของ Tableau ที่เป็น UTF-16LE Tab-separated
+        const u8 = new Uint8Array(buffer);
+        if ((u8[0] === 0xFF && u8[1] === 0xFE) || /\.csv$/i.test(file.name)) {
+          try {
+            let text = '';
+            if (u8[0] === 0xFF && u8[1] === 0xFE) {
+              text = new TextDecoder('utf-16le').decode(u8);
+            } else {
+              text = new TextDecoder('utf-8').decode(u8);
+            }
+            if (text.includes('\t') && (text.includes('Day of Posting Date') || text.includes('Cons ('))) {
+              const rawRows = text.split(/\r?\n/).filter(l => l.trim().length > 0).map(l => l.split('\t').map(c => c.trim().replace(/^"|"$/g, '')));
+              parseConOutSheet(rawRows);
+              return;
+            }
+          } catch (errDec) {
+            console.warn('UTF-16 CSV decode fallback:', errDec);
+          }
+        }
+
+        const workbook = XLSX.read(u8, { type: 'array' });
 
         // เลือกชีตแรก หรือชีตที่มีชื่อ con out
         const sheetName = workbook.SheetNames.find(n => /con.*out/i.test(n)) || workbook.SheetNames[0];
@@ -499,13 +519,13 @@
       let dateCol = header.findIndex(h => /date|day|ป้ายชื่อ|วันที่/i.test(h));
       if (dateCol === -1) dateCol = 0;
 
-      // ค้นหาคอลัมน์ของแต่ละเครื่อง
-      let bhsConsumCol = header.findIndex(h => /consumption.*bhs/i.test(h));
-      let bhsOutputCol = header.findIndex(h => /output.*bhs/i.test(h));
-      let yueliConsumCol = header.findIndex(h => /consumption.*yueli/i.test(h));
-      let yueliOutputCol = header.findIndex(h => /output.*yueli/i.test(h));
-      let isowaConsumCol = header.findIndex(h => /consumption.*isowa/i.test(h));
-      let isowaOutputCol = header.findIndex(h => /output.*isowa/i.test(h));
+      // ค้นหาคอลัมน์ของแต่ละเครื่อง (รองรับทั้งหัวตาราง Google Sheet และไฟล์ Tableau Cons-Output_crosstab.csv)
+      let bhsConsumCol = header.findIndex(h => /(consumption|cons).*bhs/i.test(h));
+      let bhsOutputCol = header.findIndex(h => /(output|out).*bhs/i.test(h));
+      let yueliConsumCol = header.findIndex(h => /(consumption|cons).*(yueli|yue)/i.test(h));
+      let yueliOutputCol = header.findIndex(h => /(output|out).*(yueli|yue)/i.test(h));
+      let isowaConsumCol = header.findIndex(h => /(consumption|cons).*(isowa|iso)/i.test(h));
+      let isowaOutputCol = header.findIndex(h => /(output|out).*(isowa|iso)/i.test(h));
 
       // Fallback ถ้าไม่มีชื่อเครื่องชัดเจนใน header
       if (bhsConsumCol === -1) bhsConsumCol = 7;
@@ -515,17 +535,24 @@
       if (isowaConsumCol === -1) isowaConsumCol = 1;
       if (isowaOutputCol === -1) isowaOutputCol = 2;
 
+      let parsedFull25Rows = [];
       const parsed = [];
       for (let r = 1; r < rows.length; r++) {
         const row = rows[r];
         if (!row || !row[dateCol]) continue;
         const rawDate = String(row[dateCol]).trim();
-        if (/target|รวม|total|เฉลี่ย/i.test(rawDate)) continue;
+        if (/target|รวม|total|เฉลี่ย|grand total/i.test(rawDate)) continue;
 
         // แปลงวันที่ เช่น 01/10/26 หรือ Thu 01/10/26
         const dateMatch = rawDate.match(/(\d{1,2}\/\d{1,2}\/\d{2,4})/);
         if (!dateMatch) continue;
         const cleanDate = dateMatch[1];
+
+        const full25 = [];
+        for (let c = 0; c < 25; c++) {
+          full25.push(row[c] !== undefined && row[c] !== null ? String(row[c]).trim() : '');
+        }
+        parsedFull25Rows.push(full25);
 
         const parseNum = (val) => {
           if (val === undefined || val === null || val === '') return 0;
@@ -541,6 +568,7 @@
 
         parsed.push({
           date: cleanDate,
+          raw_date: rawDate,
           bhs_consum: Math.round(bCon),
           bhs_output: Math.round(bOut),
           yueli_consum: Math.round(yCon),
@@ -550,6 +578,7 @@
         });
       }
 
+      window.parsedConOutFull25Rows = parsedFull25Rows;
       parsedConOutRows = parsed;
       renderConOutPreview(parsed);
     }
@@ -611,20 +640,20 @@
         });
         const json = await res.json();
 
-        // 2. ถ้าตั้งค่า Google Sheet Webhook ไว้ ให้ส่งต่อไป Google Sheet ด้วย
+        // 2. ถ้าตั้งค่า Google Sheet Webhook ไว้ ให้ส่งต่อไป Google Sheet ด้วย (ครบทั้ง 25 คอลัมน์ A-Y)
         const webhookUrl = localStorage.getItem('google_apps_script_webhook_url');
-        const autoSync = document.getElementById('auto-sync-checkbox')?.checked;
+        const autoSync = document.getElementById('auto-sync-checkbox')?.checked !== false;
         if (webhookUrl && autoSync) {
+          const hasFull25 = Array.isArray(window.parsedConOutFull25Rows) && window.parsedConOutFull25Rows.length > 0;
           fetch('upload_api.php', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               action: 'sync_google_sheet',
               webhook_url: webhookUrl,
-              payload: {
-                action: 'update_con_out',
-                rows: parsedConOutRows
-              }
+              payload: hasFull25
+                ? { action: 'update_con_out_full', rows: window.parsedConOutFull25Rows }
+                : { action: 'update_con_out', rows: parsedConOutRows }
             })
           }).catch(e => console.warn('Webhook sync error:', e));
         }

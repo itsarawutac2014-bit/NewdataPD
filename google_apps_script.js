@@ -34,8 +34,70 @@ function doPost(e) {
     var action = payload.action;
     var result = { success: true, message: 'บันทึกข้อมูลเรียบร้อยแล้ว' };
 
+    // 0. อัปเดตตาราง con out แบบเต็ม 25 คอลัมน์ (A-Y) จากไฟล์ Tableau Cons-Output_crosstab.csv
+    if (action === 'update_con_out_full') {
+      var sheet = ss.getSheetByName('con out') || ss.getSheets()[0];
+      var rows = payload.rows || []; // Array of 25-element arrays [colA, colB, ..., colY]
+      var lastRow = sheet.getLastRow();
+      var dataRange = lastRow > 1 ? sheet.getRange(2, 1, lastRow - 1, 1).getDisplayValues() : [];
+
+      // สร้าง Map ของวันที่ที่มีอยู่ในชีต (จับคู่ด้วย DD/MM/YY เช่น "01/11/26")
+      var dateRowMap = {};
+      for (var i = 0; i < dataRange.length; i++) {
+        var cellText = String(dataRange[i][0] || '').trim();
+        var m = cellText.match(/(\d{1,2}\/\d{1,2}\/\d{2,4})/);
+        var key = m ? m[1] : cellText;
+        if (key) {
+          dateRowMap[key] = i + 2; // แถวจริงใน Google Sheet (เริ่มแถว 2)
+        }
+      }
+
+      var updatedCount = 0;
+      var appendedCount = 0;
+
+      rows.forEach(function(rowVals) {
+        if (!rowVals || !rowVals.length) return;
+        var rawDate = String(rowVals[0] || '').trim();
+        if (!rawDate || /grand total|total|รวม/i.test(rawDate)) return;
+
+        var m = rawDate.match(/(\d{1,2}\/\d{1,2}\/\d{2,4})/);
+        var dateKey = m ? m[1] : rawDate;
+
+        // เตรียมข้อมูล 25 คอลัมน์ (A ถึง Y)
+        var cleanRow = [];
+        for (var c = 0; c < 25; c++) {
+          var v = rowVals[c] !== undefined && rowVals[c] !== null ? String(rowVals[c]).trim() : '';
+          if (c === 0) {
+            cleanRow.push(v);
+          } else if (v === '') {
+            cleanRow.push('');
+          } else if (v.indexOf('%') !== -1) {
+            cleanRow.push(v);
+          } else {
+            var num = Number(v.replace(/,/g, ''));
+            cleanRow.push(isNaN(num) ? v : num);
+          }
+        }
+
+        var targetRow = dateRowMap[dateKey];
+        if (targetRow) {
+          sheet.getRange(targetRow, 1, 1, 25).setValues([cleanRow]);
+          updatedCount++;
+        } else {
+          var newRow = sheet.getLastRow() + 1;
+          sheet.getRange(newRow, 1, 1, 25).setValues([cleanRow]);
+          dateRowMap[dateKey] = newRow;
+          appendedCount++;
+        }
+      });
+
+      result.updatedCount = updatedCount;
+      result.appendedCount = appendedCount;
+      result.totalProcessed = updatedCount + appendedCount;
+    }
+
     // 1. อัปเดตข้อมูล Consumption & Output รายวันลง Sheet "con out"
-    if (action === 'update_con_out') {
+    else if (action === 'update_con_out') {
       var sheet = ss.getSheetByName('con out') || ss.getSheets()[0];
       var rows = payload.rows || [];
       var lastRow = sheet.getLastRow();
