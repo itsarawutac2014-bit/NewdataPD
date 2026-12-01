@@ -602,6 +602,69 @@ function doPost(e) {
       result.message = 'ลบรายการบันทึกการทำงาน ' + delCount + ' แถวเรียบร้อยแล้ว';
     }
 
+    // 4. ระบบ Machine BHS Performance: สร้างแท็บฐานข้อมูลใหม่ 3 แท็บ (Machine_Reports, Machine_Records, Machine_Targets)
+    else if (action === 'setup_machine_tabs') {
+      var setupRes = setupMachineDatabaseTabs();
+      result.message = setupRes.message;
+    }
+
+    // 4.1 บันทึก/เขียนทับรายงานประจำกะ (Machine_Reports + Machine_Records)
+    else if (action === 'save_machine_report') {
+      var repRes = upsertMachineReport(ss, payload);
+      result.row = repRes.row;
+      result.action_type = repRes.action;
+      result.message = repRes.message;
+    }
+
+    // 4.2 บันทึกรายการผลิตแบบแบ่งชุด (Chunks สำหรับรายงานที่มีออเดอร์จำนวนมาก)
+    else if (action === 'save_machine_records_chunk') {
+      var chunkRes = upsertMachineRecordsChunk(ss, payload);
+      result.chunk_index = chunkRes.chunk_index;
+      result.message = chunkRes.message;
+    }
+
+    // 4.3 ลบรายงานประจำกะออกจาก Machine_Reports และ Machine_Records
+    else if (action === 'delete_machine_report') {
+      var delId = payload.report_id || (payload.report ? payload.report.id : '');
+      var delMacRes = deleteMachineReport(ss, delId);
+      result.deleted_reports = delMacRes.deletedReports;
+      result.deleted_records = delMacRes.deletedRecords;
+      result.message = 'ลบรายงาน Machine #' + delId + ' ออกจาก Google Sheet เรียบร้อยแล้ว';
+    }
+
+    // 4.4 บันทึกค่าเป้าหมายและหัวข้อ (Machine_Targets)
+    else if (action === 'save_machine_targets') {
+      var tplList = payload.targets || (payload.target ? [payload.target] : []);
+      var tgtRes = upsertMachineTargets(ss, tplList);
+      result.count = tgtRes.count;
+      result.message = 'บันทึกการตั้งค่าเป้าหมาย Machine ' + tgtRes.count + ' รายการสำเร็จ';
+    }
+
+    // 4.5 ซิงค์ข้อมูล Machine ทั้งหมด (Targets + Reports + Records)
+    else if (action === 'sync_all_machine_data') {
+      getMachineReportsSheet(ss);
+      getMachineRecordsSheet(ss);
+      getMachineTargetsSheet(ss);
+      if (Array.isArray(payload.targets)) {
+        upsertMachineTargets(ss, payload.targets);
+      }
+      var repArr = Array.isArray(payload.reports) ? payload.reports : [];
+      var allRecs = Array.isArray(payload.records) ? payload.records : [];
+      for (var ri = 0; ri < repArr.length; ri++) {
+        var rObj = repArr[ri];
+        var rRecs = [];
+        for (var rj = 0; rj < allRecs.length; rj++) {
+          if (String(allRecs[rj].report_id) === String(rObj.id)) rRecs.push(allRecs[rj]);
+        }
+        upsertMachineReport(ss, {
+          report: rObj,
+          records: rRecs
+        });
+      }
+      result.reports_count = repArr.length;
+      result.message = 'ซิงค์ฐานข้อมูล Machine เข้า Google Sheet ครบทั้ง ' + repArr.length + ' รายงานเรียบร้อยแล้ว';
+    }
+
     return ContentService.createTextOutput(JSON.stringify(result))
       .setMimeType(ContentService.MimeType.JSON);
 
@@ -797,6 +860,10 @@ function formatGasDate(val) {
  */
 function doGet(e) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (e && e.parameter && String(e.parameter.type || '').toLowerCase() === 'machine') {
+    return ContentService.createTextOutput(JSON.stringify(getAllMachineData(ss)))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
   var empSheet = getEmployeeSheet(ss);
   var attSheet = getAttendanceSheet(ss);
 
@@ -848,3 +915,412 @@ function doGet(e) {
   })).setMimeType(ContentService.MimeType.JSON);
 }
 
+
+/**
+ * =========================================================================
+ * 4. ระบบฐานข้อมูล Machine Performance (3 แท็บใหม่ใน Waste PD5.00%)
+ *    - Machine_Reports : สรุปรายงานประจำกะ + ค่า KPI + สูญเสีย + report_json
+ *    - Machine_Records : รายการออเดอร์/ผลิตละเอียด (แบ่ง Chunk ปลอดภัยไม่เกินขีดจำกัดเซลล์)
+ *    - Machine_Targets : ค่าเป้าหมายมาตรฐาน & หัวข้อแผนกสูญเสีย
+ * =========================================================================
+ */
+
+function getMachineReportsSheet(ss) {
+  var s = ss || SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = s.getSheetByName('preference') || s.getSheetByName('Preference') || s.getSheetByName('Machine_Reports');
+  if (!sheet) {
+    sheet = s.insertSheet('preference');
+  }
+  if (sheet.getLastRow() === 0) {
+    var headers = [
+      'วันที่', 'กะ', 'เครื่องจักร', 'เวลาเริ่ม', 'เวลาจบ', 'เวลาเดินกะ (นาที)',
+      'เมตรที่ผลิต (m)', 'น้ำหนัก (ตัน)', 'จำนวนออเดอร์', 'ความเร็วเฉลี่ย (m/min)',
+      'เวลาเดินงานจริง (นาที)', 'เวลาสูญเสีย (นาที)', '% สูญเสีย', 'คะแนน KPI',
+      'สรุปผลการเดินงาน', 'หมายเหตุ', 'ชื่อไฟล์ต้นทาง', 'วันเวลาที่บันทึก',
+      'report_id', 'title', 'report_json'
+    ];
+    sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+    sheet.getRange(1, 1, 1, headers.length)
+      .setBackground('#f59e0b')
+      .setFontColor('#ffffff')
+      .setFontWeight('bold')
+      .setHorizontalAlignment('center');
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+function getMachineRecordsSheet(ss) {
+  var s = ss || SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = s.getSheetByName('preference_records') || s.getSheetByName('Machine_Records');
+  if (!sheet) {
+    sheet = s.insertSheet('preference_records');
+  }
+  if (sheet.getLastRow() === 0) {
+    var headers = [
+      'report_id', 'วันที่', 'กะ', 'เครื่องจักร', 'chunk_index',
+      'total_chunks', 'record_count', 'records_json', 'updated_at'
+    ];
+    sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+    sheet.getRange(1, 1, 1, headers.length)
+      .setBackground('#ea580c')
+      .setFontColor('#ffffff')
+      .setFontWeight('bold')
+      .setHorizontalAlignment('center');
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+function getMachineTargetsSheet(ss) {
+  var s = ss || SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = s.getSheetByName('preference_targets') || s.getSheetByName('Machine_Targets');
+  if (!sheet) {
+    sheet = s.insertSheet('preference_targets');
+  }
+  if (sheet.getLastRow() === 0) {
+    var headers = [
+      'template_id', 'machine_name', 'template_name', 'is_default', 'config_json', 'updated_at'
+    ];
+    sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+    sheet.getRange(1, 1, 1, headers.length)
+      .setBackground('#0284c7')
+      .setFontColor('#ffffff')
+      .setFontWeight('bold')
+      .setHorizontalAlignment('center');
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+/**
+ * กดรันฟังก์ชันนี้ใน Apps Script เพื่อสร้างแท็บ Machine_Reports, Machine_Records และ Machine_Targets ทันที!
+ */
+function setupMachineDatabaseTabs() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  getMachineReportsSheet(ss);
+  getMachineRecordsSheet(ss);
+  getMachineTargetsSheet(ss);
+  Logger.log('สร้าง/เตรียมแท็บฐานข้อมูล preference SHIFT (preference, preference_records, preference_targets) สำเร็จแล้ว');
+  return {
+    success: true,
+    message: 'เตรียมแท็บ preference, preference_records, preference_targets ใน Google Sheet เรียบร้อยแล้ว'
+  };
+}
+
+function upsertMachineReport(ss, payload) {
+  var sheet = getMachineReportsSheet(ss);
+  var rObj = payload.report || payload.report_meta || {};
+  var sum = payload.summary || payload || {};
+  var timestamp = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd HH:mm:ss');
+
+  var reportId = String(rObj.id || payload.report_id || '').trim();
+  var reportDate = formatGasDate(rObj.report_date || payload.report_date || '');
+  var shift = String(rObj.shift || payload.shift || '').trim().toUpperCase();
+  var machine = String(rObj.machine_name || payload.machine_name || 'BHS').trim().toUpperCase();
+
+  var fullReportObj = Object.keys(rObj).length > 0 ? rObj : {
+    id: reportId ? Number(reportId) : Date.now(),
+    title: payload.title || ('รายงาน ' + machine + ' กะ ' + shift),
+    machine_name: machine,
+    shift: shift,
+    report_date: reportDate,
+    shift_start_time: payload.shift_start_time || '',
+    shift_end_time: payload.shift_end_time || '',
+    actual_time_total: Number(payload.actual_shift_duration || 0),
+    actual_meters: Number(payload.total_meters || 0),
+    summary_notes: payload.summary_notes || '',
+    remarks: payload.remarks || '',
+    raw_filename: payload.raw_filename || ''
+  };
+  if (!reportId && fullReportObj.id) reportId = String(fullReportObj.id);
+
+  var rowValues = [
+    reportDate,
+    shift,
+    machine,
+    rObj.shift_start_time || payload.shift_start_time || '',
+    rObj.shift_end_time || payload.shift_end_time || '',
+    Number(payload.actual_shift_duration || rObj.actual_time_total || 0),
+    Number(payload.total_meters || rObj.actual_meters || 0),
+    Number(payload.total_weight_ton || 0),
+    Number(payload.total_orders || 0),
+    Number(payload.avg_speed || 0),
+    Number(payload.running_time_min || 0),
+    Number(payload.total_loss_minutes || 0),
+    Number(payload.loss_total_pct || 0),
+    Number(payload.total_kpi_score || 0),
+    rObj.summary_notes || payload.summary_notes || '',
+    rObj.remarks || payload.remarks || '',
+    rObj.raw_filename || payload.raw_filename || '',
+    timestamp,
+    reportId,
+    fullReportObj.title || payload.title || '',
+    JSON.stringify(fullReportObj)
+  ];
+
+  var lastRow = sheet.getLastRow();
+  var existingRow = -1;
+  if (lastRow > 1) {
+    var range = sheet.getRange(2, 1, lastRow - 1, 21).getValues();
+    for (var i = 0; i < range.length; i++) {
+      var rId = String(range[i][18] || '').trim();
+      var rDate = formatGasDate(range[i][0]);
+      var rShift = String(range[i][1] || '').trim().toUpperCase();
+      var rMac = String(range[i][2] || '').trim().toUpperCase();
+      if ((reportId && rId && rId === reportId) || (reportDate && rDate === reportDate && rShift === shift && rMac === machine)) {
+        existingRow = i + 2;
+        break;
+      }
+    }
+  }
+
+  var action = 'appended';
+  if (existingRow > 0) {
+    sheet.getRange(existingRow, 1, 1, 2).setNumberFormat('@');
+    sheet.getRange(existingRow, 19, 1, 1).setNumberFormat('@');
+    sheet.getRange(existingRow, 1, 1, rowValues.length).setValues([rowValues]);
+    action = 'updated';
+  } else {
+    sheet.appendRow(rowValues);
+    existingRow = sheet.getLastRow();
+    sheet.getRange(existingRow, 1, 1, 2).setNumberFormat('@');
+    sheet.getRange(existingRow, 19, 1, 1).setNumberFormat('@');
+  }
+
+  // ถ้าส่ง records มาด้วย ให้เขียนแทนที่ในแท็บ Machine_Records
+  if (Array.isArray(payload.records)) {
+    replaceMachineRecordsForReport(ss, reportId, reportDate, shift, machine, payload.records);
+  }
+
+  return {
+    row: existingRow,
+    action: action,
+    message: (action === 'updated' ? 'อัปเดตรายงาน Machine แถวที่ ' : 'เพิ่มรายงาน Machine แถวที่ ') + existingRow + ' สำเร็จ'
+  };
+}
+
+function replaceMachineRecordsForReport(ss, reportId, reportDate, shift, machine, records) {
+  var recSheet = getMachineRecordsSheet(ss);
+  var idStr = String(reportId || '').trim();
+  if (!idStr) return;
+
+  // ลบ Chunk เก่าของ report_id นี้ทั้งหมดก่อน
+  deleteRowsByReportIdFromSheet(recSheet, idStr);
+
+  if (!Array.isArray(records) || records.length === 0) return;
+
+  // แบ่งข้อมูลออเดอร์เป็นชุดย่อยไม่เกิน ~32,000 ตัวอักษรต่อเซลล์ (Google Sheets จำกัด 50,000 ตัวอักษร/เซลล์)
+  var chunks = [];
+  var curBatch = [];
+  for (var i = 0; i < records.length; i++) {
+    curBatch.push(records[i]);
+    if (curBatch.length >= 40 || JSON.stringify(curBatch).length > 30000) {
+      chunks.push(curBatch);
+      curBatch = [];
+    }
+  }
+  if (curBatch.length > 0) chunks.push(curBatch);
+
+  var timestamp = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd HH:mm:ss');
+  var rowsToAppend = [];
+  for (var c = 0; c < chunks.length; c++) {
+    rowsToAppend.push([
+      idStr,
+      reportDate || '',
+      shift || '',
+      machine || 'BHS',
+      c + 1,
+      chunks.length,
+      chunks[c].length,
+      JSON.stringify(chunks[c]),
+      timestamp
+    ]);
+  }
+  if (rowsToAppend.length > 0) {
+    var startRow = recSheet.getLastRow() + 1;
+    recSheet.getRange(startRow, 1, rowsToAppend.length, 2).setNumberFormat('@');
+    recSheet.getRange(startRow, 1, rowsToAppend.length, 9).setValues(rowsToAppend);
+  }
+}
+
+function upsertMachineRecordsChunk(ss, payload) {
+  var recSheet = getMachineRecordsSheet(ss);
+  var idStr = String(payload.report_id || '').trim();
+  var chunkIdx = Number(payload.chunk_index || 1);
+  var totalChunks = Number(payload.total_chunks || 1);
+  if (!idStr) return { chunk_index: chunkIdx, message: 'ไม่มี report_id' };
+
+  if (chunkIdx === 1) {
+    deleteRowsByReportIdFromSheet(recSheet, idStr);
+  }
+
+  var recordsJson = typeof payload.records_json === 'string'
+    ? payload.records_json
+    : JSON.stringify(payload.records || []);
+  var recCount = Number(payload.record_count || (Array.isArray(payload.records) ? payload.records.length : 0));
+  var timestamp = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd HH:mm:ss');
+
+  var nextRow = recSheet.getLastRow() + 1;
+  recSheet.getRange(nextRow, 1, 1, 2).setNumberFormat('@');
+  recSheet.getRange(nextRow, 1, 1, 9).setValues([[
+    idStr,
+    formatGasDate(payload.report_date || ''),
+    String(payload.shift || '').trim().toUpperCase(),
+    String(payload.machine_name || 'BHS').trim().toUpperCase(),
+    chunkIdx,
+    totalChunks,
+    recCount,
+    recordsJson,
+    timestamp
+  ]]);
+
+  return {
+    chunk_index: chunkIdx,
+    message: 'บันทึกข้อมูลออเดอร์ Machine ชุดที่ ' + chunkIdx + '/' + totalChunks + ' สำเร็จ'
+  };
+}
+
+function deleteRowsByReportIdFromSheet(sheet, reportIdStr) {
+  var lastRow = sheet.getLastRow();
+  if (lastRow <= 1 || !reportIdStr) return 0;
+  var vals = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+  var deleted = 0;
+  for (var i = vals.length - 1; i >= 0; i--) {
+    if (String(vals[i][0] || '').trim() === reportIdStr) {
+      sheet.deleteRow(i + 2);
+      deleted++;
+    }
+  }
+  return deleted;
+}
+
+function deleteMachineReport(ss, reportId) {
+  var idStr = String(reportId || '').trim();
+  var repSheet = getMachineReportsSheet(ss);
+  var recSheet = getMachineRecordsSheet(ss);
+  var delRep = 0;
+
+  var lastRow = repSheet.getLastRow();
+  if (lastRow > 1 && idStr) {
+    var ids = repSheet.getRange(2, 19, lastRow - 1, 1).getValues();
+    for (var i = ids.length - 1; i >= 0; i--) {
+      if (String(ids[i][0] || '').trim() === idStr) {
+        repSheet.deleteRow(i + 2);
+        delRep++;
+      }
+    }
+  }
+
+  var delRec = deleteRowsByReportIdFromSheet(recSheet, idStr);
+  return { deletedReports: delRep, deletedRecords: delRec };
+}
+
+function upsertMachineTargets(ss, templates) {
+  var sheet = getMachineTargetsSheet(ss);
+  if (!Array.isArray(templates) || templates.length === 0) return { count: 0 };
+
+  var timestamp = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd HH:mm:ss');
+  var rows = [];
+  for (var i = 0; i < templates.length; i++) {
+    var t = templates[i];
+    if (!t) continue;
+    rows.push([
+      String(t.id || (i + 1)),
+      String(t.machine_name || 'BHS'),
+      String(t.template_name || 'ค่ามาตรฐาน BHS (Standard)'),
+      Number(t.is_default || 0),
+      JSON.stringify(t),
+      timestamp
+    ]);
+  }
+
+  var oldLast = sheet.getLastRow();
+  if (oldLast > 1) {
+    sheet.deleteRows(2, oldLast - 1);
+  }
+  if (rows.length > 0) {
+    sheet.getRange(2, 1, rows.length, 1).setNumberFormat('@');
+    sheet.getRange(2, 1, rows.length, 6).setValues(rows);
+  }
+  return { count: rows.length };
+}
+
+function getAllMachineData(ss) {
+  var repSheet = getMachineReportsSheet(ss);
+  var recSheet = getMachineRecordsSheet(ss);
+  var tgtSheet = getMachineTargetsSheet(ss);
+
+  var reports = [];
+  if (repSheet && repSheet.getLastRow() > 1) {
+    var rVals = repSheet.getRange(2, 1, repSheet.getLastRow() - 1, 21).getValues();
+    for (var i = 0; i < rVals.length; i++) {
+      var jsonStr = String(rVals[i][20] || '').trim();
+      if (jsonStr && jsonStr.charAt(0) === '{') {
+        try {
+          reports.push(JSON.parse(jsonStr));
+          continue;
+        } catch (e) {}
+      }
+      var repId = String(rVals[i][18] || '').trim();
+      if (!repId && !rVals[i][0]) continue;
+      reports.push({
+        id: repId ? Number(repId) : (i + 1),
+        title: String(rVals[i][19] || ('รายงาน ' + rVals[i][2] + ' กะ ' + rVals[i][1])),
+        machine_name: String(rVals[i][2] || 'BHS'),
+        shift: String(rVals[i][1] || ''),
+        report_date: formatGasDate(rVals[i][0]),
+        shift_start_time: String(rVals[i][3] || ''),
+        shift_end_time: String(rVals[i][4] || ''),
+        actual_time_total: Number(rVals[i][5] || 0),
+        actual_meters: Number(rVals[i][6] || 0),
+        summary_notes: String(rVals[i][14] || ''),
+        remarks: String(rVals[i][15] || ''),
+        raw_filename: String(rVals[i][16] || '')
+      });
+    }
+  }
+
+  var records = [];
+  if (recSheet && recSheet.getLastRow() > 1) {
+    var recVals = recSheet.getRange(2, 1, recSheet.getLastRow() - 1, 9).getValues();
+    // เรียงตาม chunk_index ก่อนรวม
+    recVals.sort(function(a, b) {
+      var ida = String(a[0] || '');
+      var idb = String(b[0] || '');
+      if (ida !== idb) return ida < idb ? -1 : 1;
+      return Number(a[4] || 0) - Number(b[4] || 0);
+    });
+    for (var j = 0; j < recVals.length; j++) {
+      var chunkStr = String(recVals[j][7] || '').trim();
+      if (chunkStr && chunkStr.charAt(0) === '[') {
+        try {
+          var arr = JSON.parse(chunkStr);
+          for (var k = 0; k < arr.length; k++) {
+            records.push(arr[k]);
+          }
+        } catch (e) {}
+      }
+    }
+  }
+
+  var targets = [];
+  if (tgtSheet && tgtSheet.getLastRow() > 1) {
+    var tVals = tgtSheet.getRange(2, 1, tgtSheet.getLastRow() - 1, 6).getValues();
+    for (var m = 0; m < tVals.length; m++) {
+      var cfgStr = String(tVals[m][4] || '').trim();
+      if (cfgStr && cfgStr.charAt(0) === '{') {
+        try {
+          targets.push(JSON.parse(cfgStr));
+        } catch (e) {}
+      }
+    }
+  }
+
+  return {
+    success: true,
+    reports: reports,
+    records: records,
+    targets: targets
+  };
+}

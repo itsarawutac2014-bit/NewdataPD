@@ -24,7 +24,7 @@
       full_name: 'ผู้ดูแลระบบสูงสุด (Master Admin)',
       role: 'admin',
       can_edit: 1,
-      accessible_pages: ['dashboard', 'employees', 'chart', 'attendance', 'kpi', 'output', 'waste', 'budget', 'targets', 'users'],
+      accessible_pages: ['dashboard', 'employees', 'chart', 'attendance', 'kpi', 'output', 'machine', 'waste', 'budget', 'targets', 'users'],
       status: 'active',
       created_at: new Date().toISOString()
     },
@@ -35,7 +35,7 @@
       full_name: 'อิศราวุธ คงเจริญ (Admin)',
       role: 'admin',
       can_edit: 1,
-      accessible_pages: ['dashboard', 'employees', 'chart', 'attendance', 'kpi', 'output', 'waste', 'budget', 'targets', 'users'],
+      accessible_pages: ['dashboard', 'employees', 'chart', 'attendance', 'kpi', 'output', 'machine', 'waste', 'budget', 'targets', 'users'],
       status: 'active',
       created_at: new Date().toISOString()
     },
@@ -46,7 +46,7 @@
       full_name: 'เจ้าหน้าที่ทั่วไป (Staff)',
       role: 'user',
       can_edit: 0,
-      accessible_pages: ['dashboard', 'employees', 'chart', 'attendance', 'output'],
+      accessible_pages: ['dashboard', 'employees', 'chart', 'attendance', 'output', 'machine'],
       status: 'active',
       created_at: new Date().toISOString()
     },
@@ -57,7 +57,7 @@
       full_name: 'หัวหน้ากะ BHS',
       role: 'user',
       can_edit: 1,
-      accessible_pages: ['dashboard', 'employees', 'chart', 'attendance', 'kpi', 'output'],
+      accessible_pages: ['dashboard', 'employees', 'chart', 'attendance', 'kpi', 'output', 'machine'],
       status: 'active',
       created_at: new Date().toISOString()
     }
