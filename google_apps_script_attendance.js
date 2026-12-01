@@ -573,76 +573,33 @@ function doPost(e) {
       result.message = syncRes.message;
     }
 
-    // 3. บันทึกการลงเวลาทำงาน / วันลา ลงชีต Attendance / บันทึกการทำงาน
+    // 3. บันทึกการลงเวลาทำงาน / วันลา ลงชีต Attendance (เขียนทับแถวเดิมอัตโนมัติถ้าวันเดียวกัน + รหัสพนักงานเดียวกัน และล้างแถวซ้ำทันที)
     else if (action === 'save_attendance') {
       var sheet = getAttendanceSheet(ss);
       var rec = payload.record || payload;
-      var timestamp = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd HH:mm:ss');
-      
-      // ตรวจสอบว่ามีข้อมูลของวันและพนักงานคนนี้อยู่แล้วหรือไม่ เพื่อทำการอัปเดตแทนการเขียนซ้ำ
-      var dateStr = String(rec.work_date || '');
-      var codeStr = String(rec.employee_code || '');
-      var lastRow = sheet.getLastRow();
-      var foundRow = -1;
-
-      if (lastRow > 1) {
-        var dataRange = sheet.getRange(2, 1, lastRow - 1, 2).getValues();
-        for (var i = 0; i < dataRange.length; i++) {
-          var rDate = String(dataRange[i][0]);
-          var rCode = String(dataRange[i][1]);
-          if (rDate === dateStr && rCode === codeStr) {
-            foundRow = i + 2;
-            break;
-          }
-        }
-      }
-
-      var rowData = [
-        dateStr,
-        codeStr,
-        rec.full_name || '',
-        rec.nickname || '',
-        rec.machine || '',
-        rec.shift || '',
-        rec.station || '',
-        rec.status_label || rec.status || 'มาทำงานปกติ',
-        Number(rec.days_count || 1.0),
-        rec.remarks || '',
-        timestamp
-      ];
-
-      if (foundRow > 0) {
-        sheet.getRange(foundRow, 1, 1, rowData.length).setValues([rowData]);
-        result.message = 'อัปเดตบันทึกการทำงานวันที่ ' + dateStr + ' สำเร็จ';
-      } else {
-        sheet.appendRow(rowData);
-        result.message = 'บันทึกการทำงานวันที่ ' + dateStr + ' สำเร็จ';
-      }
+      var upRes = upsertAttendanceRecords(sheet, [rec]);
+      result.overwritten = upRes.overwritten;
+      result.inserted = upRes.inserted;
+      result.message = 'บันทึก/เขียนทับข้อมูลวันที่ ' + formatGasDate(rec.work_date) + ' สำเร็จ';
     }
 
-    // 3. บันทึกการลงเวลาแบบกลุ่ม (Bulk Attendance)
+    // 3.1 บันทึกการลงเวลาแบบกลุ่ม (Bulk Attendance) - เขียนทับถ้าวันเดียวกัน + รหัสพนักงานเดียวกัน ไม่สร้างแถวซ้ำ
     else if (action === 'bulk_attendance') {
       var sheet = getAttendanceSheet(ss);
       var records = payload.records || [];
-      var timestamp = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd HH:mm:ss');
+      var upRes = upsertAttendanceRecords(sheet, records);
+      result.overwritten = upRes.overwritten;
+      result.inserted = upRes.inserted;
+      result.message = 'บันทึก/เขียนทับการทำงานแบบกลุ่ม ' + records.length + ' รายการสำเร็จ (เขียนทับ ' + upRes.overwritten + ', เพิ่มใหม่ ' + upRes.inserted + ')';
+    }
 
-      for (var k = 0; k < records.length; k++) {
-        var r = records[k];
-        sheet.appendRow([
-          String(r.work_date || ''),
-          String(r.employee_code || ''),
-          r.full_name || '',
-          r.nickname || '',
-          r.machine || '',
-          r.shift || '',
-          r.station || '',
-          r.status_label || r.status || 'มาทำงานปกติ',
-          Number(r.days_count || 1.0),
-          r.remarks || 'บันทึกแบบกลุ่ม',
-          timestamp
-        ]);
-      }
-      result.message = 'บันทึกการทำงานแบบกลุ่มจำนวน ' + records.length + ' รายการสำเร็จ';
+    // 3.2 ลบ/ล้างบันทึกการลงเวลาในชีต Attendance เมื่อผู้ใช้กดลบหรือล้างสถานะบนหน้าเว็บ
+    else if (action === 'delete_attendance' || action === 'delete_bulk_attendance') {
+      var sheet = getAttendanceSheet(ss);
+      var delRecords = payload.records || (payload.record ? [payload.record] : []);
+      var delCount = deleteAttendanceRecords(sheet, delRecords);
+      result.deleted = delCount;
+      result.message = 'ลบรายการบันทึกการทำงาน ' + delCount + ' แถวเรียบร้อยแล้ว';
     }
 
     return ContentService.createTextOutput(JSON.stringify(result))
@@ -656,6 +613,163 @@ function doPost(e) {
   }
 }
 
+/**
+ * ฟังก์ชันหลัก: บันทึก/เขียนทับข้อมูลลงแท็บ Attendance โดยยึดคีย์ (วันที่ + รหัสพนักงาน)
+ * - หากมีข้อมูลของ "วันที่เดียวกัน + รหัสพนักงานเดียวกัน" อยู่แล้ว จะเขียนทับแถวเดิมทันที (ไม่เพิ่มแถวซ้ำ)
+ * - ล้างแถวซ้ำเก่าที่อาจค้างอยู่ให้อัตโนมัติ (เก็บแถวล่าสุดไว้)
+ */
+function upsertAttendanceRecords(sheet, incomingRecords) {
+  var timestamp = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd HH:mm:ss');
+  var numCols = 11;
+
+  // สร้าง Header ถ้าชีตยังว่าง
+  if (sheet.getLastRow() === 0) {
+    var headers = [
+      'วันที่', 'รหัสพนักงาน', 'ชื่อ-นามสกุล', 'ชื่อเล่น',
+      'เครื่องจักร', 'กะ', 'จุดประจำการ', 'สถานะการปฏิบัติงาน',
+      'จำนวนวัน', 'หมายเหตุ', 'เวลาที่บันทึก'
+    ];
+    sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+    sheet.getRange(1, 1, 1, headers.length)
+      .setFontWeight('bold')
+      .setBackground('#10b981')
+      .setFontColor('#ffffff')
+      .setHorizontalAlignment('center');
+    sheet.setFrozenRows(1);
+  }
+
+  var existingRows = [];
+  var keyToIndex = {};
+  var oldLastRow = sheet.getLastRow();
+
+  if (oldLastRow > 1) {
+    var rawData = sheet.getRange(2, 1, oldLastRow - 1, numCols).getValues();
+    for (var i = 0; i < rawData.length; i++) {
+      var row = rawData[i];
+      var dStr = formatGasDate(row[0]);
+      var cStr = String(row[1] || '').trim();
+      if (!dStr && !cStr) continue;
+      row[0] = dStr;
+      row[1] = cStr;
+      var k = dStr + '_' + cStr;
+      if (keyToIndex.hasOwnProperty(k)) {
+        // ล้างแถวซ้ำเก่าโดยเขียนทับตำแหน่งเดิมด้วยข้อมูลแถวที่ใหม่กว่า
+        existingRows[keyToIndex[k]] = row;
+      } else {
+        keyToIndex[k] = existingRows.length;
+        existingRows.push(row);
+      }
+    }
+  }
+
+  var overwritten = 0;
+  var inserted = 0;
+
+  for (var j = 0; j < incomingRecords.length; j++) {
+    var rec = incomingRecords[j];
+    if (!rec) continue;
+    var dateStr = formatGasDate(rec.work_date || '');
+    var codeStr = String(rec.employee_code || '').trim();
+    if (!dateStr || !codeStr) continue;
+
+    var newRow = [
+      dateStr,
+      codeStr,
+      rec.full_name || '',
+      rec.nickname || '',
+      rec.machine || '',
+      rec.shift || '',
+      rec.station || '',
+      rec.status_label || rec.status || 'มา',
+      Number(rec.days_count || 1.0),
+      rec.remarks || '',
+      timestamp
+    ];
+
+    var key = dateStr + '_' + codeStr;
+    if (keyToIndex.hasOwnProperty(key)) {
+      existingRows[keyToIndex[key]] = newRow;
+      overwritten++;
+    } else {
+      keyToIndex[key] = existingRows.length;
+      existingRows.push(newRow);
+      inserted++;
+    }
+  }
+
+  // เขียนข้อมูลชุดสะอาดที่ไม่มีแถวซ้ำกลับลงชีตในครั้งเดียว
+  if (existingRows.length > 0) {
+    // ตั้งฟอร์แมตคอลัมน์ A (วันที่) และ B (รหัสพนักงาน) เป็นข้อความ Plain Text ป้องกัน Date Object
+    sheet.getRange(2, 1, existingRows.length, 2).setNumberFormat('@');
+    sheet.getRange(2, 1, existingRows.length, numCols).setValues(existingRows);
+  }
+
+  // ลบแถวส่วนเกินด้านล่างที่เหลือจากแถวซ้ำเดิม
+  var newLastRow = existingRows.length + 1;
+  if (oldLastRow > newLastRow) {
+    sheet.deleteRows(newLastRow + 1, oldLastRow - newLastRow);
+  }
+
+  return { overwritten: overwritten, inserted: inserted, total: existingRows.length };
+}
+
+/**
+ * ลบรายการบันทึกการทำงานในแท็บ Attendance ตามคีย์ (วันที่ + รหัสพนักงาน)
+ */
+function deleteAttendanceRecords(sheet, recordsToDelete) {
+  var oldLastRow = sheet.getLastRow();
+  if (oldLastRow <= 1 || !recordsToDelete || recordsToDelete.length === 0) return 0;
+
+  var deleteKeys = {};
+  for (var d = 0; d < recordsToDelete.length; d++) {
+    var r = recordsToDelete[d];
+    if (!r) continue;
+    var dk = formatGasDate(r.work_date || '') + '_' + String(r.employee_code || '').trim();
+    deleteKeys[dk] = true;
+  }
+
+  var numCols = 11;
+  var rawData = sheet.getRange(2, 1, oldLastRow - 1, numCols).getValues();
+  var keptRows = [];
+  var deletedCount = 0;
+
+  for (var i = 0; i < rawData.length; i++) {
+    var row = rawData[i];
+    var dStr = formatGasDate(row[0]);
+    var cStr = String(row[1] || '').trim();
+    var k = dStr + '_' + cStr;
+    if (deleteKeys[k]) {
+      deletedCount++;
+    } else if (dStr || cStr) {
+      row[0] = dStr;
+      row[1] = cStr;
+      keptRows.push(row);
+    }
+  }
+
+  if (deletedCount > 0) {
+    if (keptRows.length > 0) {
+      sheet.getRange(2, 1, keptRows.length, 2).setNumberFormat('@');
+      sheet.getRange(2, 1, keptRows.length, numCols).setValues(keptRows);
+    }
+    var newLastRow = keptRows.length + 1;
+    if (oldLastRow > newLastRow) {
+      sheet.deleteRows(newLastRow + 1, oldLastRow - newLastRow);
+    }
+  }
+  return deletedCount;
+}
+
+/**
+ * กดรันฟังก์ชันนี้ใน Apps Script เพื่อล้างแถวซ้ำในแท็บ Attendance ทันที (เก็บเฉพาะบันทึกล่าสุดของแต่ละวัน+พนักงาน)
+ */
+function deduplicateAttendanceSheet() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = getAttendanceSheet(ss);
+  var res = upsertAttendanceRecords(sheet, []);
+  Logger.log('ล้างแถวซ้ำแท็บ Attendance เรียบร้อย คงเหลือ ' + res.total + ' แถว');
+  return res;
+}
 /**
  * แปลงค่าวันที่ใน Google Sheet ให้เป็นสตริง YYYY-MM-DD มาตรฐาน ป้องกันการส่ง Date Object ISO
  */
@@ -718,7 +832,7 @@ function doGet(e) {
     var aData = attSheet.getRange(2, 1, attSheet.getLastRow() - 1, 10).getValues();
     for (var j = 0; j < aData.length; j++) {
       attendance.push({
-        work_date: String(aData[j][0]),
+        work_date: formatGasDate(aData[j][0]),
         employee_code: String(aData[j][1]),
         status: aData[j][7],
         days_count: aData[j][8],

@@ -193,6 +193,69 @@
       top: -3px !important;
       right: -3px !important;
     }
+    /* Fix html2canvas baseline drop so text/icons inside frames stay dead-center in saved images */
+    .h2c-capturing .h2c-text {
+      position: relative !important;
+      top: -4.5px !important;
+      display: inline-block !important;
+    }
+    .h2c-capturing .h2c-icon {
+      position: relative !important;
+      top: -3.5px !important;
+      display: inline-block !important;
+    }
+    .h2c-capturing .cell-badge-full {
+      position: relative !important;
+      top: -3px !important;
+    }
+
+    /* Dynamic Table Theme CSS Variables */
+    .att-themed-card {
+      --tbl-head-bg: #1e293b;
+      --tbl-head-text: #ffffff;
+      --tbl-emp-bg: #ffffff;
+      --tbl-emp-bg-alt: #f8fafc;
+      --tbl-emp-text: #0f172a;
+      --tbl-sub-text: #475569;
+      --tbl-border: #cbd5e1;
+      --tbl-day-head-bg: #f8fafc;
+      --tbl-day-head-text: #1e293b;
+      --tbl-cell-empty-bg: #ffffff;
+      --tbl-footer-bg: #f1f5f9;
+      --tbl-footer-text: #0f172a;
+    }
+    .att-themed-card .att-table th,
+    .att-themed-card .att-table td {
+      border-color: var(--tbl-border) !important;
+    }
+    .att-themed-card .att-table thead th {
+      background: var(--tbl-day-head-bg);
+      color: var(--tbl-day-head-text);
+    }
+    .att-themed-card .att-table thead th.col-emp,
+    .att-themed-card .att-table thead th.col-shift {
+      background: var(--tbl-head-bg) !important;
+      color: var(--tbl-head-text) !important;
+    }
+    .att-themed-card .att-table tbody tr td.col-emp {
+      background: var(--tbl-emp-bg) !important;
+      color: var(--tbl-emp-text) !important;
+    }
+    .att-themed-card .att-table tbody tr:nth-child(even) td.col-emp {
+      background: var(--tbl-emp-bg-alt) !important;
+    }
+    .att-themed-card .att-table tbody tr td.col-shift {
+      background: var(--tbl-emp-bg-alt) !important;
+    }
+    .att-themed-card .att-table tbody tr td.col-day:not([style*="background"]) {
+      background: var(--tbl-cell-empty-bg);
+    }
+    .att-themed-card .att-table tbody tr.att-summary-footer td,
+    .att-themed-card .att-table tbody tr.att-summary-footer td.col-emp {
+      background: var(--tbl-footer-bg) !important;
+      color: var(--tbl-footer-text) !important;
+    }
+
     .floating-bulk-bar {
       position: fixed;
       bottom: 24px;
@@ -328,6 +391,21 @@
         <button type="button" onclick="openBulkAttendanceModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-sm transition">
           <i class="fa-solid fa-user-check"></i> เช็คชื่อมาทำงานหลายคน
         </button>
+        <div class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border-2 border-orange-300 rounded-xl shadow-2xs text-xs">
+          <i class="fa-solid fa-palette text-orange-500"></i>
+          <label for="table-color-theme-select" class="font-black text-slate-700">สีตาราง:</label>
+          <select id="table-color-theme-select" onchange="onTableColorThemeChange(this.value)" class="bg-transparent font-black text-orange-700 focus:outline-none cursor-pointer">
+            <option value="classic">⚪ ขาวมาตรฐาน (Classic)</option>
+            <option value="navy">🔵 น้ำเงินกรมท่า (Ocean Blue)</option>
+            <option value="orange">🟠 ส้มพาสเทล (Warm Orange)</option>
+            <option value="emerald">🟢 เขียวมรกต (Emerald)</option>
+            <option value="purple">🟣 ม่วงรอยัล (Royal Purple)</option>
+            <option value="rose">🌸 ชมพูซากุระ (Rose Pink)</option>
+            <option value="dark">⚫ ดาร์กพรีเมียม (Dark Mode)</option>
+            <option value="custom">🌈 กำหนดสีเอง...</option>
+          </select>
+          <input type="color" id="table-custom-color-picker" value="#1e3a8a" oninput="onTableCustomColorPick(this.value)" class="w-6 h-6 rounded cursor-pointer border-0 p-0 hidden" title="เลือกสีหัวตารางตามต้องการ">
+        </div>
         <button type="button" onclick="downloadAllTablesImage()" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-sm transition">
           <i class="fa-solid fa-camera"></i> บันทึกตารางเป็นภาพ (HD)
         </button>
@@ -1049,6 +1127,130 @@
       renderDashboard();
     }
 
+        // ระบบเปลี่ยนสีตาราง (Table Color Themes)
+    const TABLE_COLOR_THEMES = {
+      'classic': {
+        cardBg: '#eff6ff', cardText: '#1e40af',
+        headBg: '#1e293b', headText: '#ffffff',
+        empBg: '#ffffff', empBgAlt: '#f8fafc', empText: '#0f172a', subText: '#475569',
+        border: '#cbd5e1', dayHeadBg: '#f8fafc', dayHeadText: '#1e293b',
+        cellEmptyBg: '#ffffff', footerBg: '#f1f5f9', footerText: '#0f172a'
+      },
+      'navy': {
+        cardBg: '#dbeafe', cardText: '#1e3a8a',
+        headBg: '#1e3a8a', headText: '#ffffff',
+        empBg: '#f0f7ff', empBgAlt: '#e0effe', empText: '#0f172a', subText: '#334155',
+        border: '#93c5fd', dayHeadBg: '#eff6ff', dayHeadText: '#1e3a8a',
+        cellEmptyBg: '#f8fbff', footerBg: '#dbeafe', footerText: '#1e3a8a'
+      },
+      'orange': {
+        cardBg: '#ffedd5', cardText: '#9a3412',
+        headBg: '#c2410c', headText: '#ffffff',
+        empBg: '#fffaf5', empBgAlt: '#ffedd5', empText: '#0f172a', subText: '#475569',
+        border: '#fdba74', dayHeadBg: '#fff7ed', dayHeadText: '#9a3412',
+        cellEmptyBg: '#fffdf9', footerBg: '#ffedd5', footerText: '#9a3412'
+      },
+      'emerald': {
+        cardBg: '#d1fae5', cardText: '#065f46',
+        headBg: '#065f46', headText: '#ffffff',
+        empBg: '#f2fdf9', empBgAlt: '#e6faef', empText: '#0f172a', subText: '#334155',
+        border: '#6ee7b7', dayHeadBg: '#ecfdf5', dayHeadText: '#065f46',
+        cellEmptyBg: '#f8fefb', footerBg: '#d1fae5', footerText: '#065f46'
+      },
+      'purple': {
+        cardBg: '#ede9fe', cardText: '#5b21b6',
+        headBg: '#5b21b6', headText: '#ffffff',
+        empBg: '#faf8ff', empBgAlt: '#f3e8ff', empText: '#0f172a', subText: '#475569',
+        border: '#c4b5fd', dayHeadBg: '#f5f3ff', dayHeadText: '#4c1d95',
+        cellEmptyBg: '#fcfaff', footerBg: '#ede9fe', footerText: '#4c1d95'
+      },
+      'rose': {
+        cardBg: '#ffe4e6', cardText: '#9f1239',
+        headBg: '#9f1239', headText: '#ffffff',
+        empBg: '#fff8f9', empBgAlt: '#ffe4e6', empText: '#0f172a', subText: '#475569',
+        border: '#fda4af', dayHeadBg: '#fff1f2', dayHeadText: '#881337',
+        cellEmptyBg: '#fffbfc', footerBg: '#ffe4e6', footerText: '#881337'
+      },
+      'dark': {
+        cardBg: '#1e293b', cardText: '#f8fafc',
+        headBg: '#0f172a', headText: '#fbbf24',
+        empBg: '#1e293b', empBgAlt: '#263449', empText: '#f8fafc', subText: '#cbd5e1',
+        border: '#475569', dayHeadBg: '#334155', dayHeadText: '#f8fafc',
+        cellEmptyBg: '#1e293b', footerBg: '#0f172a', footerText: '#fbbf24'
+      }
+    };
+
+    let currentTableColorTheme = localStorage.getItem('datamanbhs_att_table_theme') || 'classic';
+    let customTableHexColor = localStorage.getItem('datamanbhs_att_table_custom_hex') || '#1e3a8a';
+
+    function hexToLightTint(hex, alpha = 0.12) {
+      let c = String(hex || '#1e3a8a').replace('#', '');
+      if (c.length === 3) c = c[0]+c[0]+c[1]+c[1]+c[2]+c[2];
+      const r = parseInt(c.slice(0,2), 16) || 30;
+      const g = parseInt(c.slice(2,4), 16) || 58;
+      const b = parseInt(c.slice(4,6), 16) || 138;
+      const mix = (ch) => Math.round(ch * alpha + 255 * (1 - alpha));
+      return `rgb(${mix(r)}, ${mix(g)}, ${mix(b)})`;
+    }
+
+    function getActiveTableThemeVars() {
+      if (currentTableColorTheme === 'custom') {
+        const hex = customTableHexColor || '#1e3a8a';
+        return {
+          cardBg: hexToLightTint(hex, 0.18), cardText: hex,
+          headBg: hex, headText: '#ffffff',
+          empBg: hexToLightTint(hex, 0.05), empBgAlt: hexToLightTint(hex, 0.12),
+          empText: '#0f172a', subText: '#334155',
+          border: hexToLightTint(hex, 0.35), dayHeadBg: hexToLightTint(hex, 0.10), dayHeadText: hex,
+          cellEmptyBg: '#ffffff', footerBg: hexToLightTint(hex, 0.16), footerText: hex
+        };
+      }
+      return TABLE_COLOR_THEMES[currentTableColorTheme] || TABLE_COLOR_THEMES['classic'];
+    }
+
+    function onTableColorThemeChange(val) {
+      currentTableColorTheme = val || 'classic';
+      localStorage.setItem('datamanbhs_att_table_theme', currentTableColorTheme);
+      const topSel = document.getElementById('table-color-theme-select');
+      if (topSel) topSel.value = currentTableColorTheme;
+      const picker = document.getElementById('table-custom-color-picker');
+      if (picker) {
+        picker.classList.toggle('hidden', currentTableColorTheme !== 'custom');
+        picker.value = customTableHexColor;
+      }
+      renderDashboard();
+    }
+
+    function onTableCustomColorPick(hexVal) {
+      customTableHexColor = hexVal || '#1e3a8a';
+      localStorage.setItem('datamanbhs_att_table_custom_hex', customTableHexColor);
+      renderDashboard();
+    }
+
+    // สีกรอบข้อความตำแหน่ง/จุดประจำการให้สดและเห็นชัดเจน (Host, M1..M5, SF-C, SF-B, DOUBLE, Control, Stacker)
+    function getVividStationBadgeHtml(stationStr, isLeader) {
+      const st = String(stationStr || '-').trim();
+      const upper = st.toUpperCase();
+      let bg = '#2563eb', text = '#ffffff', border = '#1d4ed8', icon = 'fa-solid fa-location-dot';
+
+      if (isLeader || upper === 'HOST') {
+        bg = '#f59e0b'; text = '#0f172a'; border = '#b45309'; icon = 'fa-solid fa-helmet-safety';
+      } else if (upper === 'M1' || upper === 'M2' || upper === 'M3' || upper === 'M5') {
+        bg = '#059669'; text = '#ffffff'; border = '#065f46'; icon = 'fa-solid fa-scroll';
+      } else if (upper.includes('SF-C') || upper.includes('SF-B') || upper.includes('SINGLE')) {
+        bg = '#2563eb'; text = '#ffffff'; border = '#1e3a8a'; icon = 'fa-solid fa-gears';
+      } else if (upper.includes('DOUBLE') || upper === 'DF') {
+        bg = '#7c3aed'; text = '#ffffff'; border = '#4c1d95'; icon = 'fa-solid fa-layer-group';
+      } else if (upper.includes('CONTROL')) {
+        bg = '#0891b2'; text = '#ffffff'; border = '#155e75'; icon = 'fa-solid fa-desktop';
+      } else if (upper.includes('STACKER')) {
+        bg = '#e11d48'; text = '#ffffff'; border = '#9f1239'; icon = 'fa-solid fa-boxes-stacked';
+      } else if (upper.includes('สำนักงาน')) {
+        bg = '#4f46e5'; text = '#ffffff'; border = '#312e81'; icon = 'fa-solid fa-user-tie';
+      }
+
+      return `<span class="h2c-badge inline-flex items-center justify-center px-2.5 py-0.5 rounded-lg font-black text-xs shadow-xs" style="background:${bg}; color:${text}; border:2px solid ${border}; min-width:56px;"><span class="h2c-text"><i class="${icon} text-[10px] mr-1"></i>${escapeHtml(st)}</span></span>`;
+    }
     let compactAvatarMode = false;
     let isModalPhotoCompact = false;
     let currentPreviewEmpId = null;
@@ -1176,6 +1378,7 @@
       };
 
       const tableCardId = `card-shift-${shiftKey}`;
+      const tVars = getActiveTableThemeVars();
       const pad = n => String(n).padStart(2, '0');
 
       let headersDays = '';
@@ -1212,7 +1415,7 @@
               <button type="button" onclick="cycleShiftType('${shiftMapMachine}', '${shiftKey}', '${dateStr}', event)" 
                       class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-full border shadow-2xs cursor-pointer ${shiftType ? 'bg-white/90 text-slate-900 border-slate-300' : 'bg-slate-200/80 text-slate-700 border-transparent hover:bg-slate-300'}"
                       title="คลิกที่วันใดก็ได้เพื่อตั้งกะ (☀️ เช้า -> 🌙 ดึก -> 🌆 PM -> ปกติ) ครั้งละ 7 วันรวด">
-                ${shiftBadge || '+ กะ'}
+                <span class="h2c-text">${shiftBadge || '+ กะ'}</span>
               </button>
             </div>
           </th>
@@ -1345,28 +1548,28 @@
                     </div>
                   `}
                   ${isLeader ? `
-                    <span class="leader-crown-badge absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full bg-amber-500 text-slate-950 flex items-center justify-center text-xs shadow-md border-2 border-white" title="หัวหน้ากะ (Shift Leader)">
-                      <i class="fa-solid fa-helmet-safety"></i>
+                    <span class="leader-crown-badge absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full bg-amber-400 text-slate-950 flex items-center justify-center text-xs shadow-md border-2 border-amber-700" title="หัวหน้ากะ (Shift Leader)">
+                      <span class="h2c-icon"><i class="fa-solid fa-helmet-safety"></i></span>
                     </span>
                   ` : ''}
                 </div>
                 <div class="min-w-0 leading-normal py-0.5">
                   <div class="flex items-center gap-1.5 flex-wrap">
-                    <span class="font-black text-slate-900 text-sm sm:text-base cursor-pointer hover:text-blue-600 hover:underline" onclick="openGlobalQuickEditEmployee(${eid})" title="คลิกที่ชื่อเพื่อแก้ไขข้อมูล / รูปพนักงาน">${escapeHtml(emp.first_name)}</span>
-                    ${emp.nickname ? `<span class="text-orange-600 font-black text-sm sm:text-base">(${escapeHtml(emp.nickname)})</span>` : ''}
-                    ${isLeader ? `<span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-300 font-black text-[11px]"><i class="fa-solid fa-helmet-safety text-[10px] mr-0.5"></i>หัวหน้ากะ</span>` : ''}
-                    ${emp.status === 'resigned' ? `<span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-300 font-bold text-[10px]">🚪 ลาออก</span>` : ''}
-                    ${emp.status === 'terminated' ? `<span class="px-2 py-0.5 rounded-md bg-rose-100 text-rose-900 border border-rose-300 font-bold text-[10px]">🚫 พ้นสภาพ</span>` : ''}
+                    <span class="font-black text-sm sm:text-base cursor-pointer hover:text-blue-600 hover:underline" style="color:var(--tbl-emp-text);" onclick="openGlobalQuickEditEmployee(${eid})" title="คลิกที่ชื่อเพื่อแก้ไขข้อมูล / รูปพนักงาน">${escapeHtml(emp.first_name)}</span>
+                    ${emp.nickname ? `<span class="text-orange-500 font-black text-sm sm:text-base">(${escapeHtml(emp.nickname)})</span>` : ''}
+                    ${isLeader ? `<span class="h2c-badge inline-flex items-center px-2 py-0.5 rounded-lg font-black text-[11px] shadow-2xs" style="background:#fef08a; color:#78350f; border:2px solid #d97706;"><span class="h2c-text"><i class="fa-solid fa-helmet-safety text-[10px] mr-1"></i>หัวหน้ากะ</span></span>` : ''}
+                    ${emp.status === 'resigned' ? `<span class="h2c-badge px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-300 font-bold text-[10px]"><span class="h2c-text">🚪 ลาออก</span></span>` : ''}
+                    ${emp.status === 'terminated' ? `<span class="h2c-badge px-2 py-0.5 rounded-md bg-rose-100 text-rose-900 border border-rose-300 font-bold text-[10px]"><span class="h2c-text">🚫 พ้นสภาพ</span></span>` : ''}
                   </div>
-                  <div class="flex items-center gap-1.5 text-xs text-slate-600 mt-1">
-                    <span class="px-2 py-0.5 rounded-md ${isLeader ? 'bg-amber-500 text-slate-950 border-amber-600' : 'bg-blue-50 text-blue-800 border-blue-200'} font-black text-xs border shadow-2xs">${escapeHtml(emp.station || '-')}</span>
-                    <span class="font-mono text-xs font-bold text-slate-500 cursor-pointer hover:text-blue-600 hover:underline inline-flex items-center gap-1" onclick="openGlobalQuickEditEmployee(${eid})" title="คลิกที่รหัสเพื่อแก้ไขข้อมูล / รูปพนักงาน">${escapeHtml(emp.employee_code)} <i class="fa-solid fa-pen-to-square text-[10px] text-blue-500 opacity-75"></i></span>
+                  <div class="flex items-center gap-2 text-xs mt-1.5">
+                    ${getVividStationBadgeHtml(emp.station, isLeader)}
+                    <span class="font-mono text-xs font-extrabold cursor-pointer hover:text-blue-600 hover:underline inline-flex items-center gap-1" style="color:var(--tbl-sub-text);" onclick="openGlobalQuickEditEmployee(${eid})" title="คลิกที่รหัสเพื่อแก้ไขข้อมูล / รูปพนักงาน">${escapeHtml(emp.employee_code)} <i class="fa-solid fa-pen-to-square text-[10px] text-blue-500 opacity-80"></i></span>
                   </div>
                 </div>
               </div>
             </td>
             <td class="col-shift">
-              <span class="px-2.5 py-1 rounded-lg text-xs font-black ${emp.shift==='A' ? 'bg-blue-100 text-blue-800' : (emp.shift==='B' ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-800')}">${emp.shift}</span>
+              <span class="h2c-badge inline-flex items-center justify-center px-2.5 py-1 rounded-lg text-xs font-black shadow-2xs" style="${emp.shift==='A' ? 'background:#2563eb; color:#ffffff; border:2px solid #1e3a8a;' : (emp.shift==='B' ? 'background:#e11d48; color:#ffffff; border:2px solid #9f1239;' : 'background:#475569; color:#ffffff; border:2px solid #1e293b;')}"><span class="h2c-text">${emp.shift}</span></span>
             </td>
             ${cellsHtml}
             <td class="col-sum sum-present col-sum-start">${fmtNumber(empSum.present)}</td>
@@ -1404,18 +1607,18 @@
       }
 
       return `
-        <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden" id="${tableCardId}">
+        <div class="bg-white rounded-3xl border-2 shadow-sm overflow-hidden att-themed-card" id="${tableCardId}" style="--tbl-head-bg:${tVars.headBg}; --tbl-head-text:${tVars.headText}; --tbl-emp-bg:${tVars.empBg}; --tbl-emp-bg-alt:${tVars.empBgAlt}; --tbl-emp-text:${tVars.empText}; --tbl-sub-text:${tVars.subText}; --tbl-border:${tVars.border}; --tbl-day-head-bg:${tVars.dayHeadBg}; --tbl-day-head-text:${tVars.dayHeadText}; --tbl-cell-empty-bg:${tVars.cellEmptyBg}; --tbl-footer-bg:${tVars.footerBg}; --tbl-footer-text:${tVars.footerText}; border-color:${tVars.border};">
           <!-- Shift Card Header -->
-          <div class="p-3.5 px-5 border-b border-slate-200 flex items-center justify-between flex-wrap gap-2" style="background:${theme.bg}; border-left:${theme.border};">
+          <div class="p-3.5 px-5 border-b border-slate-200 flex items-center justify-between flex-wrap gap-2" style="background:${currentTableColorTheme === 'classic' ? theme.bg : tVars.cardBg}; border-left:${theme.border};">
             <div class="flex items-center gap-2.5 flex-wrap">
               <span class="px-2.5 py-1 rounded-full text-xs font-black ${theme.badge}">
-                <i class="fa-solid fa-people-group mr-1"></i> ${theme.name}
+                <span class="h2c-text"><i class="fa-solid fa-people-group mr-1"></i> ${theme.name}</span>
               </span>
               <span class="font-black text-base sm:text-lg" style="color:${theme.text};">
                 ตารางบันทึกเวลาทำงาน & ประวัติการลา &mdash; เครื่อง ${currentMachine} (${theme.name})
               </span>
               <span class="px-2 py-0.5 rounded-full bg-white text-slate-700 border border-slate-200 text-xs font-bold">
-                ${emps.length} คน
+                <span class="h2c-text">${emps.length} คน</span>
               </span>
             </div>
             <div class="flex items-center gap-2 flex-wrap">
@@ -1424,6 +1627,19 @@
                 <button type="button" onclick="openWeeklyShiftModal('${ currentMachine === 'ALL' ? 'BHS' : currentMachine }', '${shiftKey}', ${month}, ${year}, ${daysInMonth})" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-black transition cursor-pointer flex items-center gap-1 shadow-2xs">
                   <i class="fa-solid fa-sliders"></i> เลือกช่วง 7 วัน (เช้า / ดึก)
                 </button>
+              </div>
+              <div class="inline-flex items-center gap-1 bg-white/95 border border-slate-300 rounded-xl px-2.5 py-1 shadow-2xs text-xs">
+                <i class="fa-solid fa-palette text-orange-500"></i>
+                <select onchange="onTableColorThemeChange(this.value)" class="bg-transparent font-black text-slate-800 focus:outline-none cursor-pointer text-[11px]">
+                  <option value="classic" ${currentTableColorTheme==='classic'?'selected':''}>สีตาราง: ขาวมาตรฐาน</option>
+                  <option value="navy" ${currentTableColorTheme==='navy'?'selected':''}>สีตาราง: น้ำเงินกรมท่า</option>
+                  <option value="orange" ${currentTableColorTheme==='orange'?'selected':''}>สีตาราง: ส้มพาสเทล</option>
+                  <option value="emerald" ${currentTableColorTheme==='emerald'?'selected':''}>สีตาราง: เขียวมรกต</option>
+                  <option value="purple" ${currentTableColorTheme==='purple'?'selected':''}>สีตาราง: ม่วงรอยัล</option>
+                  <option value="rose" ${currentTableColorTheme==='rose'?'selected':''}>สีตาราง: ชมพูซากุระ</option>
+                  <option value="dark" ${currentTableColorTheme==='dark'?'selected':''}>สีตาราง: ดาร์กโหมด</option>
+                  <option value="custom" ${currentTableColorTheme==='custom'?'selected':''}>สีตาราง: กำหนดเอง</option>
+                </select>
               </div>
               <button type="button" onclick="scrollToRightSummary('${tableCardId}')" class="px-3 py-1.5 rounded-xl border border-blue-200 bg-white hover:bg-blue-50 text-blue-700 text-xs font-bold transition shadow-2xs">
                 <i class="fa-solid fa-arrow-right mr-1"></i> ดูผลรวมขวาสุด
@@ -1467,7 +1683,7 @@
               <tbody>
                 ${rowsHtml}
                 <!-- Bottom Shift Summary Row -->
-                <tr class="bg-slate-50 font-bold border-t-2 border-slate-300">
+                <tr class="bg-slate-50 font-bold border-t-2 border-slate-300 att-summary-footer">
                   <td class="col-emp bg-slate-100 font-black text-xs text-slate-800">รวมต่อวัน (${theme.name})</td>
                   <td class="col-shift"></td>
                   ${daySumCells}
@@ -1817,7 +2033,7 @@
       renderDashboard();
 
       // ซิงค์ไปยัง Google Sheet อัตโนมัติ (ถ้าเชื่อมต่อไว้)
-      const emp = appData.employees.find(e => e.id === empId);
+      const emp = appData.employees.find(e => String(e.id) === String(empId));
       if (typeof GoogleSheetSync !== 'undefined' && GoogleSheetSync.hasWebhook() && emp) {
         GoogleSheetSync.syncAttendance({
           work_date: dateStr,
@@ -1844,6 +2060,14 @@
       saveData();
       closeCellModal();
       renderDashboard();
+
+      const emp = appData.employees.find(e => String(e.id) === String(empId));
+      if (typeof GoogleSheetSync !== 'undefined' && GoogleSheetSync.hasWebhook() && GoogleSheetSync.deleteAttendance && emp) {
+        GoogleSheetSync.deleteAttendance([{
+          work_date: dateStr,
+          employee_code: emp.employee_code
+        }]);
+      }
     }
 
     // 8. Bulk Check Modal (ยึดเครื่องจักรและกะตามตัวกรองหน้าหลัก และเลือกเปลี่ยนใน Modal ได้)
@@ -1930,7 +2154,7 @@
       });
 
       const countBadge = document.getElementById('bulk-emp-count-badge');
-      if (countBadge) countBadge.textContent = `(${emps.length} คน)`;
+      if (countBadge) countBadge.textContent = `(<span class="h2c-text">${emps.length} คน</span>)`;
 
       if (emps.length === 0) {
         list.innerHTML = `<div class="p-4 text-center text-slate-400 font-bold">ไม่พบพนักงานที่ปฏิบัติงานอยู่ในเครื่องจักรและกะที่เลือก</div>`;
@@ -1984,7 +2208,7 @@
             days_count: 1.0,
             remarks: 'บันทึกแบบกลุ่ม'
           };
-          const emp = appData.employees.find(e => e.id === eid);
+          const emp = appData.employees.find(e => String(e.id) === String(eid));
           bulkRecords.push({
             work_date: dateStr,
             employee_code: emp ? emp.employee_code : String(eid),
@@ -2137,7 +2361,7 @@
                 days_count: 1.0,
                 remarks: 'เช็คชื่อด่วน'
               };
-              const emp = appData.employees.find(e => e.id === eid);
+              const emp = appData.employees.find(e => String(e.id) === String(eid));
               bulkRecords.push({
                 work_date: dateStr,
                 employee_code: emp ? emp.employee_code : String(eid),
@@ -2210,13 +2434,21 @@
         if (result.isConfirmed && result.value && result.value.startStr) {
           const { startStr, endStr } = result.value;
           const dateList = enumerateDateRange(startStr, endStr || startStr);
+          const deletedRecords = [];
           dateList.forEach(dateStr => {
             selectedEmpIds.forEach(eid => {
               const key = `${eid}_${dateStr}`;
               delete appData.attendance[key];
+              const emp = appData.employees.find(e => String(e.id) === String(eid));
+              if (emp && emp.employee_code) {
+                deletedRecords.push({ work_date: dateStr, employee_code: emp.employee_code });
+              }
             });
           });
           saveData();
+          if (typeof GoogleSheetSync !== 'undefined' && GoogleSheetSync.hasWebhook() && GoogleSheetSync.deleteAttendance && deletedRecords.length > 0) {
+            GoogleSheetSync.deleteAttendance(deletedRecords);
+          }
           selectedEmpIds.clear();
           renderDashboard();
           Swal.fire('ลบสำเร็จ', 'ล้างข้อมูลเรียบร้อยแล้ว', 'success');
@@ -2773,6 +3005,7 @@
       containerEl.style.minWidth = fullWidthPx + 'px';
       containerEl.style.maxWidth = 'none';
       containerEl.style.overflow = 'visible';
+      containerEl.classList.add('h2c-capturing');
 
       // Wait one animation frame for layout expansion
       await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -2800,6 +3033,7 @@
           containerEl.style.minWidth = savedContainerStyle.minWidth;
           containerEl.style.maxWidth = savedContainerStyle.maxWidth;
           containerEl.style.overflow = savedContainerStyle.overflow;
+          containerEl.classList.remove('h2c-capturing');
         }
       };
     }
@@ -2899,6 +3133,10 @@
     // 14. Kickoff
     document.addEventListener('DOMContentLoaded', async () => {
       initData();
+      const themeSel = document.getElementById('table-color-theme-select');
+      if (themeSel) themeSel.value = currentTableColorTheme;
+      const picker = document.getElementById('table-custom-color-picker');
+      if (picker) { picker.value = customTableHexColor; picker.classList.toggle('hidden', currentTableColorTheme !== 'custom'); }
       renderDashboard();
       try {
         const res = await fetch('employees_api.php?t=' + Date.now());
@@ -2923,6 +3161,10 @@
           const pulled = await GoogleSheetSync.pullDataFromSheet(false);
           if (pulled) {
             initData();
+      const themeSel = document.getElementById('table-color-theme-select');
+      if (themeSel) themeSel.value = currentTableColorTheme;
+      const picker = document.getElementById('table-custom-color-picker');
+      if (picker) { picker.value = customTableHexColor; picker.classList.toggle('hidden', currentTableColorTheme !== 'custom'); }
             renderDashboard();
           }
         }
