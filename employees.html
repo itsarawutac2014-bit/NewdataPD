@@ -851,7 +851,13 @@
         try { store = JSON.parse(saved); } catch (e) {}
       }
       if (!store || !Array.isArray(store.employees) || store.employees.length === 0) {
-        store = window.DATAMANBHS_INITIAL ? JSON.parse(JSON.stringify(window.DATAMANBHS_INITIAL)) : { employees: [] };
+        store = window.DATAMANBHS_INITIAL
+          ? {
+              employees: JSON.parse(JSON.stringify(window.DATAMANBHS_INITIAL.employees || [])),
+              attendance: {},
+              daily_shifts: []
+            }
+          : { employees: [], attendance: {}, daily_shifts: [] };
       }
 
       // Auto-heal & Clean: ตัด T17:00:00.000Z ออก และซ่อมแซมวันเริ่มงาน/วันเกิดที่หายไปอัตโนมัติ
@@ -2170,33 +2176,8 @@
 
       let updated = false;
 
-      // 1. ดึงข้อมูลล่าสุดจาก Render Server API (เชื่อมโยงทุกเครื่องทั่วโลก)
-      try {
-        const res = await fetch('employees_api.php?t=' + Date.now());
-        if (res.ok) {
-          const sData = await res.json();
-          if (sData && sData.success && Array.isArray(sData.employees) && sData.employees.length > 0) {
-            const currentStore = getStoreData();
-            currentStore.employees = sData.employees.map(e => ({
-              ...e,
-              start_date: formatDateForInput(e.start_date),
-              birth_date: formatDateForInput(e.birth_date),
-              resigned_date: formatDateForInput(e.resigned_date)
-            }));
-            if (Array.isArray(sData.attendance) && sData.attendance.length > 0) {
-              currentStore.attendance = sData.attendance;
-            }
-            localStorage.setItem('datamanbhs_attendance_v1', JSON.stringify(currentStore));
-            renderEmployees();
-            updated = true;
-          }
-        }
-      } catch (err) {
-        console.warn('API fetch warning:', err);
-      }
-
-      // 2. ดึงข้อมูลล่าสุดจาก Google Sheet (ถ้ามีการตั้งค่า Webhook)
-      if (typeof GoogleSheetSync !== 'undefined' && GoogleSheetSync.hasWebhook()) {
+      // ดึงข้อมูลพนักงานและประวัติล่าสุดตรงจาก Google Sheet
+      if (typeof GoogleSheetSync !== 'undefined' && GoogleSheetSync.pullDataFromSheet) {
         const pulled = await GoogleSheetSync.pullDataFromSheet(false);
         if (pulled) {
           renderEmployees();
@@ -2211,7 +2192,7 @@
           toast: true,
           position: 'top-end',
           icon: 'success',
-          title: 'ดึงข้อมูลพนักงานล่าสุดเรียบร้อยแล้ว ✅',
+          title: 'ดึงข้อมูลพนักงานล่าสุดจาก Google Sheet เรียบร้อยแล้ว ✅',
           showConfirmButton: false,
           timer: 2500
         });
@@ -2220,11 +2201,15 @@
     }
 
     document.addEventListener('DOMContentLoaded', async () => {
-      // 1. แสดงผลข้อมูลจากแคชเครื่องทันทีเพื่อให้หน้าโหลดเร็ว
+      // 1. แสดงผลข้อมูลที่มีอยู่ทันที
       renderEmployees();
 
-      // 2. ซิงค์ดึงข้อมูลพนักงานล่าสุดในพื้นหลังอัตโนมัติ เพื่อให้เครื่องหลักและทุกอุปกรณ์ตรงกันเสมอ
-      await refreshLatestData(false);
+      // 2. เปิด Live Sync ดึงข้อมูลล่าสุดจาก Google Sheet ตลอดเวลา
+      if (typeof GoogleSheetSync !== 'undefined' && GoogleSheetSync.startLiveSync) {
+        GoogleSheetSync.startLiveSync(() => {
+          renderEmployees();
+        }, 15000);
+      }
     });
   </script>
 </body>

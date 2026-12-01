@@ -956,6 +956,28 @@
       }
     };
 
+    // Helper to resolve employee avatar URL (Global scope so both Tables and Top 5 analytics can call it safely)
+    function getEmployeeAvatarUrl(avatar, fallbackName = '') {
+      if (!avatar || !String(avatar).trim()) {
+        if (!fallbackName) return '';
+        return 'https://ui-avatars.com/api/?name=' + encodeURIComponent(fallbackName) + '&background=ff7900&color=fff&size=256';
+      }
+      let s = String(avatar).trim();
+      if (s.startsWith('data:image/') || s.startsWith('blob:') || s.startsWith('http://') || s.startsWith('https://')) {
+        const gdriveMatch = s.match(/drive\.google\.com\/(?:file\/d\/|open\?id=)([a-zA-Z0-9_-]+)/);
+        if (gdriveMatch) {
+          return `https://drive.google.com/thumbnail?id=${gdriveMatch[1]}&sz=w400`;
+        }
+        return s;
+      }
+      const codeMatch = s.match(/(\d{8})/);
+      if (codeMatch) {
+        const isPng = s.toLowerCase().endsWith('.png') || codeMatch[1] === '24680046' || codeMatch[1] === '24680048';
+        s = `${codeMatch[1]}.${isPng ? 'png' : 'jpg'}`;
+      }
+      return `assets/uploads/employees/${s}`;
+    }
+
     // 2. Data Store with LocalStorage Persistence
     const STORAGE_KEY = 'datamanbhs_attendance_v1';
     let appData = {
@@ -1040,10 +1062,12 @@
         }
       };
 
-      mergeAttendanceSource(src.attendance);
       mergeDailyShiftsSource(src.daily_shifts);
       if (raw) {
-        mergeAttendanceSource(raw.attendance);
+        if (raw.synced_from_sheet) {
+          mergeAttendanceSource(raw.attendance);
+          out.synced_from_sheet = true;
+        }
         mergeDailyShiftsSource(raw.daily_shifts);
         mergeDailyShiftsSource(raw.dailyShifts);
       }
@@ -1075,10 +1099,11 @@
 
     function loadFromDatamanbhsInitial() {
       appData = normalizeAttendanceAppData(null);
-      saveData();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
     }
 
     function saveData() {
+      appData.synced_from_sheet = true;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
       try {
         fetch('employees_api.php', {
@@ -1096,20 +1121,23 @@
 
     function resetToDefaultData() {
       Swal.fire({
-        title: 'คืนค่าข้อมูลดั้งเดิม?',
-        text: 'ระบบจะคืนค่ารายชื่อพนักงานและประวัติการลงเวลาให้ตรงกับฐานข้อมูล datamanbhs ดั้งเดิม',
-        icon: 'warning',
+        title: 'รีเฟรชข้อมูลตรงจาก Google Sheet?',
+        text: 'ระบบจะดึงรายชื่อพนักงานและบันทึกเวลาทำงานล่าสุดที่มีอยู่ใน Google Sheet จริงเท่านั้น (ล้างข้อมูลค้างในเครื่อง)',
+        icon: 'question',
         showCancelButton: true,
-        confirmButtonColor: '#ea580c',
+        confirmButtonColor: '#10b981',
         cancelButtonColor: '#94a3b8',
-        confirmButtonText: 'ใช่, คืนค่าดั้งเดิม',
+        confirmButtonText: 'ดึงข้อมูลจาก Google Sheet',
         cancelButtonText: 'ยกเลิก'
-      }).then((result) => {
+      }).then(async (result) => {
         if (result.isConfirmed) {
           localStorage.removeItem(STORAGE_KEY);
-          loadFromDatamanbhsInitial();
+          if (typeof GoogleSheetSync !== 'undefined' && GoogleSheetSync.pullDataFromSheet) {
+            await GoogleSheetSync.pullDataFromSheet(true);
+          }
+          initData();
           renderDashboard();
-          Swal.fire('สำเร็จ', 'คืนค่าข้อมูลดั้งเดิมเรียบร้อยแล้ว', 'success');
+          Swal.fire('สำเร็จ', 'อัปเดตข้อมูลตรงกับ Google Sheet แล้ว', 'success');
         }
       });
     }
@@ -1351,6 +1379,7 @@
           </div>
         `;
         renderAnalytics([], month, year, daysInMonth);
+        updateFloatingBulkBar();
         return;
       }
 
@@ -1422,30 +1451,7 @@
         `;
       }
 
-    // Helper to resolve employee avatar URL (Supports Local files, Base64 data URLs, and external web/Google Drive URLs)
-    function getEmployeeAvatarUrl(avatar, fallbackName = '') {
-      if (!avatar || !String(avatar).trim()) {
-        if (!fallbackName) return '';
-        return 'https://ui-avatars.com/api/?name=' + encodeURIComponent(fallbackName) + '&background=ff7900&color=fff&size=256';
-      }
-      let s = String(avatar).trim();
-      if (s.startsWith('data:image/') || s.startsWith('blob:') || s.startsWith('http://') || s.startsWith('https://')) {
-        const gdriveMatch = s.match(/drive\.google\.com\/(?:file\/d\/|open\?id=)([a-zA-Z0-9_-]+)/);
-        if (gdriveMatch) {
-          return `https://drive.google.com/thumbnail?id=${gdriveMatch[1]}&sz=w400`;
-        }
-        return s;
-      }
-      // If s matches an 8-digit employee code (e.g. 24520003, emp_24520003_..., 24520003.jpg)
-      const codeMatch = s.match(/(\d{8})/);
-      if (codeMatch) {
-        const isPng = s.toLowerCase().endsWith('.png') || codeMatch[1] === '24680046' || codeMatch[1] === '24680048';
-        s = `${codeMatch[1]}.${isPng ? 'png' : 'jpg'}`;
-      }
-      return `assets/uploads/employees/${s}`;
-    }
-
-    // Generate Employee Rows
+      // Generate Employee Rows
     let rowsHtml = '';
       const shiftColTotals = { present: 0, holiday_work: 0, holiday: 0, annual: 0, sick: 0, business: 0, other: 0, total_leave: 0, absent: 0 };
       const dayTotals = Array.from({ length: daysInMonth + 1 }, () => ({ present: 0, absent: 0, leave: 0 }));
@@ -2012,29 +2018,29 @@
     }
 
     function saveCellModal() {
-      const empId = parseInt(document.getElementById('edit-emp-id').value);
+      const rawEmpId = document.getElementById('edit-emp-id').value;
+      const emp = appData.employees.find(e => String(e.id) === String(rawEmpId));
+      const empId = emp ? emp.id : (isNaN(parseInt(rawEmpId, 10)) ? rawEmpId : parseInt(rawEmpId, 10));
       const dateStr = document.getElementById('edit-date-str').value;
       const st = document.getElementById('edit-selected-status').value;
       const daysCount = parseFloat(document.getElementById('edit-days-count').value) || 1.0;
       const remarks = document.getElementById('edit-remarks').value.trim();
 
       const recKey = `${empId}_${dateStr}`;
-      const rec = {
+      appData.attendance[recKey] = {
         employee_id: empId,
         work_date: dateStr,
         status: st,
         days_count: daysCount,
         remarks: remarks
       };
-      appData.attendance[recKey] = rec;
 
       saveData();
       closeCellModal();
-      renderDashboard();
 
-      // ซิงค์ไปยัง Google Sheet อัตโนมัติ (ถ้าเชื่อมต่อไว้)
-      const emp = appData.employees.find(e => String(e.id) === String(empId));
+      // ซิงค์ไปยัง Google Sheet ทันทีก่อน render เพื่อไม่ให้ขั้นตอนใดมาขวางการส่งข้อมูล
       if (typeof GoogleSheetSync !== 'undefined' && GoogleSheetSync.hasWebhook() && emp) {
+        if (GoogleSheetSync.markLocalWrite) GoogleSheetSync.markLocalWrite();
         GoogleSheetSync.syncAttendance({
           work_date: dateStr,
           employee_code: emp.employee_code,
@@ -2049,25 +2055,33 @@
           remarks: remarks
         });
       }
+
+      clearBulkSelectionAndHideBar();
+      renderDashboard();
     }
 
     function deleteCurrentCellRecord() {
-      const empId = parseInt(document.getElementById('edit-emp-id').value);
+      const rawEmpId = document.getElementById('edit-emp-id').value;
+      const emp = appData.employees.find(e => String(e.id) === String(rawEmpId));
+      const empId = emp ? emp.id : (isNaN(parseInt(rawEmpId, 10)) ? rawEmpId : parseInt(rawEmpId, 10));
       const dateStr = document.getElementById('edit-date-str').value;
       const recKey = `${empId}_${dateStr}`;
       delete appData.attendance[recKey];
+      delete appData.attendance[`${rawEmpId}_${dateStr}`];
 
       saveData();
       closeCellModal();
-      renderDashboard();
 
-      const emp = appData.employees.find(e => String(e.id) === String(empId));
       if (typeof GoogleSheetSync !== 'undefined' && GoogleSheetSync.hasWebhook() && GoogleSheetSync.deleteAttendance && emp) {
+        if (GoogleSheetSync.markLocalWrite) GoogleSheetSync.markLocalWrite();
         GoogleSheetSync.deleteAttendance([{
           work_date: dateStr,
           employee_code: emp.employee_code
         }]);
       }
+
+      clearBulkSelectionAndHideBar();
+      renderDashboard();
     }
 
     // 8. Bulk Check Modal (ยึดเครื่องจักรและกะตามตัวกรองหน้าหลัก และเลือกเปลี่ยนใน Modal ได้)
@@ -2154,7 +2168,7 @@
       });
 
       const countBadge = document.getElementById('bulk-emp-count-badge');
-      if (countBadge) countBadge.textContent = `(<span class="h2c-text">${emps.length} คน</span>)`;
+      if (countBadge) countBadge.textContent = `(${emps.length} คน)`;
 
       if (emps.length === 0) {
         list.innerHTML = `<div class="p-4 text-center text-slate-400 font-bold">ไม่พบพนักงานที่ปฏิบัติงานอยู่ในเครื่องจักรและกะที่เลือก</div>`;
@@ -2227,11 +2241,14 @@
 
       saveData();
       closeBulkModal();
-      renderDashboard();
 
       if (typeof GoogleSheetSync !== 'undefined' && GoogleSheetSync.hasWebhook() && bulkRecords.length > 0) {
+        if (GoogleSheetSync.markLocalWrite) GoogleSheetSync.markLocalWrite();
         GoogleSheetSync.syncBulkAttendance(bulkRecords);
       }
+
+      clearBulkSelectionAndHideBar();
+      renderDashboard();
 
       const rangeLabel = dateList.length > 1 ? `${startStr} ถึง ${endStr} (${dateList.length} วัน)` : startStr;
       Swal.fire('สำเร็จ', `บันทึกสถานะให้พนักงาน ${checkedIds.length} คน สำหรับวันที่ ${rangeLabel} เรียบร้อยแล้ว`, 'success');
@@ -2258,8 +2275,16 @@
       renderDashboard();
     }
 
-    function deselectAllEmployees() {
+    function clearBulkSelectionAndHideBar() {
       selectedEmpIds.clear();
+      document.querySelectorAll('#attendance-tables-container input[type="checkbox"]').forEach(cb => {
+        cb.checked = false;
+      });
+      updateFloatingBulkBar();
+    }
+
+    function deselectAllEmployees() {
+      clearBulkSelectionAndHideBar();
       renderDashboard();
     }
 
@@ -2379,9 +2404,10 @@
           });
           saveData();
           if (typeof GoogleSheetSync !== 'undefined' && GoogleSheetSync.hasWebhook() && bulkRecords.length > 0) {
+            if (GoogleSheetSync.markLocalWrite) GoogleSheetSync.markLocalWrite();
             GoogleSheetSync.syncBulkAttendance(bulkRecords);
           }
-          selectedEmpIds.clear();
+          clearBulkSelectionAndHideBar();
           renderDashboard();
           const rangeText = dateList.length > 1 ? `${startStr} ถึง ${endStr} (${dateList.length} วัน)` : startStr;
           Swal.fire('สำเร็จ', `บันทึกข้อมูลวันที่ ${rangeText} เรียบร้อยแล้ว`, 'success');
@@ -2447,9 +2473,10 @@
           });
           saveData();
           if (typeof GoogleSheetSync !== 'undefined' && GoogleSheetSync.hasWebhook() && GoogleSheetSync.deleteAttendance && deletedRecords.length > 0) {
+            if (GoogleSheetSync.markLocalWrite) GoogleSheetSync.markLocalWrite();
             GoogleSheetSync.deleteAttendance(deletedRecords);
           }
-          selectedEmpIds.clear();
+          clearBulkSelectionAndHideBar();
           renderDashboard();
           Swal.fire('ลบสำเร็จ', 'ล้างข้อมูลเรียบร้อยแล้ว', 'success');
         }
@@ -3130,7 +3157,7 @@
         .replace(/'/g, '&#039;');
     }
 
-    // 14. Kickoff
+    // 14. Kickoff (ดึงข้อมูล Live จาก Google Sheet ตลอดเวลาและแสดงเฉพาะข้อมูลที่มีอยู่ในฐานข้อมูลจริง)
     document.addEventListener('DOMContentLoaded', async () => {
       initData();
       const themeSel = document.getElementById('table-color-theme-select');
@@ -3138,37 +3165,12 @@
       const picker = document.getElementById('table-custom-color-picker');
       if (picker) { picker.value = customTableHexColor; picker.classList.toggle('hidden', currentTableColorTheme !== 'custom'); }
       renderDashboard();
-      try {
-        const res = await fetch('employees_api.php?t=' + Date.now());
-        if (res.ok) {
-          const sData = await res.json();
-          if (sData && sData.success && Array.isArray(sData.employees) && sData.employees.length > 0) {
-            const merged = normalizeAttendanceAppData({
-              employees: sData.employees,
-              attendance: sData.attendance,
-              daily_shifts: sData.daily_shifts,
-              dailyShifts: appData.dailyShifts
-            });
-            merged.attendance = { ...merged.attendance, ...(appData.attendance || {}) };
-            appData = merged;
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
-            renderDashboard();
-          }
-        }
-      } catch(e) {}
-      try {
-        if (typeof GoogleSheetSync !== 'undefined' && GoogleSheetSync.pullDataFromSheet) {
-          const pulled = await GoogleSheetSync.pullDataFromSheet(false);
-          if (pulled) {
-            initData();
-      const themeSel = document.getElementById('table-color-theme-select');
-      if (themeSel) themeSel.value = currentTableColorTheme;
-      const picker = document.getElementById('table-custom-color-picker');
-      if (picker) { picker.value = customTableHexColor; picker.classList.toggle('hidden', currentTableColorTheme !== 'custom'); }
-            renderDashboard();
-          }
-        }
-      } catch(e) {}
+      if (typeof GoogleSheetSync !== 'undefined' && GoogleSheetSync.startLiveSync) {
+        GoogleSheetSync.startLiveSync(() => {
+          initData();
+          renderDashboard();
+        }, 15000);
+      }
     });
   </script>
 </body>

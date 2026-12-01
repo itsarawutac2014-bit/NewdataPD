@@ -572,9 +572,21 @@
     function getStoreData() {
       const saved = localStorage.getItem('datamanbhs_attendance_v1');
       if (saved) {
-        try { return JSON.parse(saved); } catch (e) {}
+        try {
+          const parsed = JSON.parse(saved);
+          if (!parsed.synced_from_sheet) {
+            parsed.attendance = {};
+          }
+          return parsed;
+        } catch (e) {}
       }
-      return window.DATAMANBHS_INITIAL || { employees: [], attendance: [], daily_shifts: [] };
+      return {
+        employees: (window.DATAMANBHS_INITIAL && window.DATAMANBHS_INITIAL.employees)
+          ? JSON.parse(JSON.stringify(window.DATAMANBHS_INITIAL.employees))
+          : [],
+        attendance: {},
+        daily_shifts: []
+      };
     }
 
     // Helper format Thai Date
@@ -981,44 +993,53 @@
           total_leave: 0
         };
 
-        for (let d = startD; d <= endD; d++) {
-          const dateStr = (month > 0) ? `${year}-${pad(month)}-${pad(d)}` : null;
-          if (dateStr) {
-            const rec = attMap[`${emp.id}_${dateStr}`];
-            if (rec) {
-              const cnt = parseFloat(rec.days_count || 1.0);
-              if (rec.status === 'present') {
-                pDays += cnt;
-                empStat.present += cnt;
-              } else if (rec.status === 'holiday_work') {
-                pDays += cnt;
-                hwDays += cnt;
-                empStat.present += cnt;
-                empStat.holiday_work += cnt;
-              } else if (rec.status === 'sick_leave') {
-                sDays += cnt;
-                tlDays += cnt;
-                empStat.sick_leave += cnt;
-                empStat.total_leave += cnt;
-              } else if (rec.status === 'annual_leave') {
-                aDays += cnt;
-                tlDays += cnt;
-                empStat.annual_leave += cnt;
-                empStat.total_leave += cnt;
-              } else if (rec.status === 'business_leave' || rec.status === 'personal_leave') {
-                bDays += cnt;
-                tlDays += cnt;
-                empStat.business_leave += cnt;
-                empStat.total_leave += cnt;
-              } else if (rec.status === 'absent') {
-                abDays += cnt;
-                empStat.absent += cnt;
-              } else if (rec.status && rec.status !== 'holiday' && rec.status !== 'late') {
-                tlDays += cnt;
-                empStat.total_leave += cnt;
-              }
-            }
+        const accumulateRec = (rec) => {
+          if (!rec) return;
+          const cnt = parseFloat(rec.days_count || 1.0);
+          if (rec.status === 'present') {
+            pDays += cnt;
+            empStat.present += cnt;
+          } else if (rec.status === 'holiday_work') {
+            pDays += cnt;
+            hwDays += cnt;
+            empStat.present += cnt;
+            empStat.holiday_work += cnt;
+          } else if (rec.status === 'sick_leave') {
+            sDays += cnt;
+            tlDays += cnt;
+            empStat.sick_leave += cnt;
+            empStat.total_leave += cnt;
+          } else if (rec.status === 'annual_leave') {
+            aDays += cnt;
+            tlDays += cnt;
+            empStat.annual_leave += cnt;
+            empStat.total_leave += cnt;
+          } else if (rec.status === 'business_leave' || rec.status === 'personal_leave') {
+            bDays += cnt;
+            tlDays += cnt;
+            empStat.business_leave += cnt;
+            empStat.total_leave += cnt;
+          } else if (rec.status === 'absent') {
+            abDays += cnt;
+            empStat.absent += cnt;
+          } else if (rec.status && rec.status !== 'holiday' && rec.status !== 'late') {
+            tlDays += cnt;
+            empStat.total_leave += cnt;
           }
+        };
+
+        if (month > 0) {
+          for (let d = startD; d <= endD; d++) {
+            const dateStr = `${year}-${pad(month)}-${pad(d)}`;
+            accumulateRec(attMap[`${emp.id}_${dateStr}`]);
+          }
+        } else {
+          const yearPrefix = `${year}-`;
+          Object.values(attMap).forEach(rec => {
+            if (rec && String(rec.employee_id) === String(emp.id) && String(rec.work_date || '').startsWith(yearPrefix)) {
+              accumulateRec(rec);
+            }
+          });
         }
         lastDashEmpStats.push(empStat);
       });
@@ -1255,22 +1276,12 @@
     document.addEventListener('DOMContentLoaded', async () => {
       renderDashboard();
 
-      // ดึงข้อมูลล่าสุดจากเซิร์ฟเวอร์ในพื้นหลัง เพื่อให้ตัวเลขใน Dashboard ตรงกับเครื่องอื่นเสมอ
-      try {
-        const res = await fetch('employees_api.php?t=' + Date.now());
-        if (res.ok) {
-          const sData = await res.json();
-          if (sData && sData.success && Array.isArray(sData.employees) && sData.employees.length > 0) {
-            const currentStore = getStoreData();
-            currentStore.employees = sData.employees;
-            if (Array.isArray(sData.attendance) && sData.attendance.length > 0) {
-              currentStore.attendance = sData.attendance;
-            }
-            localStorage.setItem('datamanbhs_attendance_v1', JSON.stringify(currentStore));
-            renderDashboard();
-          }
-        }
-      } catch(e) {}
+      // ดึงข้อมูล Live จาก Google Sheet ตลอดเวลา เพื่อให้ Dashboard แสดงผลตรงกับฐานข้อมูลล่าสุดเสมอ
+      if (typeof GoogleSheetSync !== 'undefined' && GoogleSheetSync.startLiveSync) {
+        GoogleSheetSync.startLiveSync(() => {
+          renderDashboard();
+        }, 15000);
+      }
     });
   </script>
 </body>

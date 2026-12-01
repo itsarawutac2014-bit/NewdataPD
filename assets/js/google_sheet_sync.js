@@ -33,33 +33,100 @@ const GoogleSheetSync = (function() {
     return url.length > 10 && url.startsWith('http');
   }
 
+  // คิวเขียนข้อมูลแบบเรียงลำดับ ป้องกันคลิกรัวๆ แล้วชนกัน พร้อม Cooldown ไม่ให้ Live Poll ดึงทับก่อนเขียนเสร็จ
+  let writeQueue = Promise.resolve();
+  let pendingWrites = 0;
+  let lastWriteTs = 0;
+  let postWriteVerifyTimer = null;
+  let liveSyncTimer = null;
+  let modalWatchTimer = null;
+  let liveSyncCallback = null;
+  let lastSnapshotHash = '';
+  let lastFocusPullTs = 0;
+  let pendingUiRefreshAfterModal = false;
+  let liveSyncBound = false;
+
+  function markLocalWrite() {
+    lastWriteTs = Date.now();
+  }
+
+  function isAnyEditModalOpen() {
+    const modalIds = [
+      'cellEditModal',
+      'bulkAttendanceModal',
+      'addEmployeeModal',
+      'editEmployeeModal',
+      'global-quick-edit-emp-modal',
+      'gs-sync-settings-modal',
+      'moveEmployeeModal',
+      'assignEmployeeModal'
+    ];
+    for (const id of modalIds) {
+      const el = document.getElementById(id);
+      if (el && !el.classList.contains('hidden') && el.style.display !== 'none') return true;
+    }
+    if (document.querySelector('.swal2-container')) return true;
+    return false;
+  }
+
+  function schedulePostWriteVerify() {
+    if (postWriteVerifyTimer) clearTimeout(postWriteVerifyTimer);
+    postWriteVerifyTimer = setTimeout(async () => {
+      if (pendingWrites > 0) {
+        schedulePostWriteVerify();
+        return;
+      }
+      if (liveSyncCallback) {
+        await pullDataFromSheet(false, { isBackgroundPoll: false, notifyCallback: true });
+      }
+    }, 4500);
+  }
+
   /**
-   * ส่งข้อมูลไปยัง Google Apps Script Web App
+   * ส่งข้อมูลไปยัง Google Apps Script Web App แบบเรียงคิว (Sequential Queue)
    * ใช้ Content-Type: text/plain และ mode: no-cors เพื่อเลี่ยง CORS preflight options
    */
-  async function postToWebhook(payload) {
+  function postToWebhook(payload) {
     const url = getWebhookUrl();
     if (!url) {
-      return { success: false, reason: 'no_webhook' };
+      return Promise.resolve({ success: false, reason: 'no_webhook' });
     }
 
-    try {
-      // ส่ง payload
-      await fetch(url, {
-        method: 'POST',
-        mode: 'no-cors',
-        headers: {
-          'Content-Type': 'text/plain;charset=utf-8'
-        },
-        body: JSON.stringify(payload)
-      });
+    pendingWrites++;
+    lastWriteTs = Date.now();
 
-      localStorage.setItem(LAST_SYNC_KEY, new Date().toISOString());
-      return { success: true };
-    } catch (err) {
-      console.warn('Google Sheet Webhook Sync Warning:', err);
-      return { success: false, error: err };
-    }
+    const task = async () => {
+      try {
+        lastWriteTs = Date.now();
+        await fetch(url, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: {
+            'Content-Type': 'text/plain;charset=utf-8'
+          },
+          body: JSON.stringify(payload)
+        });
+
+        const nowIso = new Date().toISOString();
+        localStorage.setItem(LAST_SYNC_KEY, nowIso);
+        lastWriteTs = Date.now();
+        updateBadges();
+        return { success: true };
+      } catch (err) {
+        console.warn('Google Sheet Webhook Sync Warning:', err);
+        return { success: false, error: err };
+      } finally {
+        pendingWrites = Math.max(0, pendingWrites - 1);
+        lastWriteTs = Date.now();
+        if (pendingWrites === 0) {
+          schedulePostWriteVerify();
+        }
+      }
+    };
+
+    const resultPromise = writeQueue.then(task, task);
+    writeQueue = resultPromise.catch(() => {});
+    return resultPromise;
   }
 
   /**
@@ -427,7 +494,7 @@ const GoogleSheetSync = (function() {
         if (done) return;
         done = true;
         cleanup();
-        resolve([]);
+        resolve({ ok: false, rows: [] });
       }, 10000);
 
       window[cbName] = function (resp) {
@@ -436,7 +503,11 @@ const GoogleSheetSync = (function() {
         clearTimeout(timer);
         cleanup();
         try {
-          const rows = resp && resp.table && resp.table.rows ? resp.table.rows : [];
+          if (!resp || !resp.table) {
+            resolve({ ok: false, rows: [] });
+            return;
+          }
+          const rows = Array.isArray(resp.table.rows) ? resp.table.rows : [];
           const pad = n => String(n).padStart(2, '0');
           const cellVal = (c) => {
             if (!c || (c.v === null || c.v === undefined)) return '';
@@ -465,9 +536,9 @@ const GoogleSheetSync = (function() {
               remarks: remarks
             };
           });
-          resolve(Object.values(dedupMap));
+          resolve({ ok: true, rows: Object.values(dedupMap) });
         } catch (e) {
-          resolve([]);
+          resolve({ ok: false, rows: [] });
         }
       };
 
@@ -476,31 +547,48 @@ const GoogleSheetSync = (function() {
         done = true;
         clearTimeout(timer);
         cleanup();
-        resolve([]);
+        resolve({ ok: false, rows: [] });
       };
       script.src = `https://docs.google.com/spreadsheets/d/${DEFAULT_SHEET_ID}/gviz/tq?tqx=responseHandler:${cbName}&sheet=Attendance&_t=${Date.now()}`;
       document.head.appendChild(script);
     });
   }
 
-  async function pullDataFromSheet(showNotification = false) {
+  async function pullDataFromSheet(showNotification = false, options = {}) {
     try {
+      if (options.isBackgroundPoll && (pendingWrites > 0 || (Date.now() - lastWriteTs < 6500))) {
+        return false;
+      }
+
       if (showNotification) {
         showToast('กำลังดึงข้อมูลล่าสุดจาก Google Sheet...', 'info');
       }
-      // 1. ดึงตรงจากแท็บ Employees ของ Google Sheet (1viioRJ5I3BmqiD7KLwSG9_uNQ_9u_a8LYR-4GaPGuYI) ทันที
-      const [empData, attRowsFromSheet] = await Promise.all([fetchEmployeesSheetDirectGviz(), fetchAttendanceSheetDirectGviz()]);
+      // 1. ดึงตรงจากแท็บ Employees และ Attendance ของ Google Sheet ทันที
+      const [empData, attRes] = await Promise.all([fetchEmployeesSheetDirectGviz(), fetchAttendanceSheetDirectGviz()]);
       let data = empData;
-      if (data && Array.isArray(attRowsFromSheet) && attRowsFromSheet.length > 0) { data.attendance = attRowsFromSheet; }
+      let hasAuthoritativeAttendance = false;
+      let sheetAttendanceRows = [];
+
+      if (attRes && attRes.ok) {
+        hasAuthoritativeAttendance = true;
+        sheetAttendanceRows = attRes.rows || [];
+      }
 
       // 2. หากดึงตรงไม่ได้ ค่อยลองดึงผ่าน Webhook URL
       if (!data) {
         const url = getWebhookUrl();
         if (url) {
           const res = await fetch(url);
-          if (res.ok) data = await res.json();
+          if (res.ok) {
+            data = await res.json();
+            if (data && Array.isArray(data.attendance)) {
+              hasAuthoritativeAttendance = true;
+              sheetAttendanceRows = data.attendance;
+            }
+          }
         }
       }
+
       if (data && data.success && Array.isArray(data.employees) && data.employees.length > 0) {
         let store = {};
         try {
@@ -542,7 +630,7 @@ const GoogleSheetSync = (function() {
           return String(val || '');
         }
 
-        // รวมข้อมูลพนักงานโดยรักษา id และทักษะเครื่องจักรเดิมไว้ พร้อมจัดระเบียบวันที่
+        // รวมข้อมูลพนักงานจาก Google Sheet เท่านั้น (รักษา id และทักษะเดิมตาม employee_code)
         store.employees = data.employees.map(newEmp => {
           const codeStr = String(newEmp.employee_code || '').trim();
           const exist = existingEmps.find(o => String(o.employee_code || '').trim() === codeStr);
@@ -561,21 +649,14 @@ const GoogleSheetSync = (function() {
           };
         });
 
-        if (Array.isArray(data.attendance) && data.attendance.length > 0) {
+        if (hasAuthoritativeAttendance) {
           const codeToId = {};
           (store.employees || []).forEach(e => {
             if (e && e.employee_code) codeToId[String(e.employee_code).trim()] = e.id;
           });
-          // แปลง store.attendance เดิมให้เป็น Object Map แล้วนำข้อมูลล่าสุดจาก Google Sheet มาทับ
-          let attMap = {};
-          if (Array.isArray(store.attendance)) {
-            store.attendance.forEach(r => {
-              if (r && r.employee_id && r.work_date) attMap[`${r.employee_id}_${r.work_date}`] = r;
-            });
-          } else if (store.attendance && typeof store.attendance === 'object') {
-            attMap = { ...store.attendance };
-          }
-          data.attendance.forEach(r => {
+          // สร้าง Map ใหม่จากข้อมูลที่มีอยู่ใน Google Sheet เท่านั้น (ไม่รวมข้อมูลเก่าที่ถูกลบออกไปแล้ว)
+          const attMap = {};
+          sheetAttendanceRows.forEach(r => {
             if (!r || !r.work_date) return;
             const eid = r.employee_id || codeToId[String(r.employee_code || '').trim()];
             if (!eid) return;
@@ -590,8 +671,18 @@ const GoogleSheetSync = (function() {
           });
           store.attendance = attMap;
         }
+
+        const nowIso = new Date().toISOString();
+        store.synced_from_sheet = true;
+        store.last_sheet_sync = nowIso;
+
+        const nextHash = JSON.stringify({ e: store.employees, a: store.attendance || {} });
+        const changed = (nextHash !== lastSnapshotHash);
+        lastSnapshotHash = nextHash;
+
         localStorage.setItem('datamanbhs_attendance_v1', JSON.stringify(store));
-        localStorage.setItem(LAST_SYNC_KEY, new Date().toISOString());
+        localStorage.setItem(LAST_SYNC_KEY, nowIso);
+        updateBadges();
 
         // บันทึกลง Render API ด้วยเพื่อให้ทุกเครื่องได้ข้อมูลชุดนี้
         try {
@@ -601,6 +692,23 @@ const GoogleSheetSync = (function() {
             body: JSON.stringify({ action: 'save_all', employees: store.employees, attendance: store.attendance })
           }).catch(() => {});
         } catch(e) {}
+
+        window.dispatchEvent(new CustomEvent('google-sheet-synced', {
+          detail: {
+            changed,
+            employeesCount: store.employees.length,
+            attendanceCount: Object.keys(store.attendance || {}).length,
+            timestamp: store.last_sheet_sync
+          }
+        }));
+
+        if (options.notifyCallback && typeof liveSyncCallback === 'function' && (changed || !options.isBackgroundPoll)) {
+          if (options.isBackgroundPoll && isAnyEditModalOpen()) {
+            pendingUiRefreshAfterModal = true;
+          } else {
+            try { liveSyncCallback(store); } catch(e) { console.warn(e); }
+          }
+        }
 
         if (showNotification) {
           showToast('ดึงข้อมูลพนักงานและรูปภาพล่าสุดเรียบร้อย ✅', 'success');
@@ -825,11 +933,80 @@ const GoogleSheetSync = (function() {
   function updateBadges() {
     const badges = document.querySelectorAll('.gs-sync-badge-target');
     const isConn = hasWebhook();
+    let timeText = '';
+    try {
+      const lastIso = localStorage.getItem(LAST_SYNC_KEY);
+      if (lastIso) {
+        const d = new Date(lastIso);
+        if (!isNaN(d.getTime())) {
+          timeText = d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        }
+      }
+    } catch (e) {}
     badges.forEach(b => {
       b.innerHTML = isConn 
-        ? `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-emerald-100 text-emerald-800 border border-emerald-300 shadow-2xs cursor-pointer hover:bg-emerald-200 transition" onclick="GoogleSheetSync.openSettingsModal()" title="คลิกเพื่อตั้งค่า Google Sheet"><i class="fa-solid fa-cloud text-emerald-600"></i> Google Sheet: เชื่อมต่อแล้ว</span>`
+        ? `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-emerald-100 text-emerald-800 border border-emerald-300 shadow-2xs cursor-pointer hover:bg-emerald-200 transition" onclick="GoogleSheetSync.openSettingsModal()" title="คลิกเพื่อตั้งค่า Google Sheet (ซิงค์อัตโนมัติตลอดเวลา)"><span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Google Sheet: Live${timeText ? ` (${timeText})` : ''}</span>`
         : `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600 border border-slate-300 shadow-2xs cursor-pointer hover:bg-slate-200 transition" onclick="GoogleSheetSync.openSettingsModal()" title="คลิกเพื่อเชื่อมต่อ Google Sheet"><i class="fa-solid fa-cloud-arrow-up text-slate-400"></i> เชื่อมต่อ Google Sheet</span>`;
     });
+  }
+
+  function stopLiveSync() {
+    if (liveSyncTimer) {
+      clearInterval(liveSyncTimer);
+      liveSyncTimer = null;
+    }
+    if (modalWatchTimer) {
+      clearInterval(modalWatchTimer);
+      modalWatchTimer = null;
+    }
+  }
+
+  function startLiveSync(onDataUpdated, intervalMs = 15000) {
+    if (typeof onDataUpdated === 'function') {
+      liveSyncCallback = onDataUpdated;
+    }
+    stopLiveSync();
+
+    // ดึงข้อมูลสดจาก Google Sheet ทันทีที่เปิดหน้าเว็บ
+    pullDataFromSheet(false, { isBackgroundPoll: false, notifyCallback: true });
+
+    // ดึงข้อมูลซ้ำอัตโนมัติตามช่วงเวลา (เฉพาะตอนแท็บเปิดอยู่และไม่ได้ค้าง Modal)
+    liveSyncTimer = setInterval(() => {
+      if (!document.hidden) {
+        pullDataFromSheet(false, { isBackgroundPoll: true, notifyCallback: true });
+      }
+    }, Math.max(5000, Number(intervalMs) || 15000));
+
+    // เมื่อปิด Modal แล้ว ให้รีเฟรช UI ตามข้อมูลใหม่ที่พักไว้ทันที
+    modalWatchTimer = setInterval(() => {
+      if (pendingUiRefreshAfterModal && !isAnyEditModalOpen()) {
+        pendingUiRefreshAfterModal = false;
+        if (typeof liveSyncCallback === 'function') {
+          try { liveSyncCallback(); } catch (e) {}
+        }
+      }
+    }, 1500);
+
+    if (!liveSyncBound) {
+      liveSyncBound = true;
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && Date.now() - lastFocusPullTs > 4000) {
+          lastFocusPullTs = Date.now();
+          pullDataFromSheet(false, { isBackgroundPoll: true, notifyCallback: true });
+        }
+      });
+      window.addEventListener('focus', () => {
+        if (Date.now() - lastFocusPullTs > 5000) {
+          lastFocusPullTs = Date.now();
+          pullDataFromSheet(false, { isBackgroundPoll: true, notifyCallback: true });
+        }
+      });
+      window.addEventListener('storage', (ev) => {
+        if (ev.key === 'datamanbhs_attendance_v1' && !isAnyEditModalOpen() && typeof liveSyncCallback === 'function') {
+          try { liveSyncCallback(); } catch (e) {}
+        }
+      });
+    }
   }
 
   // Initial badge update on load
@@ -839,6 +1016,7 @@ const GoogleSheetSync = (function() {
     getWebhookUrl,
     setWebhookUrl,
     hasWebhook,
+    markLocalWrite,
     syncEmployee,
     syncEmployeeAvatar,
     syncEmployeeStatus,
@@ -851,6 +1029,8 @@ const GoogleSheetSync = (function() {
     syncAvatarLinksFromDrive,
     repairSheet,
     pullDataFromSheet,
+    startLiveSync,
+    stopLiveSync,
     openSettingsModal,
     closeSettingsModal,
     saveModalSettings,
@@ -919,7 +1099,13 @@ const GoogleSheetSync = (function() {
       if (raw) store = JSON.parse(raw);
     } catch (e) {}
     if (!store || !Array.isArray(store.employees) || store.employees.length === 0) {
-      store = window.DATAMANBHS_INITIAL ? JSON.parse(JSON.stringify(window.DATAMANBHS_INITIAL)) : { employees: [] };
+      store = window.DATAMANBHS_INITIAL
+        ? {
+            employees: JSON.parse(JSON.stringify(window.DATAMANBHS_INITIAL.employees || [])),
+            attendance: {},
+            daily_shifts: JSON.parse(JSON.stringify(window.DATAMANBHS_INITIAL.daily_shifts || []))
+          }
+        : { employees: [], attendance: {}, daily_shifts: [] };
     }
     return store;
   }

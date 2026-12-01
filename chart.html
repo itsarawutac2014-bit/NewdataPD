@@ -535,9 +535,21 @@
     function getStoreData() {
       const saved = localStorage.getItem('datamanbhs_attendance_v1');
       if (saved) {
-        try { return JSON.parse(saved); } catch (e) {}
+        try {
+          const parsed = JSON.parse(saved);
+          if (!parsed.synced_from_sheet) {
+            parsed.attendance = {};
+          }
+          return parsed;
+        } catch (e) {}
       }
-      return window.DATAMANBHS_INITIAL || { employees: [] };
+      return {
+        employees: (window.DATAMANBHS_INITIAL && window.DATAMANBHS_INITIAL.employees)
+          ? JSON.parse(JSON.stringify(window.DATAMANBHS_INITIAL.employees))
+          : [],
+        attendance: {},
+        daily_shifts: []
+      };
     }
 
     function saveStoreData(data) {
@@ -1854,21 +1866,11 @@
     // Initialize on DOM ready
     document.addEventListener('DOMContentLoaded', async () => {
       renderChart();
-      try {
-        const res = await fetch('employees_api.php?t=' + Date.now());
-        if (res.ok) {
-          const sData = await res.json();
-          if (sData && sData.success && Array.isArray(sData.employees) && sData.employees.length > 0) {
-            const currentStore = getStoreData();
-            currentStore.employees = sData.employees;
-            if (Array.isArray(sData.attendance) && sData.attendance.length > 0) {
-              currentStore.attendance = sData.attendance;
-            }
-            localStorage.setItem('datamanbhs_attendance_v1', JSON.stringify(currentStore));
-            renderChart();
-          }
-        }
-      } catch(e) {}
+      if (typeof GoogleSheetSync !== 'undefined' && GoogleSheetSync.startLiveSync) {
+        GoogleSheetSync.startLiveSync(() => {
+          renderChart();
+        }, 15000);
+      }
     });
   </script>
 </body>
