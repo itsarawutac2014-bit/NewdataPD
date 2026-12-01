@@ -6,10 +6,18 @@
 const GoogleSheetSync = (function() {
   const WEBHOOK_KEY = 'pd_google_sheet_webhook_url';
   const LAST_SYNC_KEY = 'pd_google_sheet_last_sync';
-  const DEFAULT_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycby76NkRsdrlJE5STix5sCl1cQyM9Go9Wtx8vTCIIPM-GWwzxHZYmiGhNqdzp0Rh0QhO/exec';
+  const DEFAULT_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbzb0kYfl3zjl4FIgGpTriM_UrsWC6j2UxELSNaLyMLl0bZyC45jiLE-FAh3wmHCp1WH/exec';
+  const RETIRED_WEBHOOK_IDS = [
+    'AKfycby76NkRsdrlJE5STix5sCl1cQyM9Go9Wtx8vTCIIPM-GWwzxHZYmiGhNqdzp0Rh0QhO'
+  ];
 
   function getWebhookUrl() {
-    return (localStorage.getItem(WEBHOOK_KEY) || DEFAULT_WEBHOOK_URL).trim();
+    let saved = (localStorage.getItem(WEBHOOK_KEY) || '').trim();
+    if (saved && RETIRED_WEBHOOK_IDS.some(oldId => saved.includes(oldId))) {
+      localStorage.setItem(WEBHOOK_KEY, DEFAULT_WEBHOOK_URL);
+      return DEFAULT_WEBHOOK_URL;
+    }
+    return (saved || DEFAULT_WEBHOOK_URL).trim();
   }
 
   function setWebhookUrl(url) {
@@ -212,6 +220,68 @@ const GoogleSheetSync = (function() {
       showToast(`บันทึกการทำงาน ${records.length} รายการลง Google Sheet สำเร็จ ✅`, 'success');
     }
     return res.success;
+  }
+
+  /**
+   * ซิงค์บันทึกการทำงานทั้งหมดในเครื่อง (LocalStorage) ขึ้นแท็บ Attendance ใน Google Sheet ทันที (เขียนทับไม่ซ้ำ)
+   */
+  async function syncAllLocalAttendance() {
+    if (!hasWebhook()) {
+      alert('กรุณาบันทึก Webhook URL ก่อนทำการซิงค์');
+      return false;
+    }
+    let store = {};
+    try {
+      const raw = localStorage.getItem('datamanbhs_attendance_v1');
+      if (raw) store = JSON.parse(raw);
+    } catch (e) {}
+
+    const emps = Array.isArray(store.employees) && store.employees.length > 0
+      ? store.employees
+      : ((window.DATAMANBHS_INITIAL && window.DATAMANBHS_INITIAL.employees) || []);
+    const empById = {};
+    emps.forEach(e => { if (e && e.id != null) empById[String(e.id)] = e; });
+
+    const labelMap = {
+      present: 'มา',
+      holiday_work: 'มาทำงานวันหยุด',
+      holiday: 'วันหยุด',
+      vacation: 'พักร้อน',
+      sick: 'ลาป่วย',
+      personal: 'ลากิจ',
+      maternity: 'ลาคลอด',
+      ordain: 'ลาบวช',
+      absent: 'ขาดงาน',
+      late: 'มาสาย'
+    };
+
+    const rawAtt = store.attendance || {};
+    const rows = Array.isArray(rawAtt) ? rawAtt : Object.values(rawAtt);
+    const records = [];
+    rows.forEach(r => {
+      if (!r || !r.work_date || !r.status) return;
+      const emp = empById[String(r.employee_id)];
+      if (!emp || !emp.employee_code) return;
+      records.push({
+        work_date: r.work_date,
+        employee_code: String(emp.employee_code).trim(),
+        full_name: `${emp.first_name || ''} ${emp.last_name || ''}`.trim(),
+        nickname: emp.nickname || '',
+        machine: emp.machine || '',
+        shift: emp.shift || '',
+        station: emp.station || '',
+        status: r.status,
+        status_label: labelMap[r.status] || r.status,
+        days_count: parseFloat(r.days_count || 1.0),
+        remarks: r.remarks || ''
+      });
+    });
+
+    if (records.length === 0) {
+      showToast('ไม่พบรายการลงเวลาทำงานในเครื่องสำหรับซิงค์', 'warning');
+      return false;
+    }
+    return await syncBulkAttendance(records);
   }
 
   /**
@@ -647,6 +717,9 @@ const GoogleSheetSync = (function() {
                 <button onclick="GoogleSheetSync.repairSheet()" type="button" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-black text-xs shadow-xs transition flex items-center gap-1.5 cursor-pointer shrink-0" title="กู้คืนวันเริ่มงาน/วันเกิด และรูปภาพใน Google Sheet">
                   <i class="fa-solid fa-wrench"></i> กู้คืนประวัติในชีต
                 </button>
+                <button onclick="GoogleSheetSync.syncAllLocalAttendance()" type="button" class="px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-black text-xs shadow-xs transition flex items-center gap-1.5 cursor-pointer shrink-0" title="ส่งบันทึกเวลาทำงานทั้งหมดในเครื่องขึ้นแท็บ Attendance (เขียนทับไม่ซ้ำ)">
+                  <i class="fa-solid fa-calendar-check"></i> ซิงค์เวลาทำงานขึ้นชีต
+                </button>
                 <button onclick="GoogleSheetSync.syncAllEmployees()" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs shadow-xs transition flex items-center gap-1.5 cursor-pointer shrink-0">
                   <i class="fa-solid fa-bolt"></i> ซิงค์ 41 คนขึ้นชีต
                 </button>
@@ -773,6 +846,7 @@ const GoogleSheetSync = (function() {
     syncAttendance,
     deleteAttendance,
     syncBulkAttendance,
+    syncAllLocalAttendance,
     syncAllEmployees,
     syncAvatarLinksFromDrive,
     repairSheet,
