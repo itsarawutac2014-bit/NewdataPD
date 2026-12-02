@@ -466,7 +466,7 @@
             <option value="8">สิงหาคม</option>
             <option value="9">กันยายน</option>
             <option value="10">ตุลาคม</option>
-            <option value="11" selected>พฤศจิกายน</option>
+            <option value="11">พฤศจิกายน</option>
             <option value="12">ธันวาคม</option>
           </select>
         </div>
@@ -1153,11 +1153,25 @@
       renderDashboard();
     }
 
+    function setDefaultLatestMonthYear(useUrlParams = false) {
+      const now = new Date();
+      const params = useUrlParams ? new URLSearchParams(window.location.search) : null;
+      const moEl = document.getElementById('filter-month');
+      const yrEl = document.getElementById('filter-year');
+      if (moEl) {
+        const targetMo = (params && params.get('month')) || String(now.getMonth() + 1);
+        if (Array.from(moEl.options).some(o => o.value === targetMo)) moEl.value = targetMo;
+      }
+      if (yrEl) {
+        const targetYr = (params && params.get('year')) || String(now.getFullYear());
+        if (Array.from(yrEl.options).some(o => o.value === targetYr)) yrEl.value = targetYr;
+      }
+    }
+
     function resetFilters() {
       document.getElementById('filter-machine').value = 'BHS';
       document.getElementById('filter-shift').value = '';
-      document.getElementById('filter-month').value = '11';
-      document.getElementById('filter-year').value = '2026';
+      setDefaultLatestMonthYear(false);
       renderDashboard();
     }
 
@@ -2097,9 +2111,10 @@
     }
 
     function getDefaultFilterDateStr() {
-      const filterYear = parseInt(document.getElementById('filter-year')?.value || '2026', 10);
-      const filterMonth = parseInt(document.getElementById('filter-month')?.value || '11', 10);
-      const today = new Date();
+      const now = new Date();
+      const filterYear = parseInt(document.getElementById('filter-year')?.value || String(now.getFullYear()), 10);
+      const filterMonth = parseInt(document.getElementById('filter-month')?.value || String(now.getMonth() + 1), 10);
+      const today = now;
       const pad = n => String(n).padStart(2, '0');
       const daysInFilterMonth = new Date(filterYear, filterMonth, 0).getDate();
       const day = Math.min(today.getDate(), daysInFilterMonth);
@@ -2537,8 +2552,9 @@
       document.getElementById('preview-emp-position').textContent = emp.position || '-';
 
       // คำนวณสรุปสถิติรายเดือนแบบย่อของพนักงานคนนี้
-      const month = parseInt(document.getElementById('filter-month')?.value || '11');
-      const year = parseInt(document.getElementById('filter-year')?.value || '2026');
+      const nowFallback = new Date();
+      const month = parseInt(document.getElementById('filter-month')?.value || String(nowFallback.getMonth() + 1), 10);
+      const year = parseInt(document.getElementById('filter-year')?.value || String(nowFallback.getFullYear()), 10);
       const daysInMonth = new Date(year, month, 0).getDate();
       const pad = n => String(n).padStart(2, '0');
       let pSum = 0, hSum = 0, lSum = 0, aSum = 0;
@@ -3166,6 +3182,7 @@
     // 14. Kickoff (ดึงข้อมูล Live จาก Google Sheet ตลอดเวลาและแสดงเฉพาะข้อมูลที่มีอยู่ในฐานข้อมูลจริง)
     document.addEventListener('DOMContentLoaded', async () => {
       initData();
+      setDefaultLatestMonthYear(true);
       const themeSel = document.getElementById('table-color-theme-select');
       if (themeSel) themeSel.value = currentTableColorTheme;
       const picker = document.getElementById('table-custom-color-picker');

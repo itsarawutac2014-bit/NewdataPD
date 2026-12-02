@@ -160,7 +160,7 @@
             <option value="8">สิงหาคม (เดือน 8)</option>
             <option value="9">กันยายน (เดือน 9)</option>
             <option value="10">ตุลาคม (เดือน 10)</option>
-            <option value="11" selected>พฤศจิกายน (เดือน 11)</option>
+            <option value="11">พฤศจิกายน (เดือน 11)</option>
             <option value="12">ธันวาคม (เดือน 12)</option>
           </select>
         </div>
@@ -227,7 +227,7 @@
                         <option value="8" class="bg-slate-900 text-white text-base">8</option>
                         <option value="9" class="bg-slate-900 text-white text-base">9</option>
                         <option value="10" class="bg-slate-900 text-white text-base">10</option>
-                        <option value="11" selected class="bg-slate-900 text-white text-base">11</option>
+                        <option value="11" class="bg-slate-900 text-white text-base">11</option>
                         <option value="12" class="bg-slate-900 text-white text-base">12</option>
                       </select>
                       <button onclick="changeMonthRelative(1)" type="button" class="w-7 h-7 flex items-center justify-center rounded-lg bg-blue-900 hover:bg-yellow-400 hover:text-slate-900 text-yellow-300 font-bold text-xs transition cursor-pointer" title="เดือนถัดไป">
@@ -752,7 +752,7 @@
   <!-- JavaScript Application Logic               -->
   <!-- ========================================== -->
   <script>
-    let currentMonth = 11; // อัตโนมัติเป็นเดือนปัจจุบัน (เช่น พ.ย. = เดือน 11)
+    let currentMonth = new Date().getMonth() + 1; // อัตโนมัติเป็นเดือนปัจจุบัน/ล่าสุด
     let currentMachine = 'TOTAL';
     let currentYear = '2026';
     let budgetApiData = null;
@@ -769,7 +769,7 @@
       if (params.has('month')) {
         currentMonth = parseInt(params.get('month')) || (new Date().getMonth() + 1);
       } else {
-        currentMonth = 11;
+        currentMonth = new Date().getMonth() + 1;
       }
       if (params.has('machine')) {
         currentMachine = params.get('machine');
@@ -957,7 +957,7 @@
     // ========================================================
     function syncTopTableFromData() {
       try {
-        const m = currentMonth || 11;
+        const m = currentMonth || (new Date().getMonth() + 1);
         const mKey = 'm' + m;
         const prod = monthlyData?.production?.[mKey] || {};
         const fin = monthlyData?.financials || {};
@@ -1350,7 +1350,7 @@
     
 
     function renderFallback() {
-      const m = currentMonth || 11;
+      const m = currentMonth || (new Date().getMonth() + 1);
       const isM11 = (m === 11);
       const dummy = {
         month: m,
@@ -1989,7 +1989,7 @@
         const netProfitData = fin?.profit_net || {};
 
         const monthLabels = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"];
-        const curIdx = (currentMonth || 11) - 1;
+        const curIdx = (currentMonth || (new Date().getMonth() + 1)) - 1;
 
         const selMonthBadge = document.getElementById("netprofit-selected-month");
         if (selMonthBadge) selMonthBadge.textContent = currentMonth;
@@ -2151,7 +2151,7 @@
         ];
 
         const monthLabels = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"];
-        const curIdx = (currentMonth || 11) - 1;
+        const curIdx = (currentMonth || (new Date().getMonth() + 1)) - 1;
 
         const badge = document.getElementById("trend-month-badge");
         if (badge) badge.textContent = "เดือน: " + currentMonth;

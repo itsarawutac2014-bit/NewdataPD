@@ -222,90 +222,33 @@
           </div>
         </div>
 
-        <!-- Filters & Action / Status -->
-        <div class="flex items-center gap-2 sm:gap-2.5 flex-wrap justify-end">
-          
-          <!-- Machine Filter Dropdown (สีเข้ม ตัวหนังสือหนา เด่นชัด) -->
-          <div class="flex items-center bg-slate-900 border-2 border-slate-700 rounded-xl px-3 py-1.5 shadow-sm hover:border-slate-500 transition text-white">
-            <i class="fa-solid fa-industry text-amber-400 mr-2 text-xs"></i>
-            <span class="text-xs text-slate-300 font-bold mr-1.5 whitespace-nowrap">เครื่อง:</span>
-            <select id="selectedMachine" onchange="onFilterChange()" class="text-xs font-black text-white bg-slate-900 border-none focus:outline-none cursor-pointer">
-              <option value="BHS" selected class="bg-slate-900 text-white font-bold">BHS</option>
-              <option value="ISOWA" class="bg-slate-900 text-white font-bold">ISOWA</option>
-              <option value="YUELI" class="bg-slate-900 text-white font-bold">YUELI</option>
-              <option value="TOTAL" class="bg-slate-900 text-white font-bold">รวมทุกเครื่อง (TOTAL)</option>
-            </select>
-          </div>
-
-          <!-- Month Filter Dropdown (สีเข้ม ตัวหนังสือหนา เด่นชัด) -->
-          <div class="flex items-center bg-slate-900 border-2 border-slate-700 rounded-xl px-3 py-1.5 shadow-sm hover:border-slate-500 transition text-white">
-            <i class="fa-solid fa-calendar-days text-sky-400 mr-2 text-xs"></i>
-            <span class="text-xs text-slate-300 font-bold mr-1.5 whitespace-nowrap">เดือน:</span>
-            <select id="selectedMonth" onchange="onFilterChange()" class="text-xs font-black text-white bg-slate-900 border-none focus:outline-none cursor-pointer">
-              <option value="11" selected class="bg-slate-900 text-white font-bold">พฤศจิกายน (11)</option>
-              <option value="12" class="bg-slate-900 text-white font-bold">ธันวาคม (12)</option>
-              <option value="10" class="bg-slate-900 text-white font-bold">ตุลาคม (10)</option>
-              <option value="9" class="bg-slate-900 text-white font-bold">กันยายน (09)</option>
-              <option value="8" class="bg-slate-900 text-white font-bold">สิงหาคม (08)</option>
-              <option value="7" class="bg-slate-900 text-white font-bold">กรกฎาคม (07)</option>
-              <option value="6" class="bg-slate-900 text-white font-bold">มิถุนายน (06)</option>
-              <option value="5" class="bg-slate-900 text-white font-bold">พฤษภาคม (05)</option>
-              <option value="4" class="bg-slate-900 text-white font-bold">เมษายน (04)</option>
-              <option value="3" class="bg-slate-900 text-white font-bold">มีนาคม (03)</option>
-              <option value="2" class="bg-slate-900 text-white font-bold">กุมภาพันธ์ (02)</option>
-              <option value="1" class="bg-slate-900 text-white font-bold">มกราคม (01)</option>
-            </select>
-          </div>
-
-          <span id="data-status-badge" class="inline-flex items-center text-xs px-3 py-1.5 rounded-full font-medium bg-emerald-100 text-emerald-800 border border-emerald-200">
-            <span class="w-2 h-2 mr-1.5 bg-emerald-500 rounded-full animate-pulse"></span>
-            <span id="status-text">ข้อมูลพร้อมแสดงผล</span>
-          </span>
-          <!-- ปุ่มบันทึกรูปภาพความคมชัดสูงระดับ 4K -->
-          <button onclick="saveHighResReport()" id="btn-save-image" class="inline-flex items-center px-3.5 py-1.5 text-xs font-bold text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 transition shadow-sm border border-emerald-500 cursor-pointer">
-            <i class="fa-solid fa-camera mr-1.5" id="save-image-icon"></i> 
-            <span id="save-image-text">บันทึกรูปภาพ (4K UHD)</span>
-          </button>
-          <!-- ปุ่มนำเข้าไฟล์ Excel con out & Waste -->
-          <a href="upload.html" class="inline-flex items-center px-3 py-1.5 text-xs font-bold text-white bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg transition shadow-sm">
-            <i class="fa-solid fa-cloud-arrow-up mr-1.5 text-emerald-400"></i> โยนไฟล์ Excel
-          </a>
+        <!-- Main Top Module Navigation (หัวข้อใหญ่สำหรับสลับหน้าหลักเท่านั้น) -->
+        <nav class="flex items-center gap-2 flex-wrap justify-end">
           <!-- 1. Waste (หน้าหลัก) -->
-          <a href="index.html" class="inline-flex items-center px-3.5 py-1.5 text-xs font-black text-white bg-emerald-600 rounded-lg transition shadow-sm border border-emerald-500">
+          <a href="index.html" class="inline-flex items-center px-3.5 py-2 text-xs font-black text-white bg-emerald-600 rounded-xl transition shadow-sm border border-emerald-500">
             <i class="fa-solid fa-recycle mr-1.5 text-white"></i> Waste
           </a>
 
           <!-- 2. Out-put -->
-          <a href="output.html" class="inline-flex items-center px-3.5 py-1.5 text-xs font-bold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg transition shadow-sm">
+          <a href="output.html" class="inline-flex items-center px-3.5 py-2 text-xs font-bold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-xl transition shadow-sm">
             <i class="fa-solid fa-truck-ramp-box mr-1.5 text-blue-600"></i> Out-put
           </a>
 
           <!-- 2.5 preference SHIFT (BHS Performance) -->
-          <a href="machine.html#dashboard" class="inline-flex items-center px-3.5 py-1.5 text-xs font-bold text-slate-700 bg-white hover:bg-amber-50 border border-amber-300 rounded-lg transition shadow-sm">
+          <a href="machine.html#dashboard" class="inline-flex items-center px-3.5 py-2 text-xs font-bold text-slate-700 bg-white hover:bg-amber-50 border border-amber-300 rounded-xl transition shadow-sm">
             <i class="fa-solid fa-gears mr-1.5 text-amber-600"></i> preference SHIFT
           </a>
 
           <!-- 3. Butget -->
-          <a href="budget.html" class="inline-flex items-center px-3.5 py-1.5 text-xs font-bold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg transition shadow-sm">
+          <a href="budget.html" class="inline-flex items-center px-3.5 py-2 text-xs font-bold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-xl transition shadow-sm">
             <i class="fa-solid fa-calculator mr-1.5 text-rose-600"></i> Butget
           </a>
 
-          <!-- 5. ระเบียนพนักงานผลิต (กดแล้วเข้าสู่หน้าพร้อมเอฟเฟกต์สวยงามทันที ไม่มีเมนูย่อย) -->
-          <a href="employees.html" onclick="return openEmployeePageWithEffect(event, 'employees.html')" class="inline-flex items-center px-3.5 py-1.5 text-xs font-black text-white bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 border border-orange-400 rounded-lg transition-all duration-200 hover:scale-105 hover:shadow-md shadow-sm">
+          <!-- 5. ระเบียนพนักงานผลิต -->
+          <a href="employees.html" onclick="return openEmployeePageWithEffect(event, 'employees.html')" class="inline-flex items-center px-3.5 py-2 text-xs font-black text-white bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 border border-orange-400 rounded-xl transition-all duration-200 hover:scale-105 hover:shadow-md shadow-sm">
             <i class="fa-solid fa-id-card-clip mr-1.5 text-white"></i> ระเบียนพนักงานผลิต
           </a>
-
-          <!-- ปุ่มจัดการเป้าหมาย Target 11 รายการ -->
-          <a href="targets.html" class="inline-flex items-center px-3 py-1.5 text-xs font-bold text-white bg-amber-600 hover:bg-amber-700 border border-amber-500 rounded-lg transition shadow-sm">
-            <i class="fa-solid fa-bullseye mr-1.5 text-amber-200"></i> ตั้งค่า Target (11 รายการ)
-          </a>
-          <button onclick="toggleConfigModal()" class="inline-flex items-center px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition shadow-sm">
-            <i class="fa-solid fa-gear mr-1.5 text-slate-500"></i> ตั้งค่า
-          </button>
-          <button onclick="refreshData()" class="inline-flex items-center px-3.5 py-1.5 text-xs font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition shadow-sm">
-            <i class="fa-solid fa-arrows-rotate mr-1.5" id="refresh-spin-icon"></i> รีเฟรช
-          </button>
-        </div>
+        </nav>
       </div>
     </div>
   </header>
@@ -329,6 +272,70 @@
         <i class="fa-solid fa-arrow-up-right-from-square"></i> เปิดผ่าน http://localhost/NewdataPD/
       </a>
     </div>
+
+    <!-- Control & Filter Bar (ย้ายตัวเลือกเครื่อง เดือน และเครื่องมือลงมาด้านล่าง) -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 px-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <!-- Machine Filter Dropdown -->
+        <div class="flex items-center bg-slate-900 border-2 border-slate-700 rounded-xl px-3 py-1.5 shadow-sm hover:border-slate-500 transition text-white">
+          <i class="fa-solid fa-industry text-amber-400 mr-2 text-xs"></i>
+          <span class="text-xs text-slate-300 font-bold mr-1.5 whitespace-nowrap">เครื่อง:</span>
+          <select id="selectedMachine" onchange="onFilterChange()" class="text-xs font-black text-white bg-slate-900 border-none focus:outline-none cursor-pointer">
+            <option value="BHS" selected class="bg-slate-900 text-white font-bold">BHS</option>
+            <option value="ISOWA" class="bg-slate-900 text-white font-bold">ISOWA</option>
+            <option value="YUELI" class="bg-slate-900 text-white font-bold">YUELI</option>
+            <option value="TOTAL" class="bg-slate-900 text-white font-bold">รวมทุกเครื่อง (TOTAL)</option>
+          </select>
+        </div>
+
+        <!-- Month Filter Dropdown -->
+        <div class="flex items-center bg-slate-900 border-2 border-slate-700 rounded-xl px-3 py-1.5 shadow-sm hover:border-slate-500 transition text-white">
+          <i class="fa-solid fa-calendar-days text-sky-400 mr-2 text-xs"></i>
+          <span class="text-xs text-slate-300 font-bold mr-1.5 whitespace-nowrap">เดือน:</span>
+          <select id="selectedMonth" onchange="onFilterChange()" class="text-xs font-black text-white bg-slate-900 border-none focus:outline-none cursor-pointer">
+            <option value="12" class="bg-slate-900 text-white font-bold">ธันวาคม (12)</option>
+            <option value="11" class="bg-slate-900 text-white font-bold">พฤศจิกายน (11)</option>
+            <option value="10" class="bg-slate-900 text-white font-bold">ตุลาคม (10)</option>
+            <option value="9" class="bg-slate-900 text-white font-bold">กันยายน (09)</option>
+            <option value="8" class="bg-slate-900 text-white font-bold">สิงหาคม (08)</option>
+            <option value="7" class="bg-slate-900 text-white font-bold">กรกฎาคม (07)</option>
+            <option value="6" class="bg-slate-900 text-white font-bold">มิถุนายน (06)</option>
+            <option value="5" class="bg-slate-900 text-white font-bold">พฤษภาคม (05)</option>
+            <option value="4" class="bg-slate-900 text-white font-bold">เมษายน (04)</option>
+            <option value="3" class="bg-slate-900 text-white font-bold">มีนาคม (03)</option>
+            <option value="2" class="bg-slate-900 text-white font-bold">กุมภาพันธ์ (02)</option>
+            <option value="1" class="bg-slate-900 text-white font-bold">มกราคม (01)</option>
+          </select>
+        </div>
+
+        <span id="data-status-badge" class="inline-flex items-center text-xs px-3 py-1.5 rounded-full font-medium bg-emerald-100 text-emerald-800 border border-emerald-200">
+          <span class="w-2 h-2 mr-1.5 bg-emerald-500 rounded-full animate-pulse"></span>
+          <span id="status-text">ข้อมูลพร้อมแสดงผล</span>
+        </span>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- ปุ่มบันทึกรูปภาพความคมชัดสูงระดับ 4K -->
+        <button onclick="saveHighResReport()" id="btn-save-image" class="inline-flex items-center px-3.5 py-1.5 text-xs font-bold text-white bg-emerald-600 rounded-xl hover:bg-emerald-700 transition shadow-sm border border-emerald-500 cursor-pointer">
+          <i class="fa-solid fa-camera mr-1.5" id="save-image-icon"></i> 
+          <span id="save-image-text">บันทึกรูปภาพ (4K UHD)</span>
+        </button>
+        <!-- ปุ่มนำเข้าไฟล์ Excel con out & Waste -->
+        <a href="upload.html" class="inline-flex items-center px-3 py-1.5 text-xs font-bold text-white bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl transition shadow-sm">
+          <i class="fa-solid fa-cloud-arrow-up mr-1.5 text-emerald-400"></i> โยนไฟล์ Excel
+        </a>
+        <!-- ปุ่มจัดการเป้าหมาย Target 11 รายการ -->
+        <a href="targets.html" class="inline-flex items-center px-3 py-1.5 text-xs font-bold text-white bg-amber-600 hover:bg-amber-700 border border-amber-500 rounded-xl transition shadow-sm">
+          <i class="fa-solid fa-bullseye mr-1.5 text-amber-200"></i> ตั้งค่า Target (11 รายการ)
+        </a>
+        <button onclick="toggleConfigModal()" class="inline-flex items-center px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 transition shadow-sm cursor-pointer">
+          <i class="fa-solid fa-gear mr-1.5 text-slate-500"></i> ตั้งค่า
+        </button>
+        <button onclick="refreshData()" class="inline-flex items-center px-3.5 py-1.5 text-xs font-semibold text-white bg-blue-600 rounded-xl hover:bg-blue-700 transition shadow-sm cursor-pointer">
+          <i class="fa-solid fa-arrows-rotate mr-1.5" id="refresh-spin-icon"></i> รีเฟรช
+        </button>
+      </div>
+    </section>
 
     <!-- KPI Cards Summary -->
     <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
@@ -1383,7 +1390,7 @@
               <option value="7">7 - ก.ค. 2026</option>
               <option value="8">8 - ส.ค. 2026</option>
               <option value="9">9 - ก.ย. 2026</option>
-              <option value="10" selected>10 - ต.ค. 2026</option>
+              <option value="10">10 - ต.ค. 2026</option>
               <option value="11">11 - พ.ย. 2026</option>
               <option value="12">12 - ธ.ค. 2026</option>
             </select>
@@ -2262,7 +2269,9 @@
     let currentYearlyTrend = [];
     let currentFilterWasteCode = 'ALL';
     let currentFilterChartMetric = 'pct'; // 'pct' หรือ 'kg'
-    let currentFilterMonth = 10;
+    function getRealtimeMonth() { return new Date().getMonth() + 1; }
+    let isInitialAutoMonthPending = true;
+    let currentFilterMonth = getRealtimeMonth();
     let currentFilterWeek = 'ALL';
     let currentCompareMonth = 'NONE';
     let filterWasteTrendChartInstance = null;
@@ -2505,13 +2514,14 @@
       .catch(() => {});
 
     // เมื่อมีการเปลี่ยนตัวเลือกเครื่องจักร หรือตัวเลือกเดือน
-    function onFilterChange(forceRefresh = false) {
+    function onFilterChange(forceRefresh = false, fromAuto = false) {
+      if (!fromAuto) isInitialAutoMonthPending = false;
       const machineSelect = document.getElementById('selectedMachine');
       const monthSelect = document.getElementById('selectedMonth');
-      const defaultRealtimeMonth = String(new Date().getMonth() + 1);
+      const defaultRealtimeMonth = String(getRealtimeMonth());
       const machine = (machineSelect ? machineSelect.value : 'BHS').toUpperCase();
       const month = monthSelect ? monthSelect.value : defaultRealtimeMonth;
-      const monthNum = parseInt(month, 10) || 10;
+      const monthNum = parseInt(month, 10) || getRealtimeMonth();
 
       // ซิงค์เดือนของกราฟ 11 รายการ และช่วงข้อมูลแผนกให้ตรงกันทันที
       currentFilterMonth = monthNum;
@@ -2656,20 +2666,44 @@
       }
 
       // 3. ดึงข้อมูลสดจาก Google Sheet แบบเรียลไทม์ทันที
+      const defaultRealtimeMonth = String(getRealtimeMonth());
+      const defaultRealtimeYear = new Date().getFullYear();
       const urlParams = window.location.search ? new URLSearchParams(window.location.search) : null;
-      if (urlParams) {
-        const urlMachine = urlParams.get('machine');
-        const urlMonth = urlParams.get('month');
-        if (urlMachine && document.getElementById('selectedMachine')) {
-          document.getElementById('selectedMachine').value = urlMachine.toUpperCase();
-        }
-        if (urlMonth && document.getElementById('selectedMonth')) {
+      const urlMachine = urlParams ? urlParams.get('machine') : null;
+      const urlMonth = urlParams ? urlParams.get('month') : null;
+      if (urlMachine && document.getElementById('selectedMachine')) {
+        document.getElementById('selectedMachine').value = urlMachine.toUpperCase();
+      }
+      if (document.getElementById('selectedMonth')) {
+        if (urlMonth) {
           document.getElementById('selectedMonth').value = urlMonth;
+          isInitialAutoMonthPending = false;
+        } else {
+          document.getElementById('selectedMonth').value = defaultRealtimeMonth;
         }
       }
-      const defaultRealtimeMonth = String(new Date().getMonth() + 1);
-      const machine = document.getElementById('selectedMachine')?.value || 'BHS';
+      const machine = (document.getElementById('selectedMachine')?.value || 'BHS').toUpperCase();
       const month = document.getElementById('selectedMonth')?.value || defaultRealtimeMonth;
+      const monthNum = parseInt(month, 10) || getRealtimeMonth();
+      currentFilterMonth = monthNum;
+      const filterMoSel = document.getElementById('filterChartMonthSelect');
+      if (filterMoSel) filterMoSel.value = String(monthNum);
+
+      const initMonthNames = {
+        '1': 'มกราคม', '2': 'กุมภาพันธ์', '3': 'มีนาคม', '4': 'เมษายน',
+        '5': 'พฤษภาคม', '6': 'มิถุนายน', '7': 'กรกฎาคม', '8': 'สิงหาคม',
+        '9': 'กันยายน', '10': 'ตุลาคม', '11': 'พฤศจิกายน', '12': 'ธันวาคม'
+      };
+      const initMonthName = initMonthNames[String(monthNum)] || `เดือน ${monthNum}`;
+      safeSetText('header-machine-name', machine);
+      safeSetText('header-month-name', `${initMonthName} ${defaultRealtimeYear}`);
+      safeSetText('table-machine-name', machine);
+      safeSetText('table-month-name', `เดือน ${initMonthName}`);
+      safeSetText('dept-header-month', `เดือน ${initMonthName} ${defaultRealtimeYear}`);
+      safeSetText('chart-machine-name', machine);
+      safeSetText('weight-banner-machine', machine);
+      safeSetText('weight-banner-month', String(monthNum));
+
       fetchGoogleSheetData(savedUrl, machine, month, true);
     });
 
@@ -2678,7 +2712,7 @@
       const d = e.detail;
       if (!d || !d.data) return;
       const curMach = (document.getElementById('selectedMachine')?.value || 'BHS').toUpperCase();
-      const curMo = parseInt(document.getElementById('selectedMonth')?.value || '11', 10);
+      const curMo = parseInt(document.getElementById('selectedMonth')?.value || String(getRealtimeMonth()), 10);
       if (d.endpoint === 'api.php' && d.machine === curMach && d.month === curMo) {
         const monthNames = {
           '1': 'มกราคม', '2': 'กุมภาพันธ์', '3': 'มีนาคม', '4': 'เมษายน',
@@ -2736,7 +2770,30 @@
 
     function applyApiResponseToDashboard(res, machine, month, monthName) {
       if (!res || !res.success || !res.data || res.data.length === 0) return false;
-      const cacheKey = `${machine.toUpperCase()}_${parseInt(month, 10)}`;
+      const monthNum = parseInt(month, 10) || getRealtimeMonth();
+
+      if (isInitialAutoMonthPending && Array.isArray(res.yearlyTrend) && res.yearlyTrend.length > 0) {
+        isInitialAutoMonthPending = false;
+        let latestDataMonth = 0;
+        res.yearlyTrend.forEach(item => {
+          const m = parseInt(item && item.month, 10) || 0;
+          if (m >= 1 && m <= 12 && (Number(item.consumption) > 0 || Number(item.output) > 0)) {
+            if (m > latestDataMonth) latestDataMonth = m;
+          }
+        });
+        const curHasData = (Number(res.summary?.consumption) > 0 || Number(res.summary?.output) > 0);
+        if (latestDataMonth > 0 && (latestDataMonth > monthNum || (!curHasData && latestDataMonth !== monthNum))) {
+          const topSel = document.getElementById('selectedMonth');
+          if (topSel) topSel.value = String(latestDataMonth);
+          const filterMoSel = document.getElementById('filterChartMonthSelect');
+          if (filterMoSel) filterMoSel.value = String(latestDataMonth);
+          currentFilterMonth = latestDataMonth;
+          onFilterChange(false, true);
+          return true;
+        }
+      }
+
+      const cacheKey = `${machine.toUpperCase()}_${monthNum}`;
       fullDashboardApiCache[cacheKey] = res;
       monthlyBreakdownCache[cacheKey] = {
         data: res.data,
@@ -2748,11 +2805,13 @@
         currentDeptWaste = res.deptWaste;
       }
       renderDashboard(res.data, res.summary, res.weightData, res.weightSummary, res.yearlyTrend, res.deptWaste);
+      const activeYear = new Date().getFullYear();
       safeSetText('table-total-days-badge', `${res.data.length} วัน`);
       safeSetText('table-machine-name', machine);
       safeSetText('table-month-name', `เดือน ${monthName}`);
       safeSetText('header-machine-name', machine);
-      safeSetText('header-month-name', `${monthName} 2026`);
+      safeSetText('header-month-name', `${monthName} ${activeYear}`);
+      safeSetText('dept-header-month', `เดือน ${monthName}`);
       safeSetText('chart-machine-name', machine);
       safeSetText('weight-banner-month', month);
       safeSetText('weight-banner-machine', machine);
@@ -2764,9 +2823,9 @@
     function fetchGoogleSheetData(rawUrl, machine = null, month = null, forceRefresh = false) {
       if (!rawUrl) return;
       if (!machine) machine = document.getElementById('selectedMachine')?.value || 'BHS';
-      if (!month) month = document.getElementById('selectedMonth')?.value || '10';
+      if (!month) month = document.getElementById('selectedMonth')?.value || String(getRealtimeMonth());
       machine = machine.toUpperCase();
-      const monthNum = parseInt(month, 10) || 10;
+      const monthNum = parseInt(month, 10) || getRealtimeMonth();
 
       const monthNames = {
         '1': 'มกราคม', '2': 'กุมภาพันธ์', '3': 'มีนาคม', '4': 'เมษายน',
@@ -3169,7 +3228,7 @@
       // 3.5 บันทึกข้อมูลแคชและเรนเดอร์กราฟวิเคราะห์แยกของเสีย 11 รายการ (Filtered Breakdown Chart)
       try {
         const machine = (document.getElementById('selectedMachine')?.value || 'BHS').toUpperCase();
-        const curMo = parseInt(document.getElementById('selectedMonth')?.value || 10);
+        const curMo = parseInt(document.getElementById('selectedMonth')?.value || getRealtimeMonth());
         monthlyBreakdownCache[`${machine}_${curMo}`] = {
           data: finalData,
           summary: summary,
@@ -3424,7 +3483,7 @@
       // คำนวณ 4 การ์ดใหม่สำหรับ Executive Summary Ribbon (ตามที่ผู้ใช้สั่ง)
       // ========================================================
       const currentMachine = (document.getElementById('selectedMachine')?.value || 'BHS').toUpperCase();
-      const currentMonthVal = parseInt(document.getElementById('selectedMonth')?.value || 10);
+      const currentMonthVal = parseInt(document.getElementById('selectedMonth')?.value || getRealtimeMonth());
       const currentYearVal = 2026;
 
       const targetOutput = getMachineOutputTarget(currentMachine, currentYearVal, currentMonthVal);
@@ -4001,7 +4060,8 @@
     }
 
     function onFilterChartMonthChange(val) {
-      currentFilterMonth = parseInt(val) || 10;
+      isInitialAutoMonthPending = false;
+      currentFilterMonth = parseInt(val) || getRealtimeMonth();
       const topMonthSelect = document.getElementById('selectedMonth');
       if (topMonthSelect && String(topMonthSelect.value) !== String(currentFilterMonth)) {
         topMonthSelect.value = String(currentFilterMonth);
@@ -4683,7 +4743,7 @@
 
       const machine = (document.getElementById('selectedMachine')?.value || 'BHS').toUpperCase();
       const monthNames = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
-      const mIdx = Math.max(0, Math.min(11, (parseInt(currentFilterMonth) || 10) - 1));
+      const mIdx = Math.max(0, Math.min(11, (parseInt(currentFilterMonth) || getRealtimeMonth()) - 1));
       const monthNameThai = monthNames[mIdx];
       const isPct = (currentFilterChartMetric === 'pct');
       const metricLabel = isPct ? '% Waste ชั่งจริง' : 'น้ำหนักของเสีย (กก.)';
@@ -4921,9 +4981,9 @@
       }
 
       const machine = (document.getElementById('selectedMachine')?.value || 'BHS').toUpperCase();
-      const monthVal = document.getElementById('selectedMonth')?.value || '10';
+      const monthVal = document.getElementById('selectedMonth')?.value || String(getRealtimeMonth());
       const monthNames = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
-      const mIdx = Math.max(0, Math.min(11, (parseInt(monthVal) || 10) - 1));
+      const mIdx = Math.max(0, Math.min(11, (parseInt(monthVal) || getRealtimeMonth()) - 1));
       const monthNameThai = monthNames[mIdx];
 
       const passDays = document.getElementById('header-days-pass')?.textContent || '-';
@@ -6191,7 +6251,7 @@
       }
 
       try {
-        const curMo = parseInt(document.getElementById('selectedMonth')?.value || 10);
+        const curMo = parseInt(document.getElementById('selectedMonth')?.value || getRealtimeMonth());
         const res = await fetch(`api.php?machine=${wasteAllActiveMachine}&month=${curMo}`);
         const json = await res.json();
         if (json && json.success) {
@@ -6209,7 +6269,7 @@
     }
 
     async function loadAllMachinesSummary() {
-      const curMo = parseInt(document.getElementById('selectedMonth')?.value || 10);
+      const curMo = parseInt(document.getElementById('selectedMonth')?.value || getRealtimeMonth());
       const machines = ['BHS', 'ISOWA', 'YUELI', 'TOTAL'];
 
       await Promise.all(machines.map(async (m) => {
@@ -6914,7 +6974,7 @@
         backgroundColor: '#ffffff'
       });
 
-      const curMo = document.getElementById('selectedMonth')?.value || '10';
+      const curMo = document.getElementById('selectedMonth')?.value || String(getRealtimeMonth());
       const link = document.createElement('a');
       link.download = `Waste_ALL_${wasteAllActiveMachine}_Month${curMo}.png`;
       link.href = canvas.toDataURL('image/png', 0.95);
@@ -7505,7 +7565,7 @@
     function renderDeptWasteSection(deptWaste, data = currentData, summary = currentSummary, weightSummary = currentWeightSummary) {
       const dw = deptWaste || buildFallbackDeptWaste(data, summary, weightSummary);
       const machine = (document.getElementById('selectedMachine')?.value || 'BHS').toUpperCase();
-      const month = document.getElementById('selectedMonth')?.value || '11';
+      const month = document.getElementById('selectedMonth')?.value || String(getRealtimeMonth());
       const monthNames = {
         '1': 'มกราคม', '2': 'กุมภาพันธ์', '3': 'มีนาคม', '4': 'เมษายน',
         '5': 'พฤษภาคม', '6': 'มิถุนายน', '7': 'กรกฎาคม', '8': 'สิงหาคม',

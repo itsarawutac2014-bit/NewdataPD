@@ -184,7 +184,7 @@
             <option value="8">สิงหาคม</option>
             <option value="9">กันยายน</option>
             <option value="10">ตุลาคม</option>
-            <option value="11" selected>พฤศจิกายน</option>
+            <option value="11">พฤศจิกายน</option>
             <option value="12">ธันวาคม</option>
           </select>
         </div>
@@ -666,10 +666,16 @@
     }
 
     function resetFilters() {
+      const now = new Date();
+      const moEl = document.getElementById('filter-month');
+      const yrEl = document.getElementById('filter-year');
       document.getElementById('filter-machine').value = 'ALL';
       document.getElementById('filter-shift').value = '';
-      document.getElementById('filter-month').value = '11';
-      document.getElementById('filter-year').value = '2026';
+      if (moEl) moEl.value = String(now.getMonth() + 1);
+      if (yrEl) {
+        const yrStr = String(now.getFullYear());
+        if (Array.from(yrEl.options).some(o => o.value === yrStr)) yrEl.value = yrStr;
+      }
       renderDashboard();
     }
 
@@ -683,8 +689,14 @@
       const month = parseInt(document.getElementById('filter-month').value);
       const year = parseInt(document.getElementById('filter-year').value);
 
-      // Badge text
+      // Badge text & Period label
       document.getElementById('badge-current-filter').textContent = machine === 'ALL' ? 'ทุกเครื่องจักร' : `เครื่อง ${machine}`;
+      const periodSubEl = document.getElementById('att-period-sub');
+      if (periodSubEl) {
+        const thaiYear = year + 543;
+        const periodLabel = (month === 0) ? `สะสมทั้งปี ${thaiYear}` : `ประจำเดือน ${THAI_MONTHS[month] || ''} ${thaiYear}`;
+        periodSubEl.innerHTML = `${periodLabel} &bull; <span class="text-orange-600 font-bold">คลิกเลือกหัวข้อเพื่อดู Top 5</span>`;
+      }
 
       // Filter Employees
       const filtered = allEmps.filter(e => {
@@ -1280,6 +1292,18 @@
     }
 
     document.addEventListener('DOMContentLoaded', async () => {
+      const params = new URLSearchParams(window.location.search);
+      const now = new Date();
+      const moEl = document.getElementById('filter-month');
+      const yrEl = document.getElementById('filter-year');
+      if (moEl) {
+        const targetMo = params.get('month') || String(now.getMonth() + 1);
+        if (Array.from(moEl.options).some(o => o.value === targetMo)) moEl.value = targetMo;
+      }
+      if (yrEl) {
+        const targetYr = params.get('year') || String(now.getFullYear());
+        if (Array.from(yrEl.options).some(o => o.value === targetYr)) yrEl.value = targetYr;
+      }
       renderDashboard();
 
       // ดึงข้อมูล Live จาก Google Sheet ตลอดเวลา เพื่อให้ Dashboard แสดงผลตรงกับฐานข้อมูลล่าสุดเสมอ

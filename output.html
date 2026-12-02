@@ -172,9 +172,38 @@
         </div>
       </div>
 
-      <!-- Controls & Quick Navigation -->
-      <div class="flex items-center gap-2.5 flex-wrap w-full lg:w-auto justify-start lg:justify-end">
-        
+      <!-- Main Top Module Navigation (หัวข้อใหญ่สำหรับสลับหน้าหลักเท่านั้น) -->
+      <nav class="flex items-center gap-2 flex-wrap w-full lg:w-auto justify-start lg:justify-end">
+        <!-- 1. Waste -->
+        <a href="index.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-slate-50 border border-slate-300 hover:border-slate-400 text-slate-700 rounded-xl text-xs font-bold shadow-2xs transition">
+          <i class="fa-solid fa-recycle text-emerald-600"></i> Waste
+        </a>
+
+        <!-- 2. Out-put (Active) -->
+        <a href="output.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 text-white border border-blue-500 rounded-xl text-xs font-black shadow-sm transition">
+          <i class="fa-solid fa-truck-ramp-box text-white"></i> Out-put
+        </a>
+
+        <!-- 2.5 preference SHIFT (BHS Performance) -->
+        <a href="machine.html#dashboard" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-amber-50 border border-amber-300 hover:border-amber-400 text-slate-700 rounded-xl text-xs font-bold shadow-2xs transition">
+          <i class="fa-solid fa-gears text-amber-600"></i> preference SHIFT
+        </a>
+
+        <!-- 3. Butget -->
+        <a href="budget.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-slate-50 border border-slate-300 hover:border-slate-400 text-slate-700 rounded-xl text-xs font-bold shadow-2xs transition">
+          <i class="fa-solid fa-calculator text-rose-600"></i> Butget
+        </a>
+
+        <!-- 5. ระเบียนพนักงานผลิต -->
+        <a href="employees.html" onclick="return openEmployeePageWithEffect(event, 'employees.html')" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 text-white rounded-xl text-xs font-black shadow-sm transition-all duration-200 hover:scale-105 hover:shadow-md">
+          <i class="fa-solid fa-id-card-clip text-white"></i> ระเบียนพนักงานผลิต
+        </a>
+      </nav>
+    </header>
+
+    <!-- Control & Filter Bar (ย้ายตัวเลือกเครื่อง ปี เดือน และปุ่มเครื่องมือลงมาด้านล่าง) -->
+    <section class="bg-white p-3.5 px-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2.5">
         <!-- เลือกเครื่องจักร -->
         <div class="flex items-center bg-slate-900 border-2 border-slate-700 rounded-xl px-3 py-1.5 shadow-sm text-white">
           <i class="fa-solid fa-industry text-amber-400 mr-2 text-xs"></i>
@@ -216,48 +245,24 @@
             <option value="8" class="bg-slate-900 text-white font-bold">สิงหาคม (08)</option>
             <option value="9" class="bg-slate-900 text-white font-bold">กันยายน (09)</option>
             <option value="10" class="bg-slate-900 text-white font-bold">ตุลาคม (10)</option>
-            <option value="11" selected class="bg-slate-900 text-white font-bold">พฤศจิกายน (11)</option>
+            <option value="11" class="bg-slate-900 text-white font-bold">พฤศจิกายน (11)</option>
             <option value="12" class="bg-slate-900 text-white font-bold">ธันวาคม (12)</option>
           </select>
         </div>
+      </div>
 
+      <div class="flex flex-wrap items-center gap-2">
         <!-- ปุ่มตั้งค่า Target Output -->
         <button onclick="openTargetSettingsModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white rounded-xl text-xs font-black shadow-sm transition cursor-pointer">
           <i class="fa-solid fa-sliders"></i> ตั้งค่า Target Output
         </button>
 
-        <!-- 1. Waste -->
-        <a href="index.html" class="inline-flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-slate-50 border border-slate-300 hover:border-slate-400 text-slate-700 rounded-xl text-xs font-bold shadow-2xs transition">
-          <i class="fa-solid fa-recycle text-emerald-600"></i> Waste
-        </a>
-
-        <!-- 2. Out-put (Active) -->
-        <a href="output.html" class="inline-flex items-center gap-1.5 px-3 py-2 bg-blue-600 text-white border border-blue-500 rounded-xl text-xs font-black shadow-sm transition">
-          <i class="fa-solid fa-truck-ramp-box text-white"></i> Out-put
-        </a>
-
-        <!-- 2.5 preference SHIFT (BHS Performance) -->
-        <a href="machine.html#dashboard" class="inline-flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-amber-50 border border-amber-300 hover:border-amber-400 text-slate-700 rounded-xl text-xs font-bold shadow-2xs transition">
-          <i class="fa-solid fa-gears text-amber-600"></i> preference SHIFT
-        </a>
-
-        <!-- 3. Butget -->
-        <a href="budget.html" class="inline-flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-slate-50 border border-slate-300 hover:border-slate-400 text-slate-700 rounded-xl text-xs font-bold shadow-2xs transition">
-          <i class="fa-solid fa-calculator text-rose-600"></i> Butget
-        </a>
-
-        <!-- 5. ระเบียนพนักงานผลิต (กดแล้วเข้าสู่หน้าพร้อมเอฟเฟกต์สวยงามทันที ไม่มีเมนูย่อย) -->
-        <a href="employees.html" onclick="return openEmployeePageWithEffect(event, 'employees.html')" class="inline-flex items-center gap-1.5 px-3 py-2 bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 text-white rounded-xl text-xs font-black shadow-sm transition-all duration-200 hover:scale-105 hover:shadow-md">
-          <i class="fa-solid fa-id-card-clip text-white"></i> ระเบียนพนักงานผลิต
-        </a>
-
         <!-- ปุ่มรีเฟรช -->
-        <button onclick="loadOutputData(true)" class="inline-flex items-center gap-1.5 px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-sm transition cursor-pointer">
+        <button onclick="loadOutputData(true)" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-sm transition cursor-pointer">
           <i class="fa-solid fa-arrows-rotate" id="refresh-icon"></i> รีเฟรช
         </button>
-
       </div>
-    </header>
+    </section>
 
     <!-- ========================================== -->
     <!-- Printable Area for 4K Export (รวม 5 KPI Cards, 3 กราฟ, และตาราง) -->
@@ -1364,8 +1369,9 @@
     };
 
     let currentMachine = 'BHS';
-    let currentYear = 2026;
-    let currentMonth = new Date().getMonth() + 1; // อัตโนมัติเป็นเดือนปัจจุบัน (เช่น เดือน 11)
+    let currentYear = new Date().getFullYear();
+    let currentMonth = new Date().getMonth() + 1; // อัตโนมัติเป็นเดือนปัจจุบัน/ล่าสุด
+    let isInitialAutoMonthPending = true;
     let currentRawData = [];
     let currentYearlyTrend = [];
     let currentApiSummary = null;
@@ -1406,12 +1412,20 @@
         if (sel) sel.value = currentMachine;
       }
       if (yParam) {
-        currentYear = parseInt(yParam) || 2026;
+        currentYear = parseInt(yParam) || new Date().getFullYear();
         const selY = document.getElementById('selectedYear');
         if (selY) selY.value = String(currentYear);
+      } else {
+        const nowYear = new Date().getFullYear();
+        const selY = document.getElementById('selectedYear');
+        if (selY && Array.from(selY.options).some(o => o.value === String(nowYear))) {
+          currentYear = nowYear;
+          selY.value = String(nowYear);
+        }
       }
       if (moParam) {
         currentMonth = parseInt(moParam) || (new Date().getMonth() + 1);
+        isInitialAutoMonthPending = false;
       } else {
         currentMonth = new Date().getMonth() + 1;
       }
@@ -1874,6 +1888,7 @@
     }
 
     function onMonthChange() {
+      isInitialAutoMonthPending = false;
       currentMonth = parseInt(document.getElementById('selectedMonth').value) || (new Date().getMonth() + 1);
       currentApiSummary = null; // reset summary เมื่อเปลี่ยนเดือน
       loadOutputData();
@@ -1883,6 +1898,27 @@
     // ดึงข้อมูล Output รายวันจาก api.php
     function applyLiveOutputPayload(json) {
       if (!json || !json.success || !Array.isArray(json.data)) return;
+
+      if (isInitialAutoMonthPending && Array.isArray(json.yearlyTrend) && json.yearlyTrend.length > 0) {
+        isInitialAutoMonthPending = false;
+        let latestDataMonth = 0;
+        json.yearlyTrend.forEach(item => {
+          const m = parseInt(item && item.month, 10) || 0;
+          if (m >= 1 && m <= 12 && (Number(item.output) > 0 || Number(item.consumption) > 0)) {
+            if (m > latestDataMonth) latestDataMonth = m;
+          }
+        });
+        const curHasData = (Number(json.summary?.output) > 0 || Number(json.summary?.consumption) > 0);
+        if (latestDataMonth > 0 && (latestDataMonth > currentMonth || (!curHasData && latestDataMonth !== currentMonth))) {
+          currentMonth = latestDataMonth;
+          const sel = document.getElementById('selectedMonth');
+          if (sel) sel.value = String(currentMonth);
+          currentApiSummary = null;
+          loadOutputData(false);
+          return;
+        }
+      }
+
       currentRawData = json.data.filter(row => {
         if (!row.date) return false;
         if (Number(row.output) < 0) row.output = 0;
