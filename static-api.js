@@ -1690,6 +1690,17 @@
         border: 'rgba(251,146,60,0.45)',
         glow: 'rgba(249,115,22,0.35)',
         svg: '<rect x="9" y="3" width="6" height="4" rx="1" fill="currentColor"/><rect x="3" y="16" width="6" height="4" rx="1" fill="currentColor"/><rect x="15" y="16" width="6" height="4" rx="1" fill="currentColor"/><path d="M12 7v5M6 16v-4h12v4" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/>'
+      },
+      'ot.html': {
+        title: 'สรุปและจัดอันดับ OT พนักงาน (BHS)',
+        subtitle: 'กำลังดึงข้อมูล OT พนักงานล่าสุดจาก Google Sheet...',
+        gradFrom: '#f97316',
+        gradTo: '#ea580c',
+        barGrad: 'linear-gradient(90deg,#f97316,#fbbf24)',
+        titleGrad: 'linear-gradient(90deg,#ffffff,#fed7aa)',
+        border: 'rgba(251,146,60,0.45)',
+        glow: 'rgba(249,115,22,0.35)',
+        svg: '<circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" fill="none"/><path d="M12 7v5l3.5 2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M16 3l3 3M8 3L5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'
       }
     };
 
@@ -1808,6 +1819,9 @@
         if (!overlayEl) return;
         overlayEl.style.pointerEvents = 'none';
         overlayEl.style.opacity = '0';
+        try {
+          window.dispatchEvent(new CustomEvent('pd:liveSyncComplete'));
+        } catch (e) {}
         setTimeout(() => {
           if (overlayEl && overlayEl.parentNode) {
             overlayEl.parentNode.removeChild(overlayEl);
@@ -1832,6 +1846,16 @@
     }
 
     window.LiveSyncSplash = { setStatus, complete };
+  })();
+
+  // โหลด Dashboard V55 Motion Engine ให้ทุกหน้าอัตโนมัติ (กราฟวิ่ง + การ์ดขยับ + ตัวเลขวิ่งขึ้น)
+  (function injectDashboardMotion() {
+    if (document.getElementById('pd-v55-motion-script')) return;
+    const s = document.createElement('script');
+    s.id = 'pd-v55-motion-script';
+    s.src = 'assets/js/dashboard_motion.js';
+    s.defer = true;
+    (document.head || document.documentElement).appendChild(s);
   })();
 
   // ==========================================================
@@ -2123,7 +2147,7 @@
   // เพิ่มเอฟเฟกต์เปิดตัวนุ่มนวล (Smooth Staggered Entrance) เมื่อเข้ามาที่หน้ากลุ่มระเบียนพนักงาน
   document.addEventListener('DOMContentLoaded', () => {
     const pageName = (window.location.pathname.split('/').pop() || '').toLowerCase();
-    const empPages = ['employees.html', 'dashboard.html', 'chart.html', 'attendance.html', 'kpi.html', 'users.html'];
+    const empPages = ['employees.html', 'dashboard.html', 'chart.html', 'attendance.html', 'ot.html', 'kpi.html', 'users.html'];
     if (empPages.includes(pageName)) {
       const styleEl = document.createElement('style');
       styleEl.textContent = `

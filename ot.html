@@ -1,0 +1,2977 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>สรุปและจัดอันดับ OT พนักงาน BHS | datamanbhs</title>
+
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+
+  <!-- Static Serverless API & Motion/Splash/Toast Engine -->
+  <script src="static-api.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Prompt -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400&display=swap" rel="stylesheet">
+
+  <!-- FontAwesome 6 -->
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+
+  <!-- Chart.js + DataLabels Plugin -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+
+  <!-- html2canvas & SheetJS for 4K PNG & Excel Exports -->
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+
+  <!-- SweetAlert2 -->
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+  <!-- Embedded Datamanbhs Data -->
+  <script src="assets/data/datamanbhs_data.js"></script>
+
+  <!-- Auth Engine & Security Guard -->
+  <script src="assets/js/auth.js"></script>
+  <script>Auth.requireAuth('attendance');</script>
+
+  <!-- Google Sheet Sync Module -->
+  <script src="assets/js/google_sheet_sync.js"></script>
+
+  <!-- Vivid Station Badge Helper -->
+  <script src="assets/js/station_badge.js"></script>
+
+  <style>
+    * {
+      font-family: 'Prompt', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .ot-rank-scroll::-webkit-scrollbar { width: 6px; }
+    .ot-rank-scroll::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 99px; }
+    .ot-rank-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 99px; }
+    .ot-rank-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    @keyframes modalSlideUp {
+      from { opacity: 0; transform: translateY(18px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .modal-anim-in {
+      animation: modalSlideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col antialiased">
+
+  <!-- ========================================== -->
+  <!-- Top Global Navigation Bar                  -->
+  <!-- ========================================== -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-50 shadow-xs">
+    <div class="max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-wrap items-center justify-between min-h-[64px] py-2.5 gap-3">
+        <!-- Brand & Title -->
+        <a href="dashboard.html" class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-500 to-orange-600 text-white flex items-center justify-center text-xl shadow-md shrink-0">
+            <i class="fa-solid fa-business-time"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-black text-slate-900 text-lg sm:text-xl tracking-tight">ระบบบันทึกประวัติและอายุงาน</span>
+              <strong class="text-orange-600 text-xs px-2 py-0.5 rounded-full bg-orange-100 border border-orange-200">ฝ่ายผลิต</strong>
+            </div>
+            <p class="text-xs text-slate-500 hidden sm:block">สรุป วิเคราะห์ และจัดอันดับการทำงานล่วงเวลา (OT) พนักงานเครื่อง BHS</p>
+          </div>
+        </a>
+
+        <!-- Main Top Navigation (Waste, Out-put, preference SHIFT, Butget, ระเบียนพนักงานผลิต) -->
+        <nav class="flex items-center gap-1.5 sm:gap-2 flex-wrap text-xs">
+          <a href="index.html" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl transition bg-white text-slate-700 hover:bg-slate-50 border border-slate-300 font-bold">
+            <i class="fa-solid fa-recycle text-emerald-600"></i>
+            <span>Waste</span>
+          </a>
+          <a href="output.html" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl transition bg-white text-slate-700 hover:bg-slate-50 border border-slate-300 font-bold">
+            <i class="fa-solid fa-truck-ramp-box text-blue-600"></i>
+            <span>Out-put</span>
+          </a>
+          <a href="machine.html#dashboard" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl transition bg-white text-slate-700 hover:bg-amber-50 border border-amber-300 font-bold">
+            <i class="fa-solid fa-gears text-amber-600"></i>
+            <span>preference SHIFT</span>
+          </a>
+          <a href="budget.html" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl transition bg-white text-slate-700 hover:bg-slate-50 border border-slate-300 font-bold">
+            <i class="fa-solid fa-calculator text-rose-600"></i>
+            <span>Butget</span>
+          </a>
+          <a href="employees.html" onclick="return openEmployeePageWithEffect(event, 'employees.html')" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl transition-all duration-200 hover:scale-105 hover:shadow-md bg-gradient-to-r from-orange-500 to-amber-600 text-white shadow-sm border border-orange-400 font-black">
+            <i class="fa-solid fa-id-card-clip text-white"></i>
+            <span>ระเบียนพนักงานผลิต</span>
+          </a>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- Sub-Nav Pill Bar: เฉพาะระบบระเบียนพนักงานผลิต -->
+  <div class="bg-white border-b border-slate-200 py-2.5 px-4 sm:px-6 lg:px-8 shadow-2xs">
+    <div class="max-w-[1920px] mx-auto flex items-center justify-between gap-3 overflow-x-auto no-scrollbar">
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <span class="text-xs font-black text-slate-500 mr-2 flex items-center gap-1.5">
+          <i class="fa-solid fa-id-card-clip text-orange-500"></i> ระเบียนพนักงาน:
+        </span>
+        <a href="dashboard.html" class="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition">
+          <i class="fa-solid fa-chart-pie mr-1"></i> แดชบอร์ดภาพรวม
+        </a>
+        <a href="employees.html" class="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition">
+          <i class="fa-solid fa-users mr-1"></i> ทะเบียนพนักงาน
+        </a>
+        <a href="chart.html" class="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition">
+          <i class="fa-solid fa-sitemap mr-1"></i> ผังประจำจุด & กะ
+        </a>
+        <a href="attendance.html" class="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition">
+          <i class="fa-solid fa-calendar-check mr-1"></i> บันทึกเวลาทำงาน
+        </a>
+        <a href="ot.html" class="px-3 py-1.5 rounded-xl text-xs font-black bg-orange-600 text-white shadow-xs">
+          <i class="fa-solid fa-business-time mr-1"></i> สรุป OT พนักงาน
+        </a>
+        <a href="users.html" class="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition">
+          <i class="fa-solid fa-user-gear mr-1"></i> จัดการผู้ใช้งาน
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- Main Dashboard Container                   -->
+  <!-- ========================================== -->
+  <main id="ot-capture-area" class="flex-1 max-w-[1920px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- 1. Control & Filter Header Card -->
+    <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-4">
+      <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <h1 class="text-xl sm:text-2xl font-black text-slate-900 flex items-center gap-2">
+              <i class="fa-solid fa-ranking-star text-orange-600"></i>
+              <span>สรุปและจัดอันดับ OT พนักงานเครื่อง BHS</span>
+            </h1>
+            <span id="ot-period-badge" class="text-xs px-3 py-1 rounded-full bg-orange-100 text-orange-800 border border-orange-200 font-black">
+              กำลังโหลดข้อมูล...
+            </span>
+            <span id="ot-sync-status-badge" class="text-[11px] px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+              <span>Google Sheet: OT BHS</span>
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 mt-1 flex items-center flex-wrap gap-2">
+            <span>แหล่งข้อมูล: ชีต <strong class="text-slate-700">OT BHS</strong> (Live Sync)</span>
+            <span>&bull;</span>
+            <span id="ot-records-summary" class="font-semibold text-slate-600">-</span>
+            <span>&bull;</span>
+            <span id="ot-last-sync-text" class="font-mono text-[11px] text-slate-500">-</span>
+          </p>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex items-center gap-2 flex-wrap">
+          <button type="button" id="btn-manage-visibility" onclick="openVisibilityModal()" class="px-3.5 py-2 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 rounded-xl text-xs font-black shadow-2xs transition flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-eye-slash text-amber-600"></i>
+            <span>จัดการซ่อน/แสดงคน</span>
+            <span id="hidden-count-pill" class="hidden px-1.5 py-0.5 rounded-full bg-amber-600 text-white text-[10px] font-black">0</span>
+          </button>
+          <button type="button" onclick="refreshOtFromSheet(true)" class="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold shadow-xs transition flex items-center gap-1.5 cursor-pointer">
+            <i id="ot-refresh-icon" class="fa-solid fa-rotate"></i>
+            <span>รีเฟรชข้อมูลสด</span>
+          </button>
+          <button type="button" onclick="open4KCapturePicker()" class="px-3.5 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white rounded-xl text-xs font-black shadow-xs transition flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-camera-retro"></i>
+            <span>บันทึกภาพ 4K</span>
+          </button>
+          <button type="button" onclick="exportOtExcel()" class="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-xs transition flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-file-excel"></i>
+            <span>Export Excel</span>
+          </button>
+          <button type="button" onclick="resetOtFilters()" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-filter-circle-xmark"></i>
+            <span>ล้างตัวกรอง</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Filter Bar + Shift-Aware Calculation Rule Strip -->
+      <div class="pt-3 border-t border-slate-100 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <!-- Month Selector -->
+          <div class="flex items-center gap-1.5">
+            <label for="ot-filter-month" class="text-xs font-bold text-slate-600">
+              <i class="fa-regular fa-calendar-days text-orange-500"></i> เดือน:
+            </label>
+            <select id="ot-filter-month" onchange="onOtFilterChange()" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500">
+              <option value="0">สะสมทั้งปี 2569 (ทุกเดือน)</option>
+            </select>
+          </div>
+
+          <!-- Team Shift Selector -->
+          <div class="flex items-center gap-1.5">
+            <label for="ot-filter-shift" class="text-xs font-bold text-slate-600">
+              <i class="fa-solid fa-people-group text-blue-500"></i> กะทีม:
+            </label>
+            <select id="ot-filter-shift" onchange="onOtFilterChange()" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500">
+              <option value="ALL">ทุกกะ (A / B)</option>
+              <option value="A">กะ A</option>
+              <option value="B">กะ B</option>
+            </select>
+          </div>
+
+          <!-- Employee Selector (รายคน) -->
+          <div class="flex items-center gap-1.5">
+            <label for="ot-filter-employee" class="text-xs font-bold text-slate-600">
+              <i class="fa-solid fa-user text-violet-500"></i> รายคน:
+            </label>
+            <select id="ot-filter-employee" onchange="onOtFilterChange()" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-900 min-w-[210px] focus:outline-none focus:ring-2 focus:ring-orange-500">
+              <option value="ALL">พนักงานทุกคน</option>
+            </select>
+          </div>
+
+          <!-- OT Status Selector -->
+          <div class="flex items-center gap-1.5">
+            <label for="ot-filter-status" class="text-xs font-bold text-slate-600">
+              <i class="fa-solid fa-tags text-emerald-500"></i> สถานะวัน:
+            </label>
+            <select id="ot-filter-status" onchange="onOtFilterChange()" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500">
+              <option value="ALL">ทั้งหมดทุกวัน</option>
+              <option value="EARLY_OUT">ออกโอ (จ.-ส. ออกก่อนเลิก OT กะ)</option>
+              <option value="LATE_DEDUCT">อยู่ครบเวลา OT แต่ถูกหัก (เข้าสาย/อื่นๆ)</option>
+              <option value="EXTRA_OT">เข้าทำโอทีเพิ่ม (วันปกติ OT 1.5 &gt; 4 ชม.)</option>
+              <option value="NORMAL_4H">ปกติ (จ.-ส. OT 1.5 = 4 ชม.)</option>
+              <option value="HOLIDAY">วันหยุด / อาทิตย์ (H / อา.)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Shift & Business Rule Legend Pills -->
+        <div class="flex items-center gap-2 flex-wrap text-[11px] font-bold">
+          <span class="px-2.5 py-1 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 flex items-center gap-1" title="กะเช้า: เวลาปกติ 08:00-16:00 | ช่วงทำ OT 16:00-20:00">
+            <i class="fa-solid fa-sun text-amber-500"></i> กะเช้า: 08:00-16:00 (OT 16:00-20:00)
+          </span>
+          <span class="px-2.5 py-1 rounded-xl bg-indigo-50 text-indigo-800 border border-indigo-200 flex items-center gap-1" title="กะดึก: เวลาปกติ 20:00-04:00 | ช่วงทำ OT 04:00-08:00">
+            <i class="fa-solid fa-moon text-indigo-500"></i> กะดึก: 20:00-04:00 (OT 04:00-08:00)
+          </span>
+          <span class="px-2.5 py-1 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 flex items-center gap-1" title="เฉพาะ จ.-ส. (N) ที่ OT 1.5 < 4 ชม. และเวลาออกกลับก่อนเวลาเลิก OT ของกะ">
+            <i class="fa-solid fa-circle-arrow-down text-rose-600"></i> ออกโอ = จ.-ส. ออกก่อน 20:00/08:00
+          </span>
+          <span class="px-2.5 py-1 rounded-xl bg-violet-50 text-violet-700 border border-violet-200 flex items-center gap-1">
+            <i class="fa-solid fa-fire text-violet-600"></i> เข้าทำโอเพิ่ม = วันปกติ OT 1.5 &gt; 4 ชม.
+          </span>
+        </div>
+      </div>
+
+      <!-- Active Hidden Employees Strip (shown when >= 1 employee is hidden) -->
+      <div id="ot-hidden-bar" class="hidden pt-3 border-t border-amber-100 bg-amber-50/70 -mx-4 sm:-mx-6 px-4 sm:px-6 -mb-4 sm:-mb-6 pb-4 rounded-b-3xl flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="text-xs font-black text-amber-900 flex items-center gap-1.5">
+            <i class="fa-solid fa-eye-slash text-amber-600"></i> กำลังซ่อนรายชื่อจากรายงาน:
+          </span>
+          <div id="ot-hidden-chips" class="flex items-center gap-1.5 flex-wrap"></div>
+        </div>
+        <button type="button" onclick="showAllEmployees()" class="px-3 py-1 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-black transition cursor-pointer">
+          <i class="fa-solid fa-eye mr-1"></i>เปิดแสดงทุกคน
+        </button>
+      </div>
+    </div>
+
+    <!-- Capture Area 1: Executive Overview (KPI + Leaderboards + Charts) -->
+    <div id="ot-overview-capture" class="space-y-6">
+
+      <!-- 2. Individual Spotlight Banner (visible when single employee selected) -->
+      <div id="ot-person-spotlight" class="hidden bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-950 text-white rounded-3xl border border-slate-700 shadow-lg p-5">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- 3. Top 5 KPI Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div class="bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800 rounded-3xl p-5 text-white shadow-md flex flex-col justify-between">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-blue-100">ชั่วโมง OT รวมทั้งหมด</span>
+            <span class="w-9 h-9 rounded-2xl bg-white/15 flex items-center justify-center text-base">
+              <i class="fa-solid fa-clock"></i>
+            </span>
+          </div>
+          <div class="mt-3">
+            <div id="kpi-ot-total-hrs" class="v55-countup text-3xl font-black tracking-tight">0.0 ชม.</div>
+            <div id="kpi-ot-breakdown" class="text-[11px] font-semibold text-blue-100/90 mt-1.5">
+              OT 1.5: 0 | OT 1.0: 0 | OT 3.0: 0
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-gradient-to-br from-emerald-600 via-emerald-700 to-teal-800 rounded-3xl p-5 text-white shadow-md flex flex-col justify-between">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-emerald-100">พนักงาน BHS ที่แสดงผล</span>
+            <span class="w-9 h-9 rounded-2xl bg-white/15 flex items-center justify-center text-base">
+              <i class="fa-solid fa-users"></i>
+            </span>
+          </div>
+          <div class="mt-3">
+            <div id="kpi-ot-emp-count" class="v55-countup text-3xl font-black tracking-tight">0 คน</div>
+            <div id="kpi-ot-avg-hrs" class="text-[11px] font-semibold text-emerald-100/90 mt-1.5">
+              เฉลี่ย 0.0 ชม./คน
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-gradient-to-br from-rose-600 via-rose-700 to-red-800 rounded-3xl p-5 text-white shadow-md flex flex-col justify-between">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-rose-100">ออกโอ (จ.-ส. ออกก่อนเลิก OT กะ)</span>
+            <span class="w-9 h-9 rounded-2xl bg-white/15 flex items-center justify-center text-base">
+              <i class="fa-solid fa-person-walking-arrow-right"></i>
+            </span>
+          </div>
+          <div class="mt-3">
+            <div id="kpi-ot-early-count" class="v55-countup text-3xl font-black tracking-tight">0 ครั้ง</div>
+            <div id="kpi-ot-early-lost" class="text-[11px] font-semibold text-rose-100/90 mt-1.5">
+              ขาดไม่ครบ 4 ชม. รวม 0.0 ชม.
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-gradient-to-br from-violet-600 via-purple-700 to-fuchsia-800 rounded-3xl p-5 text-white shadow-md flex flex-col justify-between">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-violet-100">เข้าทำโอเพิ่ม (วันปกติ &gt; 4 ชม.)</span>
+            <span class="w-9 h-9 rounded-2xl bg-white/15 flex items-center justify-center text-base">
+              <i class="fa-solid fa-fire-flame-curved"></i>
+            </span>
+          </div>
+          <div class="mt-3">
+            <div id="kpi-ot-extra-count" class="v55-countup text-3xl font-black tracking-tight">0 ครั้ง</div>
+            <div id="kpi-ot-extra-hrs" class="text-[11px] font-semibold text-violet-100/90 mt-1.5">
+              ชั่วโมงเพิ่มพิเศษ +0.0 ชม.
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-gradient-to-br from-amber-500 via-orange-600 to-amber-700 rounded-3xl p-5 text-white shadow-md flex flex-col justify-between">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-amber-50">ทำงานวันหยุด / อาทิตย์ (H)</span>
+            <span class="w-9 h-9 rounded-2xl bg-white/15 flex items-center justify-center text-base">
+              <i class="fa-solid fa-sun"></i>
+            </span>
+          </div>
+          <div class="mt-3">
+            <div id="kpi-ot-holiday-days" class="v55-countup text-3xl font-black tracking-tight">0 วัน</div>
+            <div id="kpi-ot-holiday-hrs" class="text-[11px] font-semibold text-amber-50/90 mt-1.5">
+              OT วันหยุด 0.0 ชม.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. Four Separate Ranking Leaderboards (2x2 Grid) -->
+      <section id="ot-boards-section" aria-label="อันดับสถิติ OT แยกตามหัวข้อ">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+          <h2 class="text-base sm:text-lg font-black text-slate-900 flex items-center gap-2">
+            <i class="fa-solid fa-trophy text-amber-500"></i>
+            <span>จัดอันดับพนักงาน BHS แยกตามประเภท (คลิกรายชื่อเพื่อเด้งป๊อปอัพ &amp; ดูข้อมูลต่อด้านล่าง)</span>
+          </h2>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="captureElementUltraSharp('ot-boards-section', 'OT_BHS_4Rankings_4K', { expandRankScroll: true })" class="px-3 py-1 rounded-xl bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-300 text-xs font-black shadow-2xs transition flex items-center gap-1 cursor-pointer">
+              <i class="fa-solid fa-camera-retro"></i> 4K บอร์ดอันดับ
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
+          <!-- Board 1: อันดับทำ OT รวมมากที่สุด -->
+          <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+            <div class="px-5 py-4 bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 text-white flex items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5">
+                <div class="w-10 h-10 rounded-2xl bg-white/20 flex items-center justify-center text-lg shadow-inner">
+                  <i class="fa-solid fa-crown"></i>
+                </div>
+                <div>
+                  <h3 class="font-black text-sm sm:text-base">อันดับทำ OT รวมมากที่สุด</h3>
+                  <p class="text-[11px] text-amber-50 font-semibold">เรียงจากชั่วโมง OT รวม (1.0 + 1.5 + 3.0) สูงสุดไปต่ำสุด</p>
+                </div>
+              </div>
+              <button type="button" id="btn-toggle-max" onclick="toggleBoardExpand('max')" class="px-3 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 text-white text-xs font-black transition cursor-pointer shrink-0">
+                ดูครบทุกคน
+              </button>
+            </div>
+            <div id="board-rank-max" class="p-4 space-y-2.5 ot-rank-scroll max-h-[440px] overflow-y-auto flex-1"></div>
+          </div>
+
+          <!-- Board 2: อันดับทำ OT รวมน้อยที่สุด -->
+          <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+            <div class="px-5 py-4 bg-gradient-to-r from-sky-600 via-cyan-600 to-teal-600 text-white flex items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5">
+                <div class="w-10 h-10 rounded-2xl bg-white/20 flex items-center justify-center text-lg shadow-inner">
+                  <i class="fa-solid fa-arrow-trend-down"></i>
+                </div>
+                <div>
+                  <h3 class="font-black text-sm sm:text-base">อันดับทำ OT รวมน้อยที่สุด</h3>
+                  <p class="text-[11px] text-sky-50 font-semibold">เรียงจากชั่วโมง OT รวมน้อยสุด (เทียบค่าเฉลี่ยทีม)</p>
+                </div>
+              </div>
+              <button type="button" id="btn-toggle-min" onclick="toggleBoardExpand('min')" class="px-3 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 text-white text-xs font-black transition cursor-pointer shrink-0">
+                ดูครบทุกคน
+              </button>
+            </div>
+            <div id="board-rank-min" class="p-4 space-y-2.5 ot-rank-scroll max-h-[440px] overflow-y-auto flex-1"></div>
+          </div>
+
+          <!-- Board 3: อันดับ "ออกโอ" เยอะที่สุด -->
+          <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+            <div class="px-5 py-4 bg-gradient-to-r from-rose-600 via-red-600 to-rose-700 text-white flex items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5">
+                <div class="w-10 h-10 rounded-2xl bg-white/20 flex items-center justify-center text-lg shadow-inner">
+                  <i class="fa-solid fa-person-walking-arrow-right"></i>
+                </div>
+                <div>
+                  <h3 class="font-black text-sm sm:text-base">อันดับ "ออกโอ" เยอะที่สุด</h3>
+                  <p class="text-[11px] text-rose-100 font-semibold">จ.-ส. (N) ที่ OT 1.5 &lt; 4 ชม. และออกก่อนเวลาเลิก OT ของกะ (20:00 / 08:00)</p>
+                </div>
+              </div>
+              <button type="button" id="btn-toggle-early" onclick="toggleBoardExpand('early')" class="px-3 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 text-white text-xs font-black transition cursor-pointer shrink-0">
+                ดูครบทุกคน
+              </button>
+            </div>
+            <div id="board-rank-early" class="p-4 space-y-2.5 ot-rank-scroll max-h-[440px] overflow-y-auto flex-1"></div>
+          </div>
+
+          <!-- Board 4: อันดับ "เข้าทำโอทีเพิ่ม" เยอะที่สุด -->
+          <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+            <div class="px-5 py-4 bg-gradient-to-r from-violet-600 via-purple-600 to-indigo-700 text-white flex items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5">
+                <div class="w-10 h-10 rounded-2xl bg-white/20 flex items-center justify-center text-lg shadow-inner">
+                  <i class="fa-solid fa-fire"></i>
+                </div>
+                <div>
+                  <h3 class="font-black text-sm sm:text-base">อันดับ "เข้าทำโอทีเพิ่ม" เยอะที่สุด</h3>
+                  <p class="text-[11px] text-violet-100 font-semibold">วันปกติ จ.-ส. (N) ที่ทำ OT 1.5 มากกว่า 4 ชม. (&gt; 4 ชม./วัน)</p>
+                </div>
+              </div>
+              <button type="button" id="btn-toggle-extra" onclick="toggleBoardExpand('extra')" class="px-3 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 text-white text-xs font-black transition cursor-pointer shrink-0">
+                ดูครบทุกคน
+              </button>
+            </div>
+            <div id="board-rank-extra" class="p-4 space-y-2.5 ot-rank-scroll max-h-[440px] overflow-y-auto flex-1"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. Interactive Charts Section (with Numeric Data Labels + 4K Vector Capture) -->
+      <div id="ot-charts-section" class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+        <!-- Left Chart: Per-Person OT Comparison OR Individual Monthly Trend -->
+        <div class="xl:col-span-7 bg-white rounded-3xl border border-slate-200 shadow-sm p-5 flex flex-col">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+            <div>
+              <h3 id="chart-left-title" class="text-base font-black text-slate-900 flex items-center gap-2">
+                <i class="fa-solid fa-chart-column text-blue-600"></i>
+                <span>เปรียบเทียบชั่วโมง OT รายบุคคล (แยก OT 1.5 / 1.0 / 3.0)</span>
+              </h3>
+              <p id="chart-left-subtitle" class="text-xs text-slate-500 mt-0.5">แสดงตัวเลขชั่วโมงรวมบนหัวแท่ง — คลิกที่แท่งกราฟเพื่อเปิดดูข้อมูลรายคน</p>
+            </div>
+            <div class="flex items-center gap-1.5 self-start shrink-0">
+              <button type="button" onclick="captureChart4K('left')" class="px-2.5 py-1 rounded-xl text-[11px] font-black bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-300 transition cursor-pointer flex items-center gap-1" title="บันทึกกราฟนี้ความละเอียด 4K">
+                <i class="fa-solid fa-camera-retro"></i> 4K
+              </button>
+              <span class="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                <i class="fa-solid fa-computer-mouse mr-1"></i>Interactive
+              </span>
+            </div>
+          </div>
+          <div class="relative h-[380px] w-full flex-1">
+            <canvas id="ot-person-chart"></canvas>
+          </div>
+        </div>
+
+        <!-- Right Chart: Full-Year Monthly Trend -->
+        <div class="xl:col-span-5 bg-white rounded-3xl border border-slate-200 shadow-sm p-5 flex flex-col">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+            <div>
+              <h3 id="chart-right-title" class="text-base font-black text-slate-900 flex items-center gap-2">
+                <i class="fa-solid fa-chart-line text-orange-600"></i>
+                <span>แนวโน้ม OT รายเดือน (ม.ค. – ธ.ค.)</span>
+              </h3>
+              <p id="chart-right-subtitle" class="text-xs text-slate-500 mt-0.5">แสดงตัวเลขชั่วโมง OT และจำนวนครั้งออกโอ/เข้าเพิ่ม (คลิกเดือนเพื่อกรอง)</p>
+            </div>
+            <div class="flex items-center gap-1.5 self-start shrink-0">
+              <button type="button" onclick="captureChart4K('right')" class="px-2.5 py-1 rounded-xl text-[11px] font-black bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-300 transition cursor-pointer flex items-center gap-1" title="บันทึกกราฟนี้ความละเอียด 4K">
+                <i class="fa-solid fa-camera-retro"></i> 4K
+              </button>
+              <span class="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-orange-50 text-orange-700 border border-orange-200">
+                รายเดือน
+              </span>
+            </div>
+          </div>
+          <div class="relative h-[380px] w-full flex-1">
+            <canvas id="ot-monthly-chart"></canvas>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- End Capture Area 1 -->
+
+    <!-- 6. Employee Summary Matrix Table -->
+    <section id="ot-summary-section" class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="p-4 sm:px-6 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h3 class="text-base font-black text-slate-900 flex items-center gap-2">
+            <i class="fa-solid fa-table-cells text-orange-600"></i>
+            <span>ตารางสรุปสถิติ OT รายบุคคลครบทุกคน</span>
+            <span id="summary-table-badge" class="px-2.5 py-0.5 rounded-full text-xs font-black bg-orange-100 text-orange-800 border border-orange-200">0 คน</span>
+          </h3>
+          <p class="text-xs text-slate-500 mt-0.5">กดที่แถวเพื่อเปิดป๊อปอัพ &amp; ดูรายละเอียดรายวันต่อด้านล่าง หรือกดไอคอน <i class="fa-regular fa-eye-slash"></i> เพื่อซ่อนรายคน</p>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <button type="button" onclick="captureElementUltraSharp('ot-summary-section', 'OT_BHS_SummaryTable_4K')" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-300 text-xs font-black transition flex items-center gap-1 cursor-pointer">
+            <i class="fa-solid fa-camera-retro"></i> 4K ตารางสรุป
+          </button>
+          <div class="relative">
+            <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="ot-summary-search" oninput="renderSummaryTable()" placeholder="ค้นหาชื่อ / ชื่อเล่น / จุด..." class="pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500 w-56">
+          </div>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="bg-slate-900 text-white font-bold">
+              <th class="p-3 text-center w-12">อันดับ</th>
+              <th class="p-3 cursor-pointer hover:bg-slate-800 select-none" onclick="setSummarySort('name')">
+                พนักงาน / จุดประจำ <i class="fa-solid fa-sort text-slate-400 ml-1"></i>
+              </th>
+              <th class="p-3 text-center">กะทีม</th>
+              <th class="p-3 text-right cursor-pointer hover:bg-slate-800 select-none" onclick="setSummarySort('monSatNormalDays')">
+                จ.-ส. (N) <i class="fa-solid fa-sort text-slate-400 ml-1"></i>
+              </th>
+              <th class="p-3 text-right cursor-pointer hover:bg-slate-800 select-none" onclick="setSummarySort('ot15')">
+                OT 1.5 (ชม.) <i class="fa-solid fa-sort text-slate-400 ml-1"></i>
+              </th>
+              <th class="p-3 text-right cursor-pointer hover:bg-slate-800 select-none" onclick="setSummarySort('ot1')">
+                OT 1.0 (ชม.) <i class="fa-solid fa-sort text-slate-400 ml-1"></i>
+              </th>
+              <th class="p-3 text-right cursor-pointer hover:bg-slate-800 select-none" onclick="setSummarySort('ot30')">
+                OT 3.0 (ชม.) <i class="fa-solid fa-sort text-slate-400 ml-1"></i>
+              </th>
+              <th class="p-3 text-right cursor-pointer hover:bg-slate-800 select-none bg-slate-800/80" onclick="setSummarySort('totalOt')">
+                OT รวม (ชม.) <i class="fa-solid fa-sort text-amber-400 ml-1"></i>
+              </th>
+              <th class="p-3 text-center cursor-pointer hover:bg-slate-800 select-none" onclick="setSummarySort('normal4hCount')">
+                ปกติ 4 ชม. <i class="fa-solid fa-sort text-slate-400 ml-1"></i>
+              </th>
+              <th class="p-3 text-center cursor-pointer hover:bg-slate-800 select-none text-rose-300" onclick="setSummarySort('earlyOutCount')">
+                ออกโอ <i class="fa-solid fa-sort text-rose-300 ml-1"></i>
+              </th>
+              <th class="p-3 text-center cursor-pointer hover:bg-slate-800 select-none text-violet-300" onclick="setSummarySort('extraOtCount')">
+                เข้าโอเพิ่ม <i class="fa-solid fa-sort text-violet-300 ml-1"></i>
+              </th>
+              <th class="p-3 text-center cursor-pointer hover:bg-slate-800 select-none text-amber-300" onclick="setSummarySort('holidayDays')">
+                วันหยุด (H) <i class="fa-solid fa-sort text-amber-300 ml-1"></i>
+              </th>
+              <th class="p-3 text-center">จัดการ</th>
+            </tr>
+          </thead>
+          <tbody id="ot-summary-tbody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 7. Detailed Daily OT Log Table -->
+    <section id="ot-daily-log-section" class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="p-4 sm:px-6 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h3 class="text-base font-black text-slate-900 flex items-center gap-2">
+            <i class="fa-solid fa-list-check text-blue-600"></i>
+            <span>บันทึกรายละเอียดเวลา &amp; OT รายวัน (เช็คออกโอตามกะเข้า-ออก)</span>
+            <span id="daily-log-badge" class="px-2.5 py-0.5 rounded-full text-xs font-black bg-blue-100 text-blue-800 border border-blue-200">0 รายการ</span>
+          </h3>
+          <p class="text-xs text-slate-500 mt-0.5">กะเช้า: 08:00–16:00 (OT 16:00–20:00) &bull; กะดึก: 20:00–04:00 (OT 04:00–08:00) &bull; ออกโอ = จ.-ส. (N) ออกก่อนเวลาเลิก OT ของกะ</p>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <div class="relative">
+            <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="ot-daily-search" oninput="resetDailyLimitAndRender()" placeholder="ค้นหาวันที่ / ชื่อพนักงาน..." class="pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 w-56">
+          </div>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="bg-slate-100 text-slate-700 font-black border-b border-slate-200">
+              <th class="p-3 text-center w-12">#</th>
+              <th class="p-3">วันที่</th>
+              <th class="p-3 text-center">วัน</th>
+              <th class="p-3">พนักงาน</th>
+              <th class="p-3">กะเวลาทำงาน &amp; ช่วง OT</th>
+              <th class="p-3 text-center">ประเภทวัน</th>
+              <th class="p-3 text-center">เข้า</th>
+              <th class="p-3 text-center">ออก</th>
+              <th class="p-3 text-right">OT 1.0</th>
+              <th class="p-3 text-right">OT 1.5</th>
+              <th class="p-3 text-right">OT 3.0</th>
+              <th class="p-3 text-right">รวม OT</th>
+              <th class="p-3 text-center">สถานะเงื่อนไข OT (ตามกะ)</th>
+            </tr>
+          </thead>
+          <tbody id="ot-daily-tbody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+
+      <div id="ot-daily-footer" class="hidden p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-center gap-3">
+        <button type="button" onclick="showMoreDailyRows(150)" class="px-4 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs font-bold shadow-2xs transition cursor-pointer">
+          <i class="fa-solid fa-angles-down mr-1 text-blue-600"></i> แสดงเพิ่มอีก 150 รายการ
+        </button>
+        <button type="button" onclick="showMoreDailyRows(999999)" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-2xs transition cursor-pointer">
+          แสดงครบทุกรายการ
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ========================================== -->
+  <!-- Person Detail Popup Modal                  -->
+  <!-- ========================================== -->
+  <div id="ot-person-modal" class="hidden fixed inset-0 z-[120] bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 overflow-y-auto" onclick="if(event.target === this) closePersonDetailModal()">
+    <div id="ot-person-modal-capture" class="modal-anim-in bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden">
+      <!-- Modal Header -->
+      <div id="ot-modal-header" class="bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-950 text-white p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 shrink-0">
+        <!-- Dynamic -->
+      </div>
+
+      <!-- Modal Scrollable Body -->
+      <div class="p-5 sm:p-6 overflow-y-auto space-y-5 flex-1 bg-slate-50/70">
+        <!-- Ranks & KPI Strip -->
+        <div id="ot-modal-ranks-kpis" class="space-y-3"></div>
+
+        <!-- Mini Monthly Trend Chart inside Popup -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <h4 class="text-sm font-black text-slate-900 flex items-center gap-2">
+              <i class="fa-solid fa-chart-column text-orange-600"></i>
+              <span>แนวโน้ม OT รายเดือน (พร้อมตัวเลขบนแท่ง)</span>
+            </h4>
+            <span id="ot-modal-chart-period" class="text-[11px] font-bold text-slate-500">ปี 2569</span>
+          </div>
+          <div class="relative h-[220px] w-full">
+            <canvas id="ot-modal-chart"></canvas>
+          </div>
+        </div>
+
+        <!-- Daily Records inside Popup with Filter Pills -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
+          <div class="p-3.5 px-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 bg-white">
+            <div class="flex items-center gap-2">
+              <h4 class="text-sm font-black text-slate-900 flex items-center gap-1.5">
+                <i class="fa-solid fa-calendar-day text-blue-600"></i>
+                <span>รายละเอียดรายวัน</span>
+              </h4>
+              <span id="ot-modal-daily-count" class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 text-[11px] font-black">0 วัน</span>
+            </div>
+            <div id="ot-modal-status-tabs" class="flex items-center gap-1.5 flex-wrap text-[11px]"></div>
+          </div>
+          <div class="overflow-x-auto max-h-[340px] overflow-y-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead class="sticky top-0 bg-slate-100 text-slate-700 font-black border-b border-slate-200 z-10">
+                <tr>
+                  <th class="p-2.5">วันที่</th>
+                  <th class="p-2.5 text-center">วัน</th>
+                  <th class="p-2.5">กะทำงาน &amp; ช่วง OT</th>
+                  <th class="p-2.5 text-center">เข้า</th>
+                  <th class="p-2.5 text-center">ออก</th>
+                  <th class="p-2.5 text-right">OT 1.0</th>
+                  <th class="p-2.5 text-right">OT 1.5</th>
+                  <th class="p-2.5 text-right">OT 3.0</th>
+                  <th class="p-2.5 text-right">รวม OT</th>
+                  <th class="p-2.5 text-center">สถานะ (ตามกะ)</th>
+                </tr>
+              </thead>
+              <tbody id="ot-modal-daily-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="p-4 bg-white border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <span class="text-xs text-slate-500 font-semibold">
+          <i class="fa-solid fa-circle-info text-blue-500 mr-1"></i>ระบบได้กรองตารางและกราฟด้านล่างเป็นพนักงานคนนี้ให้พร้อมแล้ว
+        </span>
+        <div class="flex items-center gap-2 flex-wrap">
+          <button type="button" onclick="continueViewingPersonBelow()" class="px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-black shadow-xs transition flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-angles-down"></i>
+            <span>ดูข้อมูลต่อด้านล่าง</span>
+          </button>
+          <button type="button" onclick="closePersonDetailModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-bold transition cursor-pointer">
+            ปิดหน้าต่าง
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- Visibility Manager Modal (ซ่อน/แสดงรายคน) -->
+  <!-- ========================================== -->
+  <div id="ot-visibility-modal" class="hidden fixed inset-0 z-[130] bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6" onclick="if(event.target === this) closeVisibilityModal()">
+    <div class="modal-anim-in bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-3xl max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="p-5 border-b border-slate-200 bg-gradient-to-r from-amber-500 to-orange-600 text-white flex items-center justify-between gap-3">
+        <div>
+          <h3 class="text-lg font-black flex items-center gap-2">
+            <i class="fa-solid fa-eye-slash"></i>
+            <span>จัดการซ่อน / เปิดแสดงรายชื่อพนักงาน</span>
+          </h3>
+          <p class="text-xs text-amber-50 font-semibold mt-0.5">เลือกซ่อนรายชื่อที่ไม่ต้องการให้นับรวมในอันดับ KPI กราฟ และตาราง (บันทึกค่าอัตโนมัติ)</p>
+        </div>
+        <button type="button" onclick="closeVisibilityModal()" class="w-9 h-9 rounded-xl bg-white/20 hover:bg-white/30 text-white font-black flex items-center justify-center transition cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="p-4 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2.5">
+        <div class="relative flex-1 min-w-[200px]">
+          <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2"></i>
+          <input type="text" id="ot-vis-search" oninput="renderVisibilityList()" placeholder="ค้นหาชื่อ / ชื่อเล่น / ตำแหน่ง..." class="w-full pl-8 pr-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500">
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <button type="button" onclick="showAllEmployees()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black transition cursor-pointer">
+            <i class="fa-solid fa-eye mr-1"></i>เปิดแสดงทุกคน
+          </button>
+          <button type="button" onclick="hideOfficeGroup()" class="px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-black transition cursor-pointer">
+            <i class="fa-solid fa-user-tie mr-1"></i>ซ่อนเฉพาะสำนักงาน/หัวหน้า
+          </button>
+        </div>
+      </div>
+
+      <div id="ot-visibility-list" class="p-4 overflow-y-auto space-y-2 flex-1 bg-white"></div>
+
+      <div class="p-4 border-t border-slate-200 bg-slate-50 flex items-center justify-between">
+        <span id="ot-vis-status-summary" class="text-xs font-bold text-slate-600">-</span>
+        <button type="button" onclick="closeVisibilityModal()" class="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black transition cursor-pointer">
+          เสร็จสิ้น
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const SHEET_ID = '1viioRJ5I3BmqiD7KLwSG9_uNQ_9u_a8LYR-4GaPGuYI';
+      const OT_GID = '1047197033';
+      const OT_CACHE_KEY = 'pd_ot_bhs_raw_cache_v2';
+      const HIDDEN_EMP_KEY = 'pd_ot_hidden_employees_v1';
+
+      const THAI_MONTH_FULL = {
+        1: 'มกราคม', 2: 'กุมภาพันธ์', 3: 'มีนาคม', 4: 'เมษายน',
+        5: 'พฤษภาคม', 6: 'มิถุนายน', 7: 'กรกฎาคม', 8: 'สิงหาคม',
+        9: 'กันยายน', 10: 'ตุลาคม', 11: 'พฤศจิกายน', 12: 'ธันวาคม'
+      };
+      const THAI_MONTH_SHORT = {
+        'ม.ค.': 1, 'ก.พ.': 2, 'มี.ค.': 3, 'เม.ย.': 4,
+        'พ.ค.': 5, 'มิ.ย.': 6, 'ก.ค.': 7, 'ส.ค.': 8,
+        'ก.ย.': 9, 'ต.ค.': 10, 'พ.ย.': 11, 'ธ.ค.': 12
+      };
+      const SHORT_TO_LABEL = {
+        1: 'ม.ค.', 2: 'ก.พ.', 3: 'มี.ค.', 4: 'เม.ย.',
+        5: 'พ.ค.', 6: 'มิ.ย.', 7: 'ก.ค.', 8: 'ส.ค.',
+        9: 'ก.ย.', 10: 'ต.ค.', 11: 'พ.ย.', 12: 'ธ.ค.'
+      };
+      const MON_TO_SAT = new Set(['จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.']);
+      const EPS = 0.001;
+
+      if (typeof Chart !== 'undefined' && typeof ChartDataLabels !== 'undefined') {
+        try { Chart.register(ChartDataLabels); } catch (e) {}
+      }
+
+      // Custom Chart.js Plugin: crisp stacked bar total numbers on top of bars
+      const otStackedTotalLabelsPlugin = {
+        id: 'otStackedTotalLabels',
+        afterDatasetsDraw(chart) {
+          const opts = chart.options?.plugins?.otStackedTotalLabels;
+          if (!opts || !opts.enabled) return;
+          const ctx = chart.ctx;
+          const labels = chart.data.labels || [];
+          const metaList = chart.data.datasets
+            .map((_, i) => chart.getDatasetMeta(i))
+            .filter(m => m && !m.hidden);
+          if (!metaList.length) return;
+
+          ctx.save();
+          ctx.font = opts.font || '800 11px "Prompt", sans-serif';
+          ctx.fillStyle = opts.color || '#0f172a';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'bottom';
+
+          for (let i = 0; i < labels.length; i++) {
+            let total = 0;
+            let topY = null;
+            let xPos = null;
+            for (let d = 0; d < chart.data.datasets.length; d++) {
+              const meta = chart.getDatasetMeta(d);
+              if (!meta || meta.hidden) continue;
+              const val = Number(chart.data.datasets[d].data[i] || 0);
+              total += val;
+              const elem = meta.data[i];
+              if (elem) {
+                xPos = elem.x;
+                if (topY === null || elem.y < topY) topY = elem.y;
+              }
+            }
+            if (xPos !== null && topY !== null && total > 0) {
+              const text = total >= 100
+                ? total.toLocaleString('th-TH', { maximumFractionDigits: 0 })
+                : total.toLocaleString('th-TH', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+              ctx.fillText(text, xPos, topY - 4);
+            }
+          }
+          ctx.restore();
+        }
+      };
+
+      if (typeof Chart !== 'undefined') {
+        try { Chart.register(otStackedTotalLabelsPlugin); } catch (e) {}
+      }
+
+      let rawRecords = [];
+      let allOtEmployeeNames = [];
+      let employeeProfileMap = new Map();
+      let hiddenEmployees = loadHiddenEmployeesSet();
+      let currentEmployeeStats = [];
+      let currentTeamStatsForBoards = [];
+      let currentFilteredRecords = [];
+      let dailyRowLimit = 100;
+      let summarySort = { key: 'totalOt', dir: 'desc' };
+      const boardExpanded = { max: false, min: false, early: false, extra: false };
+
+      let personChartInstance = null;
+      let monthlyChartInstance = null;
+      let modalChartInstance = null;
+      let lastLeftChartConfig = null;
+      let lastRightChartConfig = null;
+      let activeModalEmpName = null;
+      let activeModalStatusTab = 'ALL';
+      let monthSelectorInitialized = false;
+      let liveSyncStarted = false;
+
+      function loadHiddenEmployeesSet() {
+        try {
+          const arr = JSON.parse(localStorage.getItem(HIDDEN_EMP_KEY) || '[]');
+          return new Set(Array.isArray(arr) ? arr : []);
+        } catch (e) {
+          return new Set();
+        }
+      }
+
+      function saveHiddenEmployeesSet() {
+        try {
+          localStorage.setItem(HIDDEN_EMP_KEY, JSON.stringify(Array.from(hiddenEmployees)));
+        } catch (e) {}
+      }
+
+      function escHtml(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
+      }
+
+      function stripThaiTitle(name) {
+        return String(name || '')
+          .replace(/^(นาย|นางสาว|น\.ส\.|นาง)\s*/g, '')
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
+
+      function thaiStemSimilarity(a, b) {
+        if (!a || !b) return 0;
+        if (a === b) return 1;
+        const maxLen = Math.max(a.length, b.length);
+        let commonPrefix = 0;
+        const minLen = Math.min(a.length, b.length);
+        for (let i = 0; i < minLen; i++) {
+          if (a[i] === b[i]) commonPrefix++;
+          else break;
+        }
+        const setA = new Set(a.split(''));
+        let overlap = 0;
+        for (const ch of b) if (setA.has(ch)) overlap++;
+        return (commonPrefix * 0.6 + overlap * 0.4) / maxLen;
+      }
+
+      function resolveAvatarUrl(avatarStr, displayName) {
+        const s = String(avatarStr || '').trim();
+        if (!s) {
+          const fallback = encodeURIComponent(stripThaiTitle(displayName) || 'PD');
+          return `https://ui-avatars.com/api/?name=${fallback}&background=ea580c&color=ffffff&bold=true&size=128`;
+        }
+        if (s.startsWith('data:') || s.startsWith('blob:')) return s;
+        if (s.startsWith('http://') || s.startsWith('https://')) {
+          const gd = s.match(/(?:\/d\/|[?&]id=)([a-zA-Z0-9_-]{15,})/);
+          if (gd) return `https://drive.google.com/thumbnail?id=${gd[1]}&sz=w400`;
+          return s;
+        }
+        const codeMatch = s.match(/(\d{8})/);
+        if (codeMatch) {
+          const extMatch = s.match(/\.(jpg|jpeg|png|webp)$/i);
+          const ext = extMatch ? extMatch[1].toLowerCase() : (s.includes('png') ? 'png' : 'jpg');
+          return `assets/uploads/employees/${codeMatch[1]}.${ext}`;
+        }
+        return `assets/uploads/employees/${s}`;
+      }
+
+      function loadEmployeesFromStore() {
+        let emps = [];
+        try {
+          const raw = localStorage.getItem('datamanbhs_attendance_v1');
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed?.employees) && parsed.employees.length > 0) {
+              emps = parsed.employees;
+            }
+          }
+        } catch (e) {}
+        if (!emps.length && window.DATAMANBHS_INITIAL?.employees) {
+          emps = window.DATAMANBHS_INITIAL.employees;
+        }
+        return emps;
+      }
+
+      function buildEmployeeDirectory(otNames) {
+        const storeEmps = loadEmployeesFromStore();
+        const bhsEmps = storeEmps.filter(e => !e.machine || String(e.machine).toUpperCase() === 'BHS');
+        const pool = bhsEmps.length ? bhsEmps : storeEmps;
+        const map = new Map();
+
+        const findBestMatch = (otName) => {
+          const clean = stripThaiTitle(otName);
+          const parts = clean.split(' ').filter(Boolean);
+          const first = (parts[0] || '').toLowerCase();
+          const last = (parts.slice(1).join('') || '').toLowerCase();
+          const fullNorm = first + last;
+
+          let best = pool.find(e => {
+            const ef = String(e.first_name || '').trim().toLowerCase();
+            const el = String(e.last_name || '').trim().toLowerCase();
+            return (ef + el) === fullNorm || stripThaiTitle(`${ef} ${el}`).replace(/\s+/g, '') === fullNorm;
+          });
+          if (best) return best;
+
+          let topScore = 0;
+          for (const e of pool) {
+            const ef = String(e.first_name || '').trim().toLowerCase();
+            const el = String(e.last_name || '').trim().toLowerCase();
+            let score = 0;
+            if (last && el === last) {
+              score = 0.65 + 0.35 * thaiStemSimilarity(first, ef);
+            } else if (first && ef === first) {
+              score = 0.65 + 0.35 * thaiStemSimilarity(last, el);
+            } else {
+              score = 0.5 * thaiStemSimilarity(first, ef) + 0.5 * thaiStemSimilarity(last, el);
+            }
+            if (score > topScore) {
+              topScore = score;
+              best = e;
+            }
+          }
+          return topScore >= 0.72 ? best : null;
+        };
+
+        for (const otName of otNames) {
+          const matched = findBestMatch(otName);
+          const clean = stripThaiTitle(otName);
+          const shortName = clean.split(' ')[0] || otName;
+          if (matched) {
+            const station = matched.station || '-';
+            const isLeader = String(matched.position || '').includes('หัวหน้า') || String(station).toUpperCase() === 'HOST';
+            map.set(otName, {
+              otName,
+              displayName: otName,
+              shortName: stripThaiTitle(matched.first_name) || shortName,
+              nickname: matched.nickname || '',
+              shift: String(matched.shift || '-').toUpperCase(),
+              station,
+              isLeader,
+              employeeCode: matched.employee_code || '',
+              position: matched.position || '',
+              avatarUrl: resolveAvatarUrl(matched.avatar, otName),
+              fallbackUrl: resolveAvatarUrl('', otName),
+              empId: matched.id || null
+            });
+          } else {
+            map.set(otName, {
+              otName,
+              displayName: otName,
+              shortName,
+              nickname: '',
+              shift: '-',
+              station: 'BHS',
+              isLeader: false,
+              employeeCode: '',
+              position: '',
+              avatarUrl: resolveAvatarUrl('', otName),
+              fallbackUrl: resolveAvatarUrl('', otName),
+              empId: null
+            });
+          }
+        }
+        employeeProfileMap = map;
+      }
+
+      function parseHmToHours(cell) {
+        if (!cell) return 0;
+        const raw = (cell.v !== undefined && cell.v !== null && cell.v !== '') ? cell.v : cell.f;
+        if (raw === undefined || raw === null || raw === '') return 0;
+        if (typeof raw === 'number' && Number.isFinite(raw)) return raw;
+        const s = String(raw).trim();
+        const hm = s.match(/^(\d+)\s*:\s*(\d{1,2})$/);
+        if (hm) {
+          return parseInt(hm[1], 10) + (parseInt(hm[2], 10) / 60);
+        }
+        const num = parseFloat(s);
+        return Number.isFinite(num) ? num : 0;
+      }
+
+      function formatHoursDecimal(hours, decimals = 1) {
+        if (!Number.isFinite(hours)) return '0';
+        return hours.toLocaleString('th-TH', {
+          minimumFractionDigits: decimals,
+          maximumFractionDigits: decimals
+        });
+      }
+
+      function extractTimeInfo(cell) {
+        if (!cell) return { label: '-', mins: -1 };
+        const fStr = String(cell.f || '').trim();
+        if (fStr) {
+          const m = fStr.match(/(\d{1,2}):(\d{2})/);
+          if (m) {
+            const hh = parseInt(m[1], 10);
+            const mm = parseInt(m[2], 10);
+            return {
+              label: `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`,
+              mins: hh * 60 + mm
+            };
+          }
+          return { label: fStr, mins: -1 };
+        }
+        const vStr = String(cell.v || '').trim();
+        const dm = vStr.match(/Date\(\d+,\d+,\d+,(\d+),(\d+)/);
+        if (dm) {
+          const hh = parseInt(dm[1], 10);
+          const mm = parseInt(dm[2], 10);
+          return {
+            label: `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`,
+            mins: hh * 60 + mm
+          };
+        }
+        return { label: '-', mins: -1 };
+      }
+
+      function classifyRowWithShift(dateRaw, nameRaw, clockShiftCode, dayType, inInfo, outInfo, ot1, ot15, ot30, totalOt) {
+        const dm = dateRaw.match(/^(\d{1,2})\s*(ม\.ค\.|ก\.พ\.|มี\.ค\.|เม\.ย\.|พ\.ค\.|มิ\.ย\.|ก\.ค\.|ส\.ค\.|ก\.ย\.|ต\.ค\.|พ\.ย\.|ธ\.ค\.)\s*(\d{2,4})\s*\[([^\]]+)\]/);
+        if (!dm) return null;
+
+        const day = parseInt(dm[1], 10);
+        const monthShort = dm[2];
+        const month = THAI_MONTH_SHORT[monthShort] || 0;
+        if (!month) return null;
+        const yrNum = parseInt(dm[3], 10);
+        const yearBE = yrNum < 100 ? (2500 + yrNum) : yrNum;
+        const yearCE = yearBE - 543;
+        const weekday = dm[4].trim();
+        const isMonSat = MON_TO_SAT.has(weekday);
+        const inMin = inInfo.mins;
+        const outMin = outInfo.mins;
+
+        // ระบุกะจากรหัสกะในเครื่องรูดบัตร + ช่วงเวลาเข้าจริง
+        // กะเช้า: เข้า 08:00-16:00 | ช่วงทำ OT 16:00-20:00
+        // กะดึก: เข้า 20:00-04:00 | ช่วงทำ OT 04:00-08:00
+        // กะพิเศษ (21-23 ก.ย.69 เข้าช่วง 13:xx): เวลาปกติ 14:00-22:00 | ช่วง OT 22:00-02:00
+        let workShift = 'DAY';
+        if (clockShiftCode === '2') {
+          workShift = 'DAY';
+        } else if (['4', '5', '18'].includes(clockShiftCode)) {
+          workShift = 'NIGHT';
+        } else if (inMin >= 12 * 60 && inMin < 15 * 60) {
+          workShift = 'SPECIAL';
+        } else if (inMin >= 15 * 60 || (inMin >= 0 && inMin < 3 * 60)) {
+          workShift = 'NIGHT';
+        } else {
+          workShift = 'DAY';
+        }
+
+        let workShiftName = 'กะเช้า';
+        let regularWindow = '08:00–16:00';
+        let otWindow = '16:00–20:00';
+        let otTargetEndLabel = '20:00';
+        let stayedFullOtEnd = false;
+        let isLateIn = false;
+
+        if (workShift === 'DAY') {
+          workShiftName = 'กะเช้า';
+          regularWindow = '08:00–16:00';
+          otWindow = '16:00–20:00';
+          otTargetEndLabel = '20:00';
+          stayedFullOtEnd = outMin >= (19 * 60 + 55);
+          isLateIn = inMin > (8 * 60);
+        } else if (workShift === 'NIGHT') {
+          workShiftName = 'กะดึก';
+          regularWindow = '20:00–04:00';
+          otWindow = '04:00–08:00';
+          otTargetEndLabel = '08:00';
+          stayedFullOtEnd = outMin >= (7 * 60 + 55) && outMin < (15 * 60);
+          isLateIn = inMin > (20 * 60) && inMin < (24 * 60);
+        } else {
+          workShiftName = 'กะพิเศษ';
+          regularWindow = '14:00–22:00';
+          otWindow = '22:00–02:00';
+          otTargetEndLabel = '02:00';
+          stayedFullOtEnd = outMin >= (1 * 60 + 55) && outMin < (12 * 60);
+        }
+
+        const isNormalType = dayType === 'N';
+        const isHolidayWork = !isMonSat || dayType === 'H' || dayType === 'HD';
+
+        let isEarlyOutOt = false;
+        let earlyOutLostHours = 0;
+        let isLateDeduct = false;
+        let isExtraOt = false;
+        let extraOtHours = 0;
+        let isNormal4h = false;
+        let statusCode = 'OTHER';
+        let statusReason = '';
+
+        if (isHolidayWork) {
+          statusCode = 'HOLIDAY';
+          statusReason = dayType === 'N' ? 'วันอาทิตย์ (ไม่นับออกโอ)' : `วันหยุด (${dayType})`;
+        } else if (isMonSat && isNormalType) {
+          if (ot15 < 4 - EPS) {
+            if (!stayedFullOtEnd) {
+              // ออกก่อนเวลาเลิก OT ของกะนั้นๆ -> ออกโอ
+              isEarlyOutOt = true;
+              earlyOutLostHours = Math.max(0, 4 - ot15);
+              statusCode = 'EARLY_OUT';
+              statusReason = `${workShiftName} ออก ${outInfo.label} (ก่อน ${otTargetEndLabel})`;
+            } else {
+              // อยู่ครบถึงเวลาเลิก OT ของกะแล้ว (20:00 / 08:00) แต่ได้ OT < 4 ชม. (เช่น เข้าสาย/หัก OT)
+              isLateDeduct = true;
+              statusCode = 'LATE_DEDUCT';
+              statusReason = `${workShiftName} อยู่ครบ ${outInfo.label} (${isLateIn ? `เข้าสาย ${inInfo.label}` : 'หัก OT'})`;
+            }
+          } else if (ot15 > 4 + EPS) {
+            isExtraOt = true;
+            extraOtHours = ot15 - 4;
+            statusCode = 'EXTRA_OT';
+            statusReason = `${workShiftName} ทำโอเพิ่มเกิน 4 ชม.`;
+          } else {
+            isNormal4h = true;
+            statusCode = 'NORMAL_4H';
+            statusReason = `${workShiftName} ครบ 4 ชม. (${otWindow})`;
+          }
+        }
+
+        const sortDateKey = (yearCE * 10000) + (month * 100) + day;
+        const dateLabel = `${String(day).padStart(2, '0')} ${monthShort}${String(yearBE).slice(-2)}`;
+
+        return {
+          dateRaw,
+          dateLabel,
+          sortDateKey,
+          day,
+          month,
+          monthShort,
+          yearBE,
+          yearCE,
+          weekday,
+          isMonSat,
+          otName: nameRaw,
+          clockShiftCode,
+          workShift,
+          workShiftName,
+          regularWindow,
+          otWindow,
+          otTargetEndLabel,
+          stayedFullOtEnd,
+          isLateIn,
+          dayType,
+          checkIn: inInfo.label,
+          checkOut: outInfo.label,
+          ot1,
+          ot15,
+          ot30,
+          totalOt,
+          isEarlyOutOt,
+          earlyOutLostHours,
+          isLateDeduct,
+          isExtraOt,
+          extraOtHours,
+          isNormal4h,
+          isHolidayWork,
+          statusCode,
+          statusReason
+        };
+      }
+
+      function parseOtTable(table) {
+        if (!table || !Array.isArray(table.rows)) return [];
+        const list = [];
+
+        for (const row of table.rows) {
+          const c = row?.c;
+          if (!c || !c[0] || !c[1]) continue;
+
+          const dateRaw = String(c[0]?.v ?? c[0]?.f ?? '').trim();
+          const nameRaw = String(c[1]?.v ?? c[1]?.f ?? '').trim();
+          if (!dateRaw || !nameRaw) continue;
+          if (nameRaw.toLowerCase() === 'total' || nameRaw === 'ชื่อสกุล' || dateRaw === 'วันที่') continue;
+
+          const clockShiftCode = String(c[2]?.v ?? c[2]?.f ?? '').trim();
+          const dayType = String(c[3]?.v ?? c[3]?.f ?? '').trim().toUpperCase() || 'N';
+          const inInfo = extractTimeInfo(c[4]);
+          const outInfo = extractTimeInfo(c[5]);
+
+          const ot1 = parseHmToHours(c[6]);
+          const ot15 = parseHmToHours(c[7]);
+          const ot3 = parseHmToHours(c[8]);
+          const ot4 = parseHmToHours(c[9]);
+          const ot30 = parseHmToHours(c[10]);
+          const ot6 = parseHmToHours(c[11]);
+          const totalOt = ot1 + ot15 + ot30 + ot3 + ot4 + ot6;
+
+          const parsed = classifyRowWithShift(dateRaw, nameRaw, clockShiftCode, dayType, inInfo, outInfo, ot1, ot15, ot30, totalOt);
+          if (parsed) list.push(parsed);
+        }
+
+        list.sort((a, b) => (b.sortDateKey - a.sortDateKey) || a.otName.localeCompare(b.otName, 'th'));
+        return list;
+      }
+
+      function fetchOtGvizLive(forceRefresh = false) {
+        return new Promise((resolve) => {
+          const cbName = '__ot_bhs_gviz_' + Math.random().toString(36).slice(2) + '_' + Date.now();
+          const script = document.createElement('script');
+          let settled = false;
+
+          const cleanup = () => {
+            try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+            if (script.parentNode) script.parentNode.removeChild(script);
+          };
+
+          const timer = setTimeout(() => {
+            if (settled) return;
+            settled = true;
+            cleanup();
+            resolve(null);
+          }, 16000);
+
+          window[cbName] = function (resp) {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            cleanup();
+            if (resp && resp.table && Array.isArray(resp.table.rows)) {
+              resolve(resp.table);
+            } else {
+              resolve(null);
+            }
+          };
+
+          script.onerror = function () {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            cleanup();
+            resolve(null);
+          };
+
+          const cacheBust = forceRefresh ? Date.now() : Math.floor(Date.now() / 15000);
+          script.src = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=responseHandler:${cbName}&gid=${OT_GID}&_t=${cacheBust}`;
+          document.head.appendChild(script);
+        });
+      }
+
+      function populateSelectors() {
+        const monthSel = document.getElementById('ot-filter-month');
+        const empSel = document.getElementById('ot-filter-employee');
+
+        const monthsWithData = new Set(rawRecords.map(r => r.month));
+        const maxMonthWithData = monthsWithData.size ? Math.max(...monthsWithData) : 11;
+
+        if (!monthSelectorInitialized) {
+          const prevVal = monthSel.value;
+          monthSel.innerHTML = `<option value="0">สะสมทั้งปี 2569 (ม.ค. – ${SHORT_TO_LABEL[maxMonthWithData] || 'ธ.ค.'})</option>`;
+          for (let m = 1; m <= 12; m++) {
+            const hasData = monthsWithData.has(m);
+            const opt = document.createElement('option');
+            opt.value = String(m);
+            opt.textContent = hasData
+              ? `${THAI_MONTH_FULL[m]} 2569`
+              : `${THAI_MONTH_FULL[m]} 2569 (ยังไม่มีข้อมูล)`;
+            if (!hasData) opt.disabled = true;
+            monthSel.appendChild(opt);
+          }
+          monthSel.value = monthsWithData.has(Number(prevVal)) && prevVal !== '' ? prevVal : String(maxMonthWithData);
+          monthSelectorInitialized = true;
+        }
+
+        const currentEmpVal = empSel.value || 'ALL';
+        const visibleNames = allOtEmployeeNames.filter(n => !hiddenEmployees.has(n));
+        empSel.innerHTML = `<option value="ALL">พนักงานทุกคน (${visibleNames.length} คน)</option>`;
+        for (const name of visibleNames) {
+          const prof = employeeProfileMap.get(name);
+          const label = prof?.nickname ? `${name} (${prof.nickname}) [กะ ${prof.shift}]` : name;
+          const opt = document.createElement('option');
+          opt.value = name;
+          opt.textContent = label;
+          empSel.appendChild(opt);
+        }
+        if (currentEmpVal !== 'ALL' && visibleNames.includes(currentEmpVal)) {
+          empSel.value = currentEmpVal;
+        } else {
+          empSel.value = 'ALL';
+        }
+      }
+
+      function getActiveFilters() {
+        return {
+          month: parseInt(document.getElementById('ot-filter-month').value || '0', 10),
+          shift: document.getElementById('ot-filter-shift').value || 'ALL',
+          employee: document.getElementById('ot-filter-employee').value || 'ALL',
+          status: document.getElementById('ot-filter-status').value || 'ALL'
+        };
+      }
+
+      function matchesShiftFilter(otName, shiftFilter) {
+        if (shiftFilter === 'ALL') return true;
+        const prof = employeeProfileMap.get(otName);
+        if (!prof) return false;
+        const s = String(prof.shift || '').toUpperCase();
+        return s === shiftFilter || s === 'AB';
+      }
+
+      function computePerEmployeeStats(records) {
+        const map = new Map();
+        const ensureEntry = (otName) => {
+          if (!map.has(otName)) {
+            const prof = employeeProfileMap.get(otName) || {
+              otName, displayName: otName, shortName: stripThaiTitle(otName),
+              nickname: '', shift: '-', station: 'BHS', isLeader: false,
+              avatarUrl: resolveAvatarUrl('', otName), fallbackUrl: resolveAvatarUrl('', otName)
+            };
+            map.set(otName, {
+              otName,
+              profile: prof,
+              totalRows: 0,
+              normalDays: 0,
+              monSatNormalDays: 0,
+              holidayDays: 0,
+              ot1: 0,
+              ot15: 0,
+              ot30: 0,
+              totalOt: 0,
+              normal4hCount: 0,
+              earlyOutCount: 0,
+              earlyOutLostHours: 0,
+              lateDeductCount: 0,
+              extraOtCount: 0,
+              extraOtHours: 0,
+              holidayOtHours: 0
+            });
+          }
+          return map.get(otName);
+        };
+
+        for (const r of records) {
+          const st = ensureEntry(r.otName);
+          st.totalRows += 1;
+          if (r.dayType === 'N') st.normalDays += 1;
+          if (r.isMonSat && r.dayType === 'N') st.monSatNormalDays += 1;
+          if (r.isHolidayWork) {
+            st.holidayDays += 1;
+            st.holidayOtHours += (r.ot1 + r.ot30 + r.ot15);
+          }
+          st.ot1 += r.ot1;
+          st.ot15 += r.ot15;
+          st.ot30 += r.ot30;
+          st.totalOt += r.totalOt;
+
+          if (r.isNormal4h) st.normal4hCount += 1;
+          if (r.isEarlyOutOt) {
+            st.earlyOutCount += 1;
+            st.earlyOutLostHours += r.earlyOutLostHours;
+          }
+          if (r.isLateDeduct) st.lateDeductCount += 1;
+          if (r.isExtraOt) {
+            st.extraOtCount += 1;
+            st.extraOtHours += r.extraOtHours;
+          }
+        }
+        return Array.from(map.values());
+      }
+
+      function renderPersonAvatarHtml(profile, sizeClass = 'w-10 h-10') {
+        const fb = escHtml(profile.fallbackUrl);
+        return `<img src="${escHtml(profile.avatarUrl)}" onerror="this.onerror=null;this.src='${fb}';" referrerpolicy="no-referrer" class="${sizeClass} rounded-xl object-cover border-2 border-slate-200 shadow-2xs shrink-0 bg-slate-100" alt="${escHtml(profile.displayName)}">`;
+      }
+
+      function renderShiftPill(shift) {
+        const s = String(shift || '-').toUpperCase();
+        if (s === 'A') return `<span class="px-2 py-0.5 rounded-md bg-blue-600 text-white text-[10px] font-black">กะ A</span>`;
+        if (s === 'B') return `<span class="px-2 py-0.5 rounded-md bg-emerald-600 text-white text-[10px] font-black">กะ B</span>`;
+        if (s === 'AB') return `<span class="px-2 py-0.5 rounded-md bg-purple-600 text-white text-[10px] font-black">กะ A/B</span>`;
+        return `<span class="px-2 py-0.5 rounded-md bg-slate-200 text-slate-700 text-[10px] font-bold">-</span>`;
+      }
+
+      function renderWorkShiftBadgeHtml(r) {
+        if (r.workShift === 'NIGHT') {
+          return `
+            <div class="inline-flex flex-col">
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-800 border border-indigo-200 text-[11px] font-black w-fit">
+                <i class="fa-solid fa-moon text-[10px]"></i> กะดึก
+              </span>
+              <span class="text-[10px] text-slate-500 font-semibold mt-0.5 whitespace-nowrap">ปกติ ${r.regularWindow} &bull; OT ${r.otWindow}</span>
+            </div>
+          `;
+        }
+        if (r.workShift === 'SPECIAL') {
+          return `
+            <div class="inline-flex flex-col">
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-purple-100 text-purple-800 border border-purple-200 text-[11px] font-black w-fit">
+                <i class="fa-solid fa-bolt text-[10px]"></i> กะพิเศษ
+              </span>
+              <span class="text-[10px] text-slate-500 font-semibold mt-0.5 whitespace-nowrap">ปกติ ${r.regularWindow} &bull; OT ${r.otWindow}</span>
+            </div>
+          `;
+        }
+        return `
+          <div class="inline-flex flex-col">
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-black w-fit">
+              <i class="fa-solid fa-sun text-[10px]"></i> กะเช้า
+            </span>
+            <span class="text-[10px] text-slate-500 font-semibold mt-0.5 whitespace-nowrap">ปกติ ${r.regularWindow} &bull; OT ${r.otWindow}</span>
+          </div>
+        `;
+      }
+
+      function getStatusBadgeHtml(r, withReasonSub = true) {
+        if (r.isHolidayWork) {
+          return `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-blue-100 text-blue-800 border border-blue-200"><i class="fa-solid fa-sun mr-1"></i>วันหยุด (${escHtml(r.dayType === 'N' ? 'อา.' : r.dayType)})</span>`;
+        }
+        if (r.isEarlyOutOt) {
+          return `
+            <div class="inline-flex flex-col items-center">
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-rose-100 text-rose-800 border border-rose-300"><i class="fa-solid fa-circle-arrow-down mr-1"></i>ออกโอ (-${formatHoursDecimal(r.earlyOutLostHours)} ชม.)</span>
+              ${withReasonSub ? `<span class="text-[10px] font-semibold text-rose-700 mt-0.5">${escHtml(r.statusReason)}</span>` : ''}
+            </div>
+          `;
+        }
+        if (r.isLateDeduct) {
+          return `
+            <div class="inline-flex flex-col items-center">
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-amber-100 text-amber-900 border border-amber-300"><i class="fa-solid fa-clock-rotate-left mr-1"></i>อยู่ครบ ${escHtml(r.otTargetEndLabel)} (หัก OT)</span>
+              ${withReasonSub ? `<span class="text-[10px] font-semibold text-amber-800 mt-0.5">${escHtml(r.statusReason)}</span>` : ''}
+            </div>
+          `;
+        }
+        if (r.isExtraOt) {
+          return `
+            <div class="inline-flex flex-col items-center">
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-violet-100 text-violet-800 border border-violet-300"><i class="fa-solid fa-fire mr-1"></i>เข้าโอเพิ่ม (+${formatHoursDecimal(r.extraOtHours)} ชม.)</span>
+              ${withReasonSub ? `<span class="text-[10px] font-semibold text-violet-700 mt-0.5">${escHtml(r.workShiftName)} เกิน 4 ชม.</span>` : ''}
+            </div>
+          `;
+        }
+        if (r.isNormal4h) {
+          return `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200"><i class="fa-solid fa-check mr-1"></i>ปกติ 4 ชม. (${escHtml(r.workShiftName)})</span>`;
+        }
+        return `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600">-</span>`;
+      }
+
+      function renderHiddenBanner() {
+        const pill = document.getElementById('hidden-count-pill');
+        const bar = document.getElementById('ot-hidden-bar');
+        const chips = document.getElementById('ot-hidden-chips');
+        const count = hiddenEmployees.size;
+
+        if (pill) {
+          pill.textContent = String(count);
+          pill.classList.toggle('hidden', count === 0);
+        }
+        if (!bar || !chips) return;
+
+        if (count === 0) {
+          bar.classList.add('hidden');
+          chips.innerHTML = '';
+          return;
+        }
+
+        bar.classList.remove('hidden');
+        chips.innerHTML = Array.from(hiddenEmployees).map(name => {
+          const prof = employeeProfileMap.get(name);
+          const nick = prof?.nickname ? ` (${prof.nickname})` : '';
+          return `
+            <button type="button" onclick="toggleHideEmployee('${escHtml(name).replace(/'/g, "\\'")}', false)" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white hover:bg-emerald-50 text-slate-800 hover:text-emerald-800 border border-amber-300 text-xs font-bold shadow-2xs transition cursor-pointer" title="คลิกเพื่อเปิดแสดงคนนี้">
+              <span>${escHtml(stripThaiTitle(name))}${escHtml(nick)}</span>
+              <span class="px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-700 text-[10px] font-black">เปิดแสดง</span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      function renderLeaderboard(containerId, items, mode, teamAvgOt) {
+        const box = document.getElementById(containerId);
+        if (!box) return;
+
+        const isExpanded = boardExpanded[mode];
+        const visible = isExpanded ? items : items.slice(0, 5);
+        const btn = document.getElementById(`btn-toggle-${mode}`);
+        if (btn) {
+          btn.textContent = isExpanded ? 'ย่อเหลือ Top 5' : `ดูครบทุกคน (${items.length})`;
+          btn.classList.toggle('hidden', items.length <= 5);
+        }
+
+        if (!visible.length) {
+          box.innerHTML = `<div class="py-10 text-center text-xs text-slate-400 font-bold"><i class="fa-regular fa-folder-open text-2xl block mb-2"></i>ไม่พบข้อมูลในช่วงที่เลือก</div>`;
+          return;
+        }
+
+        let maxMetric = 1;
+        if (mode === 'max' || mode === 'min') maxMetric = Math.max(1, ...items.map(i => i.totalOt));
+        else if (mode === 'early') maxMetric = Math.max(1, ...items.map(i => i.earlyOutCount));
+        else if (mode === 'extra') maxMetric = Math.max(1, ...items.map(i => i.extraOtCount));
+
+        const medalColors = {
+          1: 'bg-amber-400 text-slate-950 ring-2 ring-amber-200',
+          2: 'bg-slate-300 text-slate-900 ring-2 ring-slate-200',
+          3: 'bg-orange-300 text-amber-950 ring-2 ring-orange-200'
+        };
+
+        const activeEmp = document.getElementById('ot-filter-employee').value;
+
+        box.innerHTML = visible.map((st, idx) => {
+          const rank = idx + 1;
+          const p = st.profile;
+          const isSelected = activeEmp === st.otName;
+          const medalCls = medalColors[rank] || 'bg-slate-100 text-slate-600 border border-slate-200';
+          const stationHtml = typeof window.getVividStationBadgeHtml === 'function'
+            ? window.getVividStationBadgeHtml(p.station, p.isLeader, { size: 'sm' })
+            : `<span class="px-2 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-bold">${escHtml(p.station)}</span>`;
+
+          let primaryVal = '';
+          let subMetric = '';
+          let barPct = 0;
+          let barColor = 'bg-amber-500';
+
+          if (mode === 'max') {
+            primaryVal = `${formatHoursDecimal(st.totalOt)} ชม.`;
+            subMetric = `1.5x: ${formatHoursDecimal(st.ot15)} | 1.0x: ${formatHoursDecimal(st.ot1)} | 3.0x: ${formatHoursDecimal(st.ot30)}`;
+            barPct = Math.min(100, Math.round((st.totalOt / maxMetric) * 100));
+            barColor = 'bg-gradient-to-r from-amber-500 to-orange-500';
+          } else if (mode === 'min') {
+            const diffAvg = st.totalOt - teamAvgOt;
+            const diffStr = diffAvg <= 0 ? `${formatHoursDecimal(diffAvg)} ชม.` : `+${formatHoursDecimal(diffAvg)} ชม.`;
+            primaryVal = `${formatHoursDecimal(st.totalOt)} ชม.`;
+            subMetric = `เทียบเฉลี่ยทีม: ${diffStr} (${st.monSatNormalDays} วันทำงาน)`;
+            barPct = Math.min(100, Math.max(6, Math.round((st.totalOt / maxMetric) * 100)));
+            barColor = 'bg-gradient-to-r from-sky-500 to-cyan-500';
+          } else if (mode === 'early') {
+            primaryVal = `${st.earlyOutCount} ครั้ง`;
+            subMetric = st.earlyOutCount > 0
+              ? `ออกก่อนเลิกกะ: -${formatHoursDecimal(st.earlyOutLostHours)} ชม.`
+              : `ไม่เคยออกโอก่อนเวลาเลิกกะ`;
+            barPct = st.earlyOutCount > 0 ? Math.min(100, Math.max(8, Math.round((st.earlyOutCount / maxMetric) * 100))) : 0;
+            barColor = 'bg-gradient-to-r from-rose-500 to-red-500';
+          } else if (mode === 'extra') {
+            primaryVal = `${st.extraOtCount} ครั้ง`;
+            subMetric = st.extraOtCount > 0
+              ? `ชั่วโมงทำเพิ่ม (>4 ชม.): +${formatHoursDecimal(st.extraOtHours)} ชม.`
+              : `ไม่มีวันที่ทำ OT 1.5 เกิน 4 ชม.`;
+            barPct = st.extraOtCount > 0 ? Math.min(100, Math.max(8, Math.round((st.extraOtCount / maxMetric) * 100))) : 0;
+            barColor = 'bg-gradient-to-r from-violet-500 to-purple-600';
+          }
+
+          const escapedJsName = escHtml(st.otName).replace(/'/g, "\\'");
+          return `
+            <div onclick="selectOtEmployee('${escapedJsName}', { openPopup: true })"
+                 class="group p-3 rounded-2xl border ${isSelected ? 'border-orange-500 bg-orange-50/70 ring-2 ring-orange-200' : 'border-slate-200/90 bg-slate-50/60 hover:bg-white hover:border-orange-300'} transition cursor-pointer shadow-2xs hover:shadow-sm">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="w-7 h-7 rounded-xl text-xs font-black flex items-center justify-center shrink-0 ${medalCls}">
+                    ${rank}
+                  </span>
+                  ${renderPersonAvatarHtml(p, 'w-10 h-10')}
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="font-black text-xs sm:text-sm text-slate-900 group-hover:text-orange-600 transition truncate">
+                        ${escHtml(stripThaiTitle(st.otName))}
+                      </span>
+                      ${p.nickname ? `<span class="text-xs font-black text-orange-600">(${escHtml(p.nickname)})</span>` : ''}
+                    </div>
+                    <div class="flex items-center gap-1.5 mt-1 flex-wrap">
+                      ${stationHtml}
+                      ${renderShiftPill(p.shift)}
+                    </div>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <div class="text-right">
+                    <div class="text-sm sm:text-base font-black ${mode === 'early' ? 'text-rose-700' : mode === 'extra' ? 'text-violet-700' : mode === 'min' ? 'text-sky-700' : 'text-amber-700'}">
+                      ${primaryVal}
+                    </div>
+                    <div class="text-[10.5px] font-semibold text-slate-500 mt-0.5">${subMetric}</div>
+                  </div>
+                  <button type="button" onclick="event.stopPropagation(); toggleHideEmployee('${escapedJsName}', true)" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-amber-100 text-slate-400 hover:text-amber-700 flex items-center justify-center transition opacity-80 group-hover:opacity-100 cursor-pointer" title="ซ่อนพนักงานคนนี้ออกจากรายงาน">
+                    <i class="fa-solid fa-eye-slash text-[11px]"></i>
+                  </button>
+                </div>
+              </div>
+              <div class="mt-2 h-1.5 w-full bg-slate-200/80 rounded-full overflow-hidden">
+                <div class="h-full ${barColor} rounded-full transition-all duration-500" style="width:${barPct}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function computePersonRanks(otName, teamStats) {
+        const totalWorkers = teamStats.length || 1;
+        return {
+          totalWorkers,
+          rankMax: [...teamStats].sort((a, b) => (b.totalOt - a.totalOt) || (b.ot15 - a.ot15)).findIndex(x => x.otName === otName) + 1,
+          rankMin: [...teamStats].sort((a, b) => (a.totalOt - b.totalOt) || (a.ot15 - b.ot15)).findIndex(x => x.otName === otName) + 1,
+          rankEarly: [...teamStats].sort((a, b) => (b.earlyOutCount - a.earlyOutCount) || (b.earlyOutLostHours - a.earlyOutLostHours)).findIndex(x => x.otName === otName) + 1,
+          rankExtra: [...teamStats].sort((a, b) => (b.extraOtCount - a.extraOtCount) || (b.extraOtHours - a.extraOtHours)).findIndex(x => x.otName === otName) + 1
+        };
+      }
+
+      function renderPersonSpotlight(selectedName, teamAllStats) {
+        const el = document.getElementById('ot-person-spotlight');
+        if (!el) return;
+
+        if (!selectedName || selectedName === 'ALL') {
+          el.classList.add('hidden');
+          el.innerHTML = '';
+          return;
+        }
+
+        const st = teamAllStats.find(x => x.otName === selectedName);
+        if (!st) {
+          el.classList.add('hidden');
+          return;
+        }
+
+        const ranks = computePersonRanks(selectedName, teamAllStats);
+        const p = st.profile;
+        const stationHtml = typeof window.getVividStationBadgeHtml === 'function'
+          ? window.getVividStationBadgeHtml(p.station, p.isLeader, { size: 'md' })
+          : `<span class="px-2.5 py-1 rounded-lg bg-slate-700 text-white text-xs font-bold">${escHtml(p.station)}</span>`;
+
+        const escapedJsName = escHtml(st.otName).replace(/'/g, "\\'");
+
+        el.classList.remove('hidden');
+        el.innerHTML = `
+          <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div class="flex items-center gap-4">
+              ${renderPersonAvatarHtml(p, 'w-16 h-16 border-amber-400')}
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/40 text-[11px] font-black">
+                    กำลังแสดงข้อมูลรายบุคคล
+                  </span>
+                  ${p.employeeCode ? `<span class="font-mono text-xs text-slate-300 font-bold">#${escHtml(p.employeeCode)}</span>` : ''}
+                  ${renderShiftPill(p.shift)}
+                  ${stationHtml}
+                </div>
+                <h2 class="text-xl sm:text-2xl font-black text-white mt-1.5">
+                  ${escHtml(st.otName)} ${p.nickname ? `<span class="text-amber-400">(${escHtml(p.nickname)})</span>` : ''}
+                </h2>
+                <p class="text-xs text-slate-300 mt-0.5">
+                  OT รวม <strong class="text-white">${formatHoursDecimal(st.totalOt)} ชม.</strong>
+                  (OT 1.5: ${formatHoursDecimal(st.ot15)} | OT 1.0: ${formatHoursDecimal(st.ot1)} | OT 3.0: ${formatHoursDecimal(st.ot30)})
+                  &bull; จ.-ส. (N): ${st.monSatNormalDays} วัน &bull; วันหยุด (H): ${st.holidayDays} วัน
+                </p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <div class="px-3 py-2 rounded-2xl bg-amber-500/15 border border-amber-400/35 text-center">
+                <div class="text-[10px] text-amber-200 font-bold">ทำ OT มากสุด</div>
+                <div class="text-base font-black text-amber-300">#${ranks.rankMax} <span class="text-xs text-slate-300">/ ${ranks.totalWorkers}</span></div>
+              </div>
+              <div class="px-3 py-2 rounded-2xl bg-sky-500/15 border border-sky-400/35 text-center">
+                <div class="text-[10px] text-sky-200 font-bold">ทำ OT น้อยสุด</div>
+                <div class="text-base font-black text-sky-300">#${ranks.rankMin} <span class="text-xs text-slate-300">/ ${ranks.totalWorkers}</span></div>
+              </div>
+              <div class="px-3 py-2 rounded-2xl bg-rose-500/15 border border-rose-400/35 text-center">
+                <div class="text-[10px] text-rose-200 font-bold">ออกโอ</div>
+                <div class="text-base font-black text-rose-300">#${ranks.rankEarly} <span class="text-xs font-bold text-rose-200">(${st.earlyOutCount} ครั้ง)</span></div>
+              </div>
+              <div class="px-3 py-2 rounded-2xl bg-violet-500/15 border border-violet-400/35 text-center">
+                <div class="text-[10px] text-violet-200 font-bold">เข้าทำโอเพิ่ม</div>
+                <div class="text-base font-black text-violet-300">#${ranks.rankExtra} <span class="text-xs font-bold text-violet-200">(${st.extraOtCount} ครั้ง)</span></div>
+              </div>
+              <button type="button" onclick="openPersonDetailModal('${escapedJsName}')" class="px-3.5 py-2.5 rounded-2xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-black transition cursor-pointer flex items-center gap-1.5 shadow-sm">
+                <i class="fa-solid fa-up-right-from-square"></i>
+                <span>เปิดป๊อปอัพ</span>
+              </button>
+              <button type="button" onclick="selectOtEmployee('ALL', { openPopup: false })" class="px-3.5 py-2.5 rounded-2xl bg-white/10 hover:bg-white/20 text-white border border-white/25 text-xs font-bold transition cursor-pointer flex items-center gap-1.5">
+                <i class="fa-solid fa-users"></i>
+                <span>ดูทุกคน</span>
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderCharts(filters, statsForMonth) {
+        const isSinglePerson = filters.employee !== 'ALL';
+
+        // ---- Left Chart ----
+        const leftCtx = document.getElementById('ot-person-chart')?.getContext('2d');
+        const leftTitle = document.getElementById('chart-left-title');
+        const leftSub = document.getElementById('chart-left-subtitle');
+
+        if (leftCtx && typeof Chart !== 'undefined') {
+          if (personChartInstance) {
+            personChartInstance.destroy();
+            personChartInstance = null;
+          }
+
+          if (!isSinglePerson) {
+            leftTitle.innerHTML = '<i class="fa-solid fa-chart-column text-blue-600"></i><span>เปรียบเทียบชั่วโมง OT รายบุคคล (OT 1.5 / 1.0 / 3.0)</span>';
+            leftSub.textContent = 'แสดงตัวเลขชั่วโมงรวมบนหัวแท่ง — คลิกที่แท่งกราฟเพื่อเปิดป๊อปอัพ & ดูรายคน';
+            const sorted = [...statsForMonth].sort((a, b) => b.totalOt - a.totalOt);
+            const labels = sorted.map(s => s.profile.nickname ? `${s.profile.shortName} (${s.profile.nickname})` : s.profile.shortName);
+
+            lastLeftChartConfig = {
+              titleText: 'เปรียบเทียบชั่วโมง OT รายบุคคล (เครื่อง BHS)',
+              subtitleText: document.getElementById('ot-period-badge')?.textContent || '',
+              config: {
+                type: 'bar',
+                data: {
+                  labels,
+                  datasets: [
+                    {
+                      label: 'OT 1.5 (ชม.)',
+                      data: sorted.map(s => Number(s.ot15.toFixed(2))),
+                      backgroundColor: '#2563eb',
+                      borderRadius: 4,
+                      datalabels: { display: false }
+                    },
+                    {
+                      label: 'OT 1.0 (ชม.)',
+                      data: sorted.map(s => Number(s.ot1.toFixed(2))),
+                      backgroundColor: '#10b981',
+                      borderRadius: 4,
+                      datalabels: { display: false }
+                    },
+                    {
+                      label: 'OT 3.0 (ชม.)',
+                      data: sorted.map(s => Number(s.ot30.toFixed(2))),
+                      backgroundColor: '#f59e0b',
+                      borderRadius: 4,
+                      datalabels: { display: false }
+                    }
+                  ]
+                },
+                options: {
+                  responsive: true,
+                  maintainAspectRatio: false,
+                  layout: { padding: { top: 28, right: 8, left: 4, bottom: 2 } },
+                  onClick: (_, elements) => {
+                    if (elements && elements.length > 0) {
+                      const idx = elements[0].index;
+                      if (sorted[idx]) selectOtEmployee(sorted[idx].otName, { openPopup: true });
+                    }
+                  },
+                  plugins: {
+                    otStackedTotalLabels: {
+                      enabled: true,
+                      color: '#0f172a',
+                      font: '800 10.5px "Prompt", sans-serif'
+                    },
+                    legend: { position: 'top', labels: { font: { family: 'Prompt', weight: '700', size: 11 } } },
+                    tooltip: {
+                      callbacks: {
+                        footer: (items) => {
+                          const i = items[0]?.dataIndex;
+                          if (i === undefined || !sorted[i]) return '';
+                          const st = sorted[i];
+                          return `รวม: ${formatHoursDecimal(st.totalOt)} ชม. | ออกโอ: ${st.earlyOutCount} ครั้ง | เข้าเพิ่ม: ${st.extraOtCount} ครั้ง`;
+                        }
+                      }
+                    }
+                  },
+                  scales: {
+                    x: { stacked: true, ticks: { font: { family: 'Prompt', size: 10, weight: '600' } } },
+                    y: { stacked: true, beginAtZero: true, grace: '14%', title: { display: true, text: 'ชั่วโมง OT', font: { family: 'Prompt', weight: '700', size: 11 } } }
+                  }
+                }
+              }
+            };
+            personChartInstance = new Chart(leftCtx, lastLeftChartConfig.config);
+          } else {
+            const prof = employeeProfileMap.get(filters.employee);
+            const pLabel = prof?.nickname ? `${stripThaiTitle(filters.employee)} (${prof.nickname})` : stripThaiTitle(filters.employee);
+            leftTitle.innerHTML = `<i class="fa-solid fa-user-clock text-violet-600"></i><span>แนวโน้ม OT รายเดือนของ ${escHtml(pLabel)}</span>`;
+            leftSub.textContent = 'ชั่วโมง OT รายเดือน พร้อมตัวเลขสรุปบนหัวแท่ง ตลอดปี 2569';
+
+            const empRecords = rawRecords.filter(r => r.otName === filters.employee);
+            const activeMonths = Array.from(new Set(rawRecords.map(r => r.month))).sort((a, b) => a - b);
+            const monthsArr = activeMonths.length ? activeMonths : [1,2,3,4,5,6,7,8,9,10,11];
+
+            const mData = monthsArr.map(m => {
+              const rows = empRecords.filter(r => r.month === m);
+              return {
+                m,
+                ot15: rows.reduce((s, r) => s + r.ot15, 0),
+                ot1: rows.reduce((s, r) => s + r.ot1, 0),
+                ot30: rows.reduce((s, r) => s + r.ot30, 0),
+                early: rows.filter(r => r.isEarlyOutOt).length,
+                extra: rows.filter(r => r.isExtraOt).length
+              };
+            });
+
+            lastLeftChartConfig = {
+              titleText: `แนวโน้ม OT รายเดือน — ${pLabel}`,
+              subtitleText: 'แยกตาม OT 1.5 / OT 1.0 / OT 3.0 ปี 2569',
+              config: {
+                type: 'bar',
+                data: {
+                  labels: mData.map(d => SHORT_TO_LABEL[d.m]),
+                  datasets: [
+                    { label: 'OT 1.5 (ชม.)', data: mData.map(d => Number(d.ot15.toFixed(2))), backgroundColor: '#2563eb', stack: 'hrs', borderRadius: 4, datalabels: { display: false } },
+                    { label: 'OT 1.0 (ชม.)', data: mData.map(d => Number(d.ot1.toFixed(2))), backgroundColor: '#10b981', stack: 'hrs', borderRadius: 4, datalabels: { display: false } },
+                    { label: 'OT 3.0 (ชม.)', data: mData.map(d => Number(d.ot30.toFixed(2))), backgroundColor: '#f59e0b', stack: 'hrs', borderRadius: 4, datalabels: { display: false } }
+                  ]
+                },
+                options: {
+                  responsive: true,
+                  maintainAspectRatio: false,
+                  layout: { padding: { top: 28, right: 8, left: 4, bottom: 2 } },
+                  onClick: (_, elements) => {
+                    if (elements && elements.length > 0 && mData[elements[0].index]) {
+                      document.getElementById('ot-filter-month').value = String(mData[elements[0].index].m);
+                      onOtFilterChange();
+                    }
+                  },
+                  plugins: {
+                    otStackedTotalLabels: {
+                      enabled: true,
+                      color: '#0f172a',
+                      font: '800 11px "Prompt", sans-serif'
+                    },
+                    legend: { position: 'top', labels: { font: { family: 'Prompt', weight: '700', size: 11 } } },
+                    tooltip: {
+                      callbacks: {
+                        footer: (items) => {
+                          const i = items[0]?.dataIndex;
+                          if (i === undefined || !mData[i]) return '';
+                          return `ออกโอ: ${mData[i].early} ครั้ง | เข้าทำโอเพิ่ม: ${mData[i].extra} ครั้ง`;
+                        }
+                      }
+                    }
+                  },
+                  scales: {
+                    x: { stacked: true, ticks: { font: { family: 'Prompt', weight: '700', size: 11 } } },
+                    y: { stacked: true, beginAtZero: true, grace: '14%' }
+                  }
+                }
+              }
+            };
+            personChartInstance = new Chart(leftCtx, lastLeftChartConfig.config);
+          }
+        }
+
+        // ---- Right Chart: Monthly Overview (Hours vs Early Out vs Extra OT) ----
+        const rightCtx = document.getElementById('ot-monthly-chart')?.getContext('2d');
+        if (rightCtx && typeof Chart !== 'undefined') {
+          if (monthlyChartInstance) {
+            monthlyChartInstance.destroy();
+            monthlyChartInstance = null;
+          }
+
+          const scopeRecords = rawRecords.filter(r => {
+            if (hiddenEmployees.has(r.otName)) return false;
+            if (!matchesShiftFilter(r.otName, filters.shift)) return false;
+            if (filters.employee !== 'ALL' && r.otName !== filters.employee) return false;
+            return true;
+          });
+
+          const activeMonths = Array.from(new Set(rawRecords.map(r => r.month))).sort((a, b) => a - b);
+          const monthsList = activeMonths.length ? activeMonths : [1,2,3,4,5,6,7,8,9,10,11];
+
+          const monthlySeries = monthsList.map(m => {
+            const rows = scopeRecords.filter(r => r.month === m);
+            return {
+              m,
+              totalOt: rows.reduce((s, r) => s + r.totalOt, 0),
+              earlyCount: rows.filter(r => r.isEarlyOutOt).length,
+              extraCount: rows.filter(r => r.isExtraOt).length
+            };
+          });
+
+          lastRightChartConfig = {
+            titleText: 'แนวโน้ม OT รายเดือน (ชั่วโมง OT เทียบ ออกโอ & เข้าทำโอเพิ่ม)',
+            subtitleText: filters.employee === 'ALL' ? 'ภาพรวมพนักงาน BHS ที่แสดงผล' : stripThaiTitle(filters.employee),
+            config: {
+              type: 'bar',
+              data: {
+                labels: monthlySeries.map(d => SHORT_TO_LABEL[d.m]),
+                datasets: [
+                  {
+                    type: 'bar',
+                    label: 'ชั่วโมง OT รวม',
+                    data: monthlySeries.map(d => Number(d.totalOt.toFixed(1))),
+                    backgroundColor: monthlySeries.map(d => d.m === filters.month ? '#ea580c' : 'rgba(249, 115, 22, 0.35)'),
+                    borderColor: '#ea580c',
+                    borderWidth: 1.5,
+                    borderRadius: 6,
+                    yAxisID: 'y',
+                    order: 2,
+                    datalabels: {
+                      display: (ctx) => Number(ctx.dataset.data[ctx.dataIndex] || 0) > 0,
+                      anchor: 'end',
+                      align: 'top',
+                      offset: 2,
+                      color: '#9a3412',
+                      font: { family: 'Prompt', weight: '800', size: 10 },
+                      formatter: (v) => v >= 1000 ? `${(v / 1000).toFixed(1)}k` : (v >= 100 ? Math.round(v) : v)
+                    }
+                  },
+                  {
+                    type: 'line',
+                    label: 'ออกโอ (ครั้ง)',
+                    data: monthlySeries.map(d => d.earlyCount),
+                    borderColor: '#e11d48',
+                    backgroundColor: '#e11d48',
+                    borderWidth: 2.5,
+                    pointRadius: 4,
+                    tension: 0.3,
+                    yAxisID: 'y1',
+                    order: 1,
+                    datalabels: {
+                      display: true,
+                      anchor: 'center',
+                      align: 'top',
+                      offset: 6,
+                      color: '#be123c',
+                      backgroundColor: 'rgba(255,255,255,0.92)',
+                      borderColor: '#fda4af',
+                      borderWidth: 1,
+                      borderRadius: 6,
+                      padding: { top: 1, bottom: 1, left: 4, right: 4 },
+                      font: { family: 'Prompt', weight: '800', size: 10 }
+                    }
+                  },
+                  {
+                    type: 'line',
+                    label: 'เข้าทำโอเพิ่ม (ครั้ง)',
+                    data: monthlySeries.map(d => d.extraCount),
+                    borderColor: '#7c3aed',
+                    backgroundColor: '#7c3aed',
+                    borderWidth: 2.5,
+                    pointRadius: 4,
+                    tension: 0.3,
+                    yAxisID: 'y1',
+                    order: 0,
+                    datalabels: {
+                      display: true,
+                      anchor: 'center',
+                      align: 'bottom',
+                      offset: 6,
+                      color: '#6d28d9',
+                      backgroundColor: 'rgba(255,255,255,0.92)',
+                      borderColor: '#c4b5fd',
+                      borderWidth: 1,
+                      borderRadius: 6,
+                      padding: { top: 1, bottom: 1, left: 4, right: 4 },
+                      font: { family: 'Prompt', weight: '800', size: 10 }
+                    }
+                  }
+                ]
+              },
+              options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                layout: { padding: { top: 30, right: 8, left: 4, bottom: 4 } },
+                onClick: (_, elements) => {
+                  if (elements && elements.length > 0 && monthlySeries[elements[0].index]) {
+                    document.getElementById('ot-filter-month').value = String(monthlySeries[elements[0].index].m);
+                    onOtFilterChange();
+                  }
+                },
+                plugins: {
+                  otStackedTotalLabels: { enabled: false },
+                  legend: { position: 'top', labels: { font: { family: 'Prompt', weight: '700', size: 11 } } }
+                },
+                scales: {
+                  x: { ticks: { font: { family: 'Prompt', weight: '700', size: 11 } } },
+                  y: {
+                    type: 'linear',
+                    position: 'left',
+                    beginAtZero: true,
+                    grace: '16%',
+                    title: { display: true, text: 'ชั่วโมง OT', font: { family: 'Prompt', weight: '700', size: 10 } }
+                  },
+                  y1: {
+                    type: 'linear',
+                    position: 'right',
+                    beginAtZero: true,
+                    grace: '22%',
+                    grid: { drawOnChartArea: false },
+                    title: { display: true, text: 'จำนวนครั้ง', font: { family: 'Prompt', weight: '700', size: 10 } }
+                  }
+                }
+              }
+            }
+          };
+          monthlyChartInstance = new Chart(rightCtx, lastRightChartConfig.config);
+        }
+      }
+
+      window.setSummarySort = function (key) {
+        if (summarySort.key === key) {
+          summarySort.dir = summarySort.dir === 'desc' ? 'asc' : 'desc';
+        } else {
+          summarySort.key = key;
+          summarySort.dir = key === 'name' ? 'asc' : 'desc';
+        }
+        renderSummaryTable();
+      };
+
+      window.renderSummaryTable = function () {
+        const tbody = document.getElementById('ot-summary-tbody');
+        const badge = document.getElementById('summary-table-badge');
+        if (!tbody) return;
+
+        const q = String(document.getElementById('ot-summary-search')?.value || '').trim().toLowerCase();
+        const selectedEmp = document.getElementById('ot-filter-employee').value;
+
+        const list = currentEmployeeStats.filter(st => {
+          if (!q) return true;
+          const p = st.profile;
+          return `${st.otName} ${p.nickname} ${p.station} ${p.employeeCode}`.toLowerCase().includes(q);
+        });
+
+        list.sort((a, b) => {
+          let cmp = 0;
+          if (summarySort.key === 'name') {
+            cmp = a.otName.localeCompare(b.otName, 'th');
+          } else {
+            cmp = (a[summarySort.key] || 0) - (b[summarySort.key] || 0);
+          }
+          return summarySort.dir === 'asc' ? cmp : -cmp;
+        });
+
+        if (badge) badge.textContent = `${list.length} คน`;
+
+        if (!list.length) {
+          tbody.innerHTML = `<tr><td colspan="13" class="p-8 text-center text-slate-400 font-bold">ไม่พบรายชื่อพนักงานที่ตรงกับคำค้นหา</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = list.map((st, idx) => {
+          const p = st.profile;
+          const isSelected = selectedEmp === st.otName;
+          const stationHtml = typeof window.getVividStationBadgeHtml === 'function'
+            ? window.getVividStationBadgeHtml(p.station, p.isLeader, { size: 'sm' })
+            : `<span class="px-2 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-bold">${escHtml(p.station)}</span>`;
+
+          const escapedJsName = escHtml(st.otName).replace(/'/g, "\\'");
+
+          return `
+            <tr onclick="selectOtEmployee('${escapedJsName}', { openPopup: true })"
+                class="cursor-pointer transition ${isSelected ? 'bg-orange-50 hover:bg-orange-100/70' : 'hover:bg-slate-50'}">
+              <td class="p-3 text-center font-black text-slate-500">${idx + 1}</td>
+              <td class="p-3">
+                <div class="flex items-center gap-2.5">
+                  ${renderPersonAvatarHtml(p, 'w-9 h-9')}
+                  <div class="min-w-0">
+                    <div class="font-black text-slate-900">
+                      ${escHtml(stripThaiTitle(st.otName))}
+                      ${p.nickname ? `<span class="text-orange-600">(${escHtml(p.nickname)})</span>` : ''}
+                    </div>
+                    <div class="mt-0.5 flex items-center gap-1.5 flex-wrap">
+                      ${stationHtml}
+                      ${p.employeeCode ? `<span class="font-mono text-[10px] text-slate-400">${escHtml(p.employeeCode)}</span>` : ''}
+                    </div>
+                  </div>
+                </div>
+              </td>
+              <td class="p-3 text-center">${renderShiftPill(p.shift)}</td>
+              <td class="p-3 text-right font-bold text-slate-700">${st.monSatNormalDays} วัน</td>
+              <td class="p-3 text-right font-bold text-blue-700">${formatHoursDecimal(st.ot15)}</td>
+              <td class="p-3 text-right font-bold text-emerald-700">${formatHoursDecimal(st.ot1)}</td>
+              <td class="p-3 text-right font-bold text-amber-700">${formatHoursDecimal(st.ot30)}</td>
+              <td class="p-3 text-right font-black text-slate-900 bg-slate-50/70">${formatHoursDecimal(st.totalOt)} ชม.</td>
+              <td class="p-3 text-center">
+                <span class="px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold">${st.normal4hCount} วัน</span>
+              </td>
+              <td class="p-3 text-center">
+                ${st.earlyOutCount > 0
+                  ? `<span class="px-2 py-0.5 rounded-lg bg-rose-100 text-rose-800 border border-rose-300 font-black">${st.earlyOutCount} ครั้ง <span class="font-semibold">(-${formatHoursDecimal(st.earlyOutLostHours)} ชม.)</span></span>`
+                  : `<span class="text-slate-300 font-bold">0</span>`}
+              </td>
+              <td class="p-3 text-center">
+                ${st.extraOtCount > 0
+                  ? `<span class="px-2 py-0.5 rounded-lg bg-violet-100 text-violet-800 border border-violet-300 font-black">${st.extraOtCount} ครั้ง <span class="font-semibold">(+${formatHoursDecimal(st.extraOtHours)} ชม.)</span></span>`
+                  : `<span class="text-slate-300 font-bold">0</span>`}
+              </td>
+              <td class="p-3 text-center font-bold text-amber-700">${st.holidayDays > 0 ? `${st.holidayDays} วัน` : '-'}</td>
+              <td class="p-3 text-center whitespace-nowrap">
+                <div class="inline-flex items-center gap-1">
+                  <button type="button" onclick="event.stopPropagation(); selectOtEmployee('${escapedJsName}', { openPopup: true })" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-orange-600 hover:text-white text-slate-700 font-bold text-[11px] transition cursor-pointer" title="เปิดป๊อปอัพ & ดูรายวัน">
+                    <i class="fa-solid fa-eye mr-1"></i>เจาะลึก
+                  </button>
+                  <button type="button" onclick="event.stopPropagation(); toggleHideEmployee('${escapedJsName}', true)" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-amber-100 text-slate-500 hover:text-amber-700 inline-flex items-center justify-center transition cursor-pointer" title="ซ่อนคนนี้">
+                    <i class="fa-solid fa-eye-slash text-[11px]"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      };
+
+      window.resetDailyLimitAndRender = function () {
+        dailyRowLimit = 100;
+        renderDailyLogTable();
+      };
+
+      window.showMoreDailyRows = function (addCount) {
+        dailyRowLimit = Math.min(currentFilteredRecords.length + 100, dailyRowLimit + addCount);
+        renderDailyLogTable();
+      };
+
+      window.renderDailyLogTable = function () {
+        const tbody = document.getElementById('ot-daily-tbody');
+        const badge = document.getElementById('daily-log-badge');
+        const footer = document.getElementById('ot-daily-footer');
+        if (!tbody) return;
+
+        const q = String(document.getElementById('ot-daily-search')?.value || '').trim().toLowerCase();
+        const rows = currentFilteredRecords.filter(r => {
+          if (!q) return true;
+          const prof = employeeProfileMap.get(r.otName);
+          return `${r.dateRaw} ${r.otName} ${prof?.nickname || ''} ${prof?.station || ''} ${r.workShiftName} ${r.statusReason}`.toLowerCase().includes(q);
+        });
+
+        if (badge) badge.textContent = `${rows.length.toLocaleString('th-TH')} รายการ`;
+
+        if (!rows.length) {
+          tbody.innerHTML = `<tr><td colspan="13" class="p-8 text-center text-slate-400 font-bold">ไม่มีข้อมูลรายวันตามตัวกรองที่เลือก</td></tr>`;
+          if (footer) footer.classList.add('hidden');
+          return;
+        }
+
+        const sliced = rows.slice(0, dailyRowLimit);
+        if (footer) {
+          footer.classList.toggle('hidden', rows.length <= dailyRowLimit);
+        }
+
+        tbody.innerHTML = sliced.map((r, idx) => {
+          const p = employeeProfileMap.get(r.otName) || { otName: r.otName, shortName: stripThaiTitle(r.otName), nickname: '', shift: '-', station: 'BHS', isLeader: false, avatarUrl: resolveAvatarUrl('', r.otName), fallbackUrl: resolveAvatarUrl('', r.otName) };
+          const rowHighlight = r.isEarlyOutOt ? 'bg-rose-50/40' : r.isExtraOt ? 'bg-violet-50/40' : r.isLateDeduct ? 'bg-amber-50/50' : '';
+          const escapedJsName = escHtml(r.otName).replace(/'/g, "\\'");
+
+          return `
+            <tr class="hover:bg-slate-50 transition ${rowHighlight}">
+              <td class="p-2.5 text-center font-mono text-slate-400">${idx + 1}</td>
+              <td class="p-2.5 font-bold text-slate-800 whitespace-nowrap">${escHtml(r.dateLabel)}</td>
+              <td class="p-2.5 text-center font-black ${r.weekday === 'อา.' ? 'text-rose-600' : 'text-slate-700'}">${escHtml(r.weekday)}</td>
+              <td class="p-2.5">
+                <div class="flex items-center gap-2 cursor-pointer" onclick="selectOtEmployee('${escapedJsName}', { openPopup: true })">
+                  ${renderPersonAvatarHtml(p, 'w-7 h-7 rounded-lg')}
+                  <span class="font-bold text-slate-900 hover:text-orange-600 transition">${escHtml(stripThaiTitle(r.otName))}</span>
+                  ${p.nickname ? `<span class="text-[11px] font-bold text-orange-600">(${escHtml(p.nickname)})</span>` : ''}
+                  ${renderShiftPill(p.shift)}
+                </div>
+              </td>
+              <td class="p-2.5">${renderWorkShiftBadgeHtml(r)}</td>
+              <td class="p-2.5 text-center">
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-black ${r.dayType === 'N' ? 'bg-slate-100 text-slate-700' : 'bg-blue-100 text-blue-800'}">${escHtml(r.dayType)}</span>
+              </td>
+              <td class="p-2.5 text-center font-mono font-semibold ${r.isLateIn && r.dayType === 'N' ? 'text-amber-700 font-black' : 'text-slate-700'}">${escHtml(r.checkIn)}</td>
+              <td class="p-2.5 text-center font-mono font-semibold text-slate-700">${escHtml(r.checkOut)}</td>
+              <td class="p-2.5 text-right font-mono ${r.ot1 > 0 ? 'font-bold text-emerald-700' : 'text-slate-300'}">${r.ot1 > 0 ? formatHoursDecimal(r.ot1, 1) : '-'}</td>
+              <td class="p-2.5 text-right font-mono ${r.isEarlyOutOt ? 'font-black text-rose-700' : r.isExtraOt ? 'font-black text-violet-700' : r.isLateDeduct ? 'font-black text-amber-700' : r.ot15 > 0 ? 'font-bold text-blue-700' : 'text-slate-300'}">${r.ot15 > 0 ? formatHoursDecimal(r.ot15, 1) : '0.0'}</td>
+              <td class="p-2.5 text-right font-mono ${r.ot30 > 0 ? 'font-bold text-amber-700' : 'text-slate-300'}">${r.ot30 > 0 ? formatHoursDecimal(r.ot30, 1) : '-'}</td>
+              <td class="p-2.5 text-right font-mono font-black text-slate-900">${formatHoursDecimal(r.totalOt, 1)}</td>
+              <td class="p-2.5 text-center whitespace-nowrap">${getStatusBadgeHtml(r, true)}</td>
+            </tr>
+          `;
+        }).join('');
+      };
+
+      window.renderAll = function () {
+        renderHiddenBanner();
+        const filters = getActiveFilters();
+
+        const monthsWithData = Array.from(new Set(rawRecords.map(r => r.month))).sort((a, b) => a - b);
+        const maxM = monthsWithData.length ? monthsWithData[monthsWithData.length - 1] : 11;
+        const periodLabel = filters.month === 0
+          ? `สะสมทั้งปี 2569 (ม.ค. – ${SHORT_TO_LABEL[maxM] || 'ธ.ค.'})`
+          : `เดือน ${THAI_MONTH_FULL[filters.month] || ''} 2569`;
+        const empLabel = filters.employee === 'ALL' ? 'ทุกคน' : stripThaiTitle(filters.employee);
+        const shiftLabel = filters.shift === 'ALL' ? '' : ` • กะ ${filters.shift}`;
+        document.getElementById('ot-period-badge').textContent = `${periodLabel}${shiftLabel} • ${empLabel}`;
+
+        const monthShiftRecords = rawRecords.filter(r => {
+          if (hiddenEmployees.has(r.otName)) return false;
+          if (filters.month !== 0 && r.month !== filters.month) return false;
+          if (!matchesShiftFilter(r.otName, filters.shift)) return false;
+          return true;
+        });
+
+        currentTeamStatsForBoards = computePerEmployeeStats(monthShiftRecords);
+
+        currentFilteredRecords = monthShiftRecords.filter(r => {
+          if (filters.employee !== 'ALL' && r.otName !== filters.employee) return false;
+          if (filters.status !== 'ALL' && r.statusCode !== filters.status) return false;
+          return true;
+        });
+
+        currentEmployeeStats = computePerEmployeeStats(currentFilteredRecords);
+
+        // KPIs
+        const sumTotalOt = currentFilteredRecords.reduce((s, r) => s + r.totalOt, 0);
+        const sumOt15 = currentFilteredRecords.reduce((s, r) => s + r.ot15, 0);
+        const sumOt1 = currentFilteredRecords.reduce((s, r) => s + r.ot1, 0);
+        const sumOt30 = currentFilteredRecords.reduce((s, r) => s + r.ot30, 0);
+        const empCount = currentEmployeeStats.length;
+        const avgOt = empCount > 0 ? (sumTotalOt / empCount) : 0;
+
+        const earlyRows = currentFilteredRecords.filter(r => r.isEarlyOutOt);
+        const earlyLostHrs = earlyRows.reduce((s, r) => s + r.earlyOutLostHours, 0);
+
+        const extraRows = currentFilteredRecords.filter(r => r.isExtraOt);
+        const extraAddHrs = extraRows.reduce((s, r) => s + r.extraOtHours, 0);
+
+        const holidayRows = currentFilteredRecords.filter(r => r.isHolidayWork);
+        const holidayHrs = holidayRows.reduce((s, r) => s + (r.ot1 + r.ot30 + r.ot15), 0);
+
+        document.getElementById('kpi-ot-total-hrs').textContent = `${formatHoursDecimal(sumTotalOt)} ชม.`;
+        document.getElementById('kpi-ot-breakdown').textContent = `OT 1.5: ${formatHoursDecimal(sumOt15)} | OT 1.0: ${formatHoursDecimal(sumOt1)} | OT 3.0: ${formatHoursDecimal(sumOt30)}`;
+
+        document.getElementById('kpi-ot-emp-count').textContent = `${empCount} คน`;
+        document.getElementById('kpi-ot-avg-hrs').textContent = `เฉลี่ย ${formatHoursDecimal(avgOt)} ชม./คน`;
+
+        document.getElementById('kpi-ot-early-count').textContent = `${earlyRows.length.toLocaleString('th-TH')} ครั้ง`;
+        document.getElementById('kpi-ot-early-lost').textContent = `ขาดรวม -${formatHoursDecimal(earlyLostHrs)} ชม.`;
+
+        document.getElementById('kpi-ot-extra-count').textContent = `${extraRows.length.toLocaleString('th-TH')} ครั้ง`;
+        document.getElementById('kpi-ot-extra-hrs').textContent = `ชั่วโมงเพิ่มพิเศษ +${formatHoursDecimal(extraAddHrs)} ชม.`;
+
+        document.getElementById('kpi-ot-holiday-days').textContent = `${holidayRows.length.toLocaleString('th-TH')} วัน`;
+        document.getElementById('kpi-ot-holiday-hrs').textContent = `OT วันหยุด ${formatHoursDecimal(holidayHrs)} ชม.`;
+
+        const hiddenNote = hiddenEmployees.size > 0 ? ` (ซ่อนอยู่ ${hiddenEmployees.size} คน)` : '';
+        document.getElementById('ot-records-summary').textContent = `แสดง ${currentFilteredRecords.length.toLocaleString('th-TH')} รายการ${hiddenNote}`;
+
+        // 4 Leaderboards
+        const teamAvgOt = currentTeamStatsForBoards.length
+          ? currentTeamStatsForBoards.reduce((s, x) => s + x.totalOt, 0) / currentTeamStatsForBoards.length
+          : 0;
+        const rankMaxList = [...currentTeamStatsForBoards].sort((a, b) => (b.totalOt - a.totalOt) || (b.ot15 - a.ot15));
+        const rankMinList = [...currentTeamStatsForBoards].sort((a, b) => (a.totalOt - b.totalOt) || (a.ot15 - a.ot15));
+        const rankEarlyList = [...currentTeamStatsForBoards].sort((a, b) => (b.earlyOutCount - a.earlyOutCount) || (b.earlyOutLostHours - a.earlyOutLostHours));
+        const rankExtraList = [...currentTeamStatsForBoards].sort((a, b) => (b.extraOtCount - a.extraOtCount) || (b.extraOtHours - a.extraOtHours));
+
+        renderLeaderboard('board-rank-max', rankMaxList, 'max', teamAvgOt);
+        renderLeaderboard('board-rank-min', rankMinList, 'min', teamAvgOt);
+        renderLeaderboard('board-rank-early', rankEarlyList, 'early', teamAvgOt);
+        renderLeaderboard('board-rank-extra', rankExtraList, 'extra', teamAvgOt);
+
+        renderPersonSpotlight(filters.employee, currentTeamStatsForBoards);
+        renderCharts(filters, currentTeamStatsForBoards);
+        renderSummaryTable();
+        renderDailyLogTable();
+
+        if (window.DashboardMotion) {
+          setTimeout(() => {
+            window.DashboardMotion.refresh?.();
+            window.DashboardMotion.replayAllCountUps?.();
+          }, 40);
+        }
+      };
+
+      window.onOtFilterChange = function () {
+        dailyRowLimit = 100;
+        renderAll();
+      };
+
+      // ==========================================
+      // Person Detail Popup Modal + Below Sync
+      // ==========================================
+      window.selectOtEmployee = function (otName, options = {}) {
+        const opts = typeof options === 'boolean' ? { scrollToLog: options } : (options || {});
+        const sel = document.getElementById('ot-filter-employee');
+        if (!sel) return;
+
+        sel.value = otName;
+        dailyRowLimit = 100;
+        renderAll();
+
+        if (otName !== 'ALL' && opts.openPopup) {
+          openPersonDetailModal(otName);
+        } else if (opts.scrollToLog) {
+          document.getElementById('ot-daily-log-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      };
+
+      window.openPersonDetailModal = function (otName) {
+        activeModalEmpName = otName;
+        activeModalStatusTab = 'ALL';
+        const modal = document.getElementById('ot-person-modal');
+        if (!modal) return;
+        modal.classList.remove('hidden');
+        renderPersonModalContent();
+      };
+
+      window.closePersonDetailModal = function () {
+        const modal = document.getElementById('ot-person-modal');
+        if (modal) modal.classList.add('hidden');
+      };
+
+      window.continueViewingPersonBelow = function () {
+        closePersonDetailModal();
+        setTimeout(() => {
+          const target = document.getElementById('ot-person-spotlight') || document.getElementById('ot-daily-log-section');
+          if (target && !target.classList.contains('hidden')) {
+            target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          } else {
+            document.getElementById('ot-daily-log-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        }, 120);
+      };
+
+      window.setModalStatusTab = function (code) {
+        activeModalStatusTab = code;
+        renderPersonModalTable();
+      };
+
+      function renderPersonModalContent() {
+        const otName = activeModalEmpName;
+        if (!otName) return;
+
+        const filters = getActiveFilters();
+        const st = currentTeamStatsForBoards.find(x => x.otName === otName);
+        const prof = employeeProfileMap.get(otName) || {
+          otName, displayName: otName, shortName: stripThaiTitle(otName),
+          nickname: '', shift: '-', station: 'BHS', isLeader: false,
+          employeeCode: '', avatarUrl: resolveAvatarUrl('', otName), fallbackUrl: resolveAvatarUrl('', otName)
+        };
+        const ranks = computePersonRanks(otName, currentTeamStatsForBoards);
+        const stationHtml = typeof window.getVividStationBadgeHtml === 'function'
+          ? window.getVividStationBadgeHtml(prof.station, prof.isLeader, { size: 'md' })
+          : `<span class="px-2.5 py-1 rounded-lg bg-slate-700 text-white text-xs font-bold">${escHtml(prof.station)}</span>`;
+        const escapedJsName = escHtml(otName).replace(/'/g, "\\'");
+
+        const periodText = filters.month === 0 ? 'สะสมทั้งปี 2569' : `เดือน ${THAI_MONTH_FULL[filters.month] || ''} 2569`;
+
+        // Modal Header
+        document.getElementById('ot-modal-header').innerHTML = `
+          <div class="flex items-center gap-4">
+            ${renderPersonAvatarHtml(prof, 'w-16 h-16 border-amber-400')}
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/40 text-[11px] font-black">${escHtml(periodText)}</span>
+                ${prof.employeeCode ? `<span class="font-mono text-xs text-slate-300 font-bold">#${escHtml(prof.employeeCode)}</span>` : ''}
+                ${renderShiftPill(prof.shift)}
+                ${stationHtml}
+              </div>
+              <h3 class="text-xl sm:text-2xl font-black text-white mt-1">
+                ${escHtml(otName)} ${prof.nickname ? `<span class="text-amber-400">(${escHtml(prof.nickname)})</span>` : ''}
+              </h3>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button type="button" onclick="captureElementUltraSharp('ot-person-modal-capture', 'OT_${escHtml(prof.shortName)}_4K')" class="px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-black transition flex items-center gap-1.5 cursor-pointer">
+              <i class="fa-solid fa-camera-retro"></i> 4K ภาพคนนี้
+            </button>
+            <button type="button" onclick="toggleHideEmployee('${escapedJsName}', true); closePersonDetailModal();" class="px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 text-amber-200 border border-amber-400/40 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+              <i class="fa-solid fa-eye-slash"></i> ซ่อนคนนี้
+            </button>
+            <button type="button" onclick="closePersonDetailModal()" class="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 text-white font-black flex items-center justify-center transition cursor-pointer">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+        `;
+
+        // Ranks & KPI strip
+        const totalOt = st ? st.totalOt : 0;
+        const ot15 = st ? st.ot15 : 0;
+        const ot1 = st ? st.ot1 : 0;
+        const ot30 = st ? st.ot30 : 0;
+        const earlyCnt = st ? st.earlyOutCount : 0;
+        const earlyLost = st ? st.earlyOutLostHours : 0;
+        const extraCnt = st ? st.extraOtCount : 0;
+        const extraHrs = st ? st.extraOtHours : 0;
+        const holDays = st ? st.holidayDays : 0;
+
+        document.getElementById('ot-modal-ranks-kpis').innerHTML = `
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3 text-center">
+              <div class="text-[11px] font-bold text-amber-700">อันดับทำ OT มากสุด</div>
+              <div class="text-xl font-black text-amber-900 mt-0.5">#${ranks.rankMax} <span class="text-xs text-slate-500">/ ${ranks.totalWorkers}</span></div>
+            </div>
+            <div class="bg-sky-50 border border-sky-200 rounded-2xl p-3 text-center">
+              <div class="text-[11px] font-bold text-sky-700">อันดับทำ OT น้อยสุด</div>
+              <div class="text-xl font-black text-sky-900 mt-0.5">#${ranks.rankMin} <span class="text-xs text-slate-500">/ ${ranks.totalWorkers}</span></div>
+            </div>
+            <div class="bg-rose-50 border border-rose-200 rounded-2xl p-3 text-center">
+              <div class="text-[11px] font-bold text-rose-700">อันดับ "ออกโอ"</div>
+              <div class="text-xl font-black text-rose-800 mt-0.5">#${ranks.rankEarly} <span class="text-xs font-bold text-rose-600">(${earlyCnt} ครั้ง)</span></div>
+            </div>
+            <div class="bg-violet-50 border border-violet-200 rounded-2xl p-3 text-center">
+              <div class="text-[11px] font-bold text-violet-700">อันดับ "เข้าทำโอเพิ่ม"</div>
+              <div class="text-xl font-black text-violet-800 mt-0.5">#${ranks.rankExtra} <span class="text-xs font-bold text-violet-600">(${extraCnt} ครั้ง)</span></div>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-xs">
+            <div class="bg-white border border-slate-200 rounded-xl p-2.5">
+              <div class="text-slate-500 font-bold text-[10px]">OT รวมทั้งหมด</div>
+              <div class="text-base font-black text-blue-700">${formatHoursDecimal(totalOt)} ชม.</div>
+            </div>
+            <div class="bg-white border border-slate-200 rounded-xl p-2.5">
+              <div class="text-slate-500 font-bold text-[10px]">OT 1.5 / 1.0 / 3.0</div>
+              <div class="font-black text-slate-800 mt-0.5">${formatHoursDecimal(ot15)} / ${formatHoursDecimal(ot1)} / ${formatHoursDecimal(ot30)}</div>
+            </div>
+            <div class="bg-white border border-slate-200 rounded-xl p-2.5">
+              <div class="text-slate-500 font-bold text-[10px]">ออกโอ (จ.-ส. ก่อนเลิกกะ)</div>
+              <div class="text-base font-black text-rose-700">${earlyCnt} ครั้ง (-${formatHoursDecimal(earlyLost)} ชม.)</div>
+            </div>
+            <div class="bg-white border border-slate-200 rounded-xl p-2.5">
+              <div class="text-slate-500 font-bold text-[10px]">เข้าทำโอเพิ่ม (&gt;4 ชม.)</div>
+              <div class="text-base font-black text-violet-700">${extraCnt} ครั้ง (+${formatHoursDecimal(extraHrs)} ชม.)</div>
+            </div>
+            <div class="bg-white border border-slate-200 rounded-xl p-2.5">
+              <div class="text-slate-500 font-bold text-[10px]">ทำงานวันหยุด (H)</div>
+              <div class="text-base font-black text-amber-700">${holDays} วัน</div>
+            </div>
+          </div>
+        `;
+
+        // Modal Monthly Chart
+        const mCtx = document.getElementById('ot-modal-chart')?.getContext('2d');
+        if (mCtx && typeof Chart !== 'undefined') {
+          if (modalChartInstance) {
+            modalChartInstance.destroy();
+            modalChartInstance = null;
+          }
+          const activeMonths = Array.from(new Set(rawRecords.map(r => r.month))).sort((a, b) => a - b);
+          const empAll = rawRecords.filter(r => r.otName === otName);
+          const mSeries = activeMonths.map(m => {
+            const rows = empAll.filter(r => r.month === m);
+            return {
+              m,
+              ot15: rows.reduce((s, r) => s + r.ot15, 0),
+              ot1: rows.reduce((s, r) => s + r.ot1, 0),
+              ot30: rows.reduce((s, r) => s + r.ot30, 0)
+            };
+          });
+          modalChartInstance = new Chart(mCtx, {
+            type: 'bar',
+            data: {
+              labels: mSeries.map(d => SHORT_TO_LABEL[d.m]),
+              datasets: [
+                { label: 'OT 1.5 (ชม.)', data: mSeries.map(d => Number(d.ot15.toFixed(1))), backgroundColor: '#2563eb', stack: 'm', borderRadius: 4, datalabels: { display: false } },
+                { label: 'OT 1.0 (ชม.)', data: mSeries.map(d => Number(d.ot1.toFixed(1))), backgroundColor: '#10b981', stack: 'm', borderRadius: 4, datalabels: { display: false } },
+                { label: 'OT 3.0 (ชม.)', data: mSeries.map(d => Number(d.ot30.toFixed(1))), backgroundColor: '#f59e0b', stack: 'm', borderRadius: 4, datalabels: { display: false } }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              layout: { padding: { top: 24 } },
+              plugins: {
+                otStackedTotalLabels: { enabled: true, color: '#0f172a', font: '800 10.5px "Prompt", sans-serif' },
+                legend: { position: 'top', labels: { font: { family: 'Prompt', weight: '700', size: 10 } } }
+              },
+              scales: {
+                x: { stacked: true, ticks: { font: { family: 'Prompt', weight: '700', size: 10 } } },
+                y: { stacked: true, beginAtZero: true, grace: '15%' }
+              }
+            }
+          });
+        }
+
+        renderPersonModalTable();
+      }
+
+      function renderPersonModalTable() {
+        const otName = activeModalEmpName;
+        if (!otName) return;
+        const filters = getActiveFilters();
+
+        const baseRows = rawRecords.filter(r => {
+          if (r.otName !== otName) return false;
+          if (filters.month !== 0 && r.month !== filters.month) return false;
+          return true;
+        });
+
+        const tabs = [
+          { code: 'ALL', label: `ทั้งหมด (${baseRows.length})` },
+          { code: 'EARLY_OUT', label: `ออกโอ (${baseRows.filter(r => r.isEarlyOutOt).length})` },
+          { code: 'EXTRA_OT', label: `เข้าทำโอเพิ่ม (${baseRows.filter(r => r.isExtraOt).length})` },
+          { code: 'LATE_DEDUCT', label: `อยู่ครบ/หัก OT (${baseRows.filter(r => r.isLateDeduct).length})` },
+          { code: 'HOLIDAY', label: `วันหยุด (${baseRows.filter(r => r.isHolidayWork).length})` }
+        ];
+
+        document.getElementById('ot-modal-status-tabs').innerHTML = tabs.map(t => `
+          <button type="button" onclick="setModalStatusTab('${t.code}')" class="px-2.5 py-1 rounded-lg font-bold transition cursor-pointer ${activeModalStatusTab === t.code ? 'bg-orange-600 text-white shadow-2xs' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}">
+            ${t.label}
+          </button>
+        `).join('');
+
+        const rows = activeModalStatusTab === 'ALL'
+          ? baseRows
+          : baseRows.filter(r => r.statusCode === activeModalStatusTab);
+
+        document.getElementById('ot-modal-daily-count').textContent = `${rows.length} วัน`;
+        const tbody = document.getElementById('ot-modal-daily-tbody');
+        if (!rows.length) {
+          tbody.innerHTML = `<tr><td colspan="10" class="p-6 text-center text-slate-400 font-bold">ไม่มีรายการในหมวดที่เลือก</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = rows.map(r => `
+          <tr class="hover:bg-slate-50 ${r.isEarlyOutOt ? 'bg-rose-50/40' : r.isExtraOt ? 'bg-violet-50/40' : r.isLateDeduct ? 'bg-amber-50/50' : ''}">
+            <td class="p-2.5 font-bold text-slate-800 whitespace-nowrap">${escHtml(r.dateLabel)}</td>
+            <td class="p-2.5 text-center font-black ${r.weekday === 'อา.' ? 'text-rose-600' : 'text-slate-700'}">${escHtml(r.weekday)}</td>
+            <td class="p-2.5">${renderWorkShiftBadgeHtml(r)}</td>
+            <td class="p-2.5 text-center font-mono font-semibold text-slate-700">${escHtml(r.checkIn)}</td>
+            <td class="p-2.5 text-center font-mono font-semibold text-slate-700">${escHtml(r.checkOut)}</td>
+            <td class="p-2.5 text-right font-mono">${r.ot1 > 0 ? formatHoursDecimal(r.ot1, 1) : '-'}</td>
+            <td class="p-2.5 text-right font-mono font-black ${r.isEarlyOutOt ? 'text-rose-700' : r.isExtraOt ? 'text-violet-700' : 'text-blue-700'}">${formatHoursDecimal(r.ot15, 1)}</td>
+            <td class="p-2.5 text-right font-mono">${r.ot30 > 0 ? formatHoursDecimal(r.ot30, 1) : '-'}</td>
+            <td class="p-2.5 text-right font-mono font-black text-slate-900">${formatHoursDecimal(r.totalOt, 1)}</td>
+            <td class="p-2.5 text-center whitespace-nowrap">${getStatusBadgeHtml(r, true)}</td>
+          </tr>
+        `).join('');
+      }
+
+      // ==========================================
+      // Hide / Show Employees Controls
+      // ==========================================
+      window.toggleHideEmployee = function (otName, forceHide = null) {
+        const shouldHide = forceHide !== null ? forceHide : !hiddenEmployees.has(otName);
+        if (shouldHide) hiddenEmployees.add(otName);
+        else hiddenEmployees.delete(otName);
+
+        saveHiddenEmployeesSet();
+        populateSelectors();
+        renderAll();
+        if (!document.getElementById('ot-visibility-modal').classList.contains('hidden')) {
+          renderVisibilityList();
+        }
+        window.ActionToast?.info(
+          shouldHide ? 'ซ่อนรายชื่อแล้ว' : 'เปิดแสดงรายชื่อแล้ว',
+          stripThaiTitle(otName),
+          2000
+        );
+      };
+
+      window.showAllEmployees = function () {
+        hiddenEmployees.clear();
+        saveHiddenEmployeesSet();
+        populateSelectors();
+        renderAll();
+        if (!document.getElementById('ot-visibility-modal').classList.contains('hidden')) {
+          renderVisibilityList();
+        }
+        window.ActionToast?.success('เปิดแสดงพนักงานทุกคนแล้ว', `แสดงครบ ${allOtEmployeeNames.length} คน`, 2200);
+      };
+
+      window.hideOfficeGroup = function () {
+        let added = 0;
+        for (const name of allOtEmployeeNames) {
+          const p = employeeProfileMap.get(name);
+          const st = String(p?.station || '').toUpperCase();
+          if (st.includes('สำนักงาน') || st === 'HOST') {
+            hiddenEmployees.add(name);
+            added++;
+          }
+        }
+        saveHiddenEmployeesSet();
+        populateSelectors();
+        renderAll();
+        renderVisibilityList();
+        window.ActionToast?.info('ซ่อนกลุ่มสำนักงาน/หัวหน้าแล้ว', `กำลังซ่อน ${hiddenEmployees.size} คน`, 2200);
+      };
+
+      window.openVisibilityModal = function () {
+        document.getElementById('ot-visibility-modal')?.classList.remove('hidden');
+        renderVisibilityList();
+      };
+
+      window.closeVisibilityModal = function () {
+        document.getElementById('ot-visibility-modal')?.classList.add('hidden');
+      };
+
+      window.renderVisibilityList = function () {
+        const box = document.getElementById('ot-visibility-list');
+        const statusEl = document.getElementById('ot-vis-status-summary');
+        if (!box) return;
+
+        const q = String(document.getElementById('ot-vis-search')?.value || '').trim().toLowerCase();
+        const filtered = allOtEmployeeNames.filter(name => {
+          if (!q) return true;
+          const p = employeeProfileMap.get(name);
+          return `${name} ${p?.nickname || ''} ${p?.station || ''} ${p?.shift || ''}`.toLowerCase().includes(q);
+        });
+
+        const visibleCnt = allOtEmployeeNames.length - hiddenEmployees.size;
+        if (statusEl) {
+          statusEl.textContent = `กำลังแสดงผล ${visibleCnt} / ${allOtEmployeeNames.length} คน (ซ่อนอยู่ ${hiddenEmployees.size} คน)`;
+        }
+
+        box.innerHTML = filtered.map(name => {
+          const p = employeeProfileMap.get(name) || { otName: name, shortName: stripThaiTitle(name), nickname: '', shift: '-', station: 'BHS', isLeader: false, avatarUrl: resolveAvatarUrl('', name), fallbackUrl: resolveAvatarUrl('', name) };
+          const isHidden = hiddenEmployees.has(name);
+          const stationHtml = typeof window.getVividStationBadgeHtml === 'function'
+            ? window.getVividStationBadgeHtml(p.station, p.isLeader, { size: 'sm' })
+            : `<span class="px-2 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-bold">${escHtml(p.station)}</span>`;
+          const escapedJsName = escHtml(name).replace(/'/g, "\\'");
+
+          return `
+            <div onclick="toggleHideEmployee('${escapedJsName}')" class="p-3 rounded-2xl border ${isHidden ? 'border-amber-300 bg-amber-50/50 opacity-75' : 'border-slate-200 bg-slate-50/60 hover:bg-white'} flex items-center justify-between gap-3 cursor-pointer transition">
+              <div class="flex items-center gap-3 min-w-0">
+                ${renderPersonAvatarHtml(p, 'w-10 h-10')}
+                <div class="min-w-0">
+                  <div class="font-black text-sm text-slate-900 truncate">
+                    ${escHtml(stripThaiTitle(name))} ${p.nickname ? `<span class="text-orange-600">(${escHtml(p.nickname)})</span>` : ''}
+                  </div>
+                  <div class="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                    ${stationHtml}
+                    ${renderShiftPill(p.shift)}
+                  </div>
+                </div>
+              </div>
+              <span class="px-3 py-1.5 rounded-xl text-xs font-black shrink-0 ${isHidden ? 'bg-amber-600 text-white' : 'bg-emerald-600 text-white'}">
+                <i class="fa-solid ${isHidden ? 'fa-eye-slash' : 'fa-eye'} mr-1"></i>
+                ${isHidden ? 'ซ่อนอยู่ (คลิกเปิด)' : 'กำลังแสดง (คลิกซ่อน)'}
+              </span>
+            </div>
+          `;
+        }).join('');
+      };
+
+      // ==========================================
+      // Ultra-Sharp 4K Image Capture Suite
+      // ==========================================
+      window.captureElementUltraSharp = async function (elementId, filenamePrefix, options = {}) {
+        const target = document.getElementById(elementId);
+        if (!target || typeof html2canvas === 'undefined') return;
+
+        window.ActionToast?.info('กำลังประมวลผลภาพ 4K คมชัดสูงสุด...', 'กรุณารอสักครู่', 2600);
+
+        // Temporarily expand scroll boxes if requested
+        const expandedEls = [];
+        if (options.expandRankScroll) {
+          target.querySelectorAll('.ot-rank-scroll').forEach(el => {
+            expandedEls.push({ el, maxH: el.style.maxHeight, overflow: el.style.overflow });
+            el.style.maxHeight = 'none';
+            el.style.overflow = 'visible';
+          });
+        }
+
+        try {
+          const maxDim = Math.max(target.scrollWidth || target.offsetWidth, target.scrollHeight || target.offsetHeight, 100);
+          const safeScale = Math.max(2, Math.min(4, Math.floor(15000 / maxDim)));
+
+          const canvas = await html2canvas(target, {
+            scale: safeScale,
+            useCORS: true,
+            allowTaint: false,
+            backgroundColor: '#f1f5f9',
+            logging: false
+          });
+
+          const link = document.createElement('a');
+          link.download = `${filenamePrefix}_${new Date().toISOString().slice(0, 10)}.png`;
+          link.href = canvas.toDataURL('image/png', 1.0);
+          link.click();
+        } catch (e) {
+          window.ActionToast?.error('ไม่สามารถบันทึกภาพได้', e.message || '');
+        } finally {
+          expandedEls.forEach(item => {
+            item.el.style.maxHeight = item.maxH;
+            item.el.style.overflow = item.overflow;
+          });
+        }
+      };
+
+      window.captureChart4K = async function (side) {
+        const meta = side === 'left' ? lastLeftChartConfig : lastRightChartConfig;
+        if (!meta || typeof Chart === 'undefined') {
+          window.ActionToast?.warning('ไม่พบกราฟสำหรับบันทึก');
+          return;
+        }
+        window.ActionToast?.info('กำลังเรนเดอร์กราฟความละเอียด 4K (2880×1560 px)...', meta.titleText, 2400);
+
+        const W = 2880;
+        const H = 1560;
+        const HEADER_H = 190;
+
+        // 1. Render Chart cleanly onto high-res offscreen canvas
+        const chartCanvas = document.createElement('canvas');
+        chartCanvas.width = W - 120;
+        chartCanvas.height = H - HEADER_H - 70;
+        const chartCtx = chartCanvas.getContext('2d');
+
+        const clonedConfig = {
+          type: meta.config.type,
+          data: JSON.parse(JSON.stringify(meta.config.data)),
+          options: {
+            ...meta.config.options,
+            responsive: false,
+            animation: false,
+            devicePixelRatio: 1,
+            layout: { padding: { top: 64, right: 32, left: 24, bottom: 16 } },
+            plugins: {
+              ...meta.config.options.plugins,
+              legend: {
+                position: 'top',
+                labels: { font: { family: 'Prompt', weight: '700', size: 24 }, padding: 24 }
+              },
+              otStackedTotalLabels: meta.config.options?.plugins?.otStackedTotalLabels?.enabled
+                ? { enabled: true, color: '#0f172a', font: '800 22px "Prompt", sans-serif' }
+                : { enabled: false }
+            }
+          }
+        };
+
+        // Scale up datalabel fonts cleanly
+        clonedConfig.data.datasets.forEach(ds => {
+          if (ds.datalabels && ds.datalabels.font) {
+            ds.datalabels.font = { ...ds.datalabels.font, size: 22 };
+          }
+        });
+        if (clonedConfig.options.scales?.x?.ticks?.font) {
+          clonedConfig.options.scales.x.ticks.font = { ...clonedConfig.options.scales.x.ticks.font, size: 20 };
+        }
+        if (clonedConfig.options.scales?.y?.ticks?.font) {
+          clonedConfig.options.scales.y.ticks.font = { ...clonedConfig.options.scales.y.ticks.font, size: 20 };
+        } else if (clonedConfig.options.scales?.y) {
+          clonedConfig.options.scales.y.ticks = { font: { family: 'Prompt', size: 20, weight: '700' } };
+        }
+
+        const tempChart = new Chart(chartCtx, clonedConfig);
+        await new Promise(r => setTimeout(r, 80));
+
+        // 2. Compose onto final 4K white poster canvas with header
+        const finalCanvas = document.createElement('canvas');
+        finalCanvas.width = W;
+        finalCanvas.height = H;
+        const ctx = finalCanvas.getContext('2d');
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, W, H);
+
+        // Top accent gradient strip
+        const grad = ctx.createLinearGradient(0, 0, W, 0);
+        grad.addColorStop(0, '#ea580c');
+        grad.addColorStop(0.5, '#f59e0b');
+        grad.addColorStop(1, '#2563eb');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, 16);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '900 44px "Prompt", sans-serif';
+        ctx.fillText(meta.titleText, 64, 96);
+
+        ctx.fillStyle = '#475569';
+        ctx.font = '600 26px "Prompt", sans-serif';
+        ctx.fillText(`${meta.subtitleText}  •  วันที่ออกรายงาน ${new Date().toLocaleDateString('th-TH')}`, 64, 148);
+
+        ctx.drawImage(chartCanvas, 60, HEADER_H);
+        tempChart.destroy();
+
+        const link = document.createElement('a');
+        link.download = `OT_BHS_Chart_${side}_4K_${new Date().toISOString().slice(0, 10)}.png`;
+        link.href = finalCanvas.toDataURL('image/png', 1.0);
+        link.click();
+      };
+
+      window.open4KCapturePicker = function () {
+        if (typeof Swal === 'undefined') {
+          captureElementUltraSharp('ot-overview-capture', 'OT_BHS_Overview_4K');
+          return;
+        }
+        Swal.fire({
+          title: '<span class="text-lg font-black text-slate-900">เลือกส่วนที่ต้องการบันทึกภาพ 4K คมชัดที่สุด</span>',
+          html: `
+            <div class="grid grid-cols-1 gap-2.5 text-left mt-2">
+              <button type="button" onclick="Swal.close(); captureElementUltraSharp('ot-overview-capture', 'OT_BHS_Overview_4K')" class="p-3 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-900 font-bold text-xs flex items-center justify-between cursor-pointer transition">
+                <span><i class="fa-solid fa-layer-group mr-2 text-emerald-600"></i>ภาพรวม KPI + 4 บอร์ดอันดับ + กราฟ</span>
+                <span class="px-2 py-0.5 rounded-md bg-emerald-600 text-white text-[10px] font-black">4K PNG</span>
+              </button>
+              <button type="button" onclick="Swal.close(); captureElementUltraSharp('ot-boards-section', 'OT_BHS_4Rankings_4K', { expandRankScroll: true })" class="p-3 rounded-2xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 font-bold text-xs flex items-center justify-between cursor-pointer transition">
+                <span><i class="fa-solid fa-trophy mr-2 text-amber-600"></i>เฉพาะ 4 บอร์ดจัดอันดับ (ขยายแสดงครบ)</span>
+                <span class="px-2 py-0.5 rounded-md bg-amber-600 text-white text-[10px] font-black">4K PNG</span>
+              </button>
+              <button type="button" onclick="Swal.close(); captureChart4K('left')" class="p-3 rounded-2xl bg-blue-50 hover:bg-blue-100 border border-blue-300 text-blue-900 font-bold text-xs flex items-center justify-between cursor-pointer transition">
+                <span><i class="fa-solid fa-chart-column mr-2 text-blue-600"></i>กราฟเปรียบเทียบ OT รายบุคคล (ซ้าย)</span>
+                <span class="px-2 py-0.5 rounded-md bg-blue-600 text-white text-[10px] font-black">2880×1560</span>
+              </button>
+              <button type="button" onclick="Swal.close(); captureChart4K('right')" class="p-3 rounded-2xl bg-violet-50 hover:bg-violet-100 border border-violet-300 text-violet-900 font-bold text-xs flex items-center justify-between cursor-pointer transition">
+                <span><i class="fa-solid fa-chart-line mr-2 text-violet-600"></i>กราฟแนวโน้ม OT รายเดือน (ขวา)</span>
+                <span class="px-2 py-0.5 rounded-md bg-violet-600 text-white text-[10px] font-black">2880×1560</span>
+              </button>
+              <button type="button" onclick="Swal.close(); captureElementUltraSharp('ot-summary-section', 'OT_BHS_SummaryTable_4K')" class="p-3 rounded-2xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-900 font-bold text-xs flex items-center justify-between cursor-pointer transition">
+                <span><i class="fa-solid fa-table mr-2 text-slate-600"></i>ตารางสรุปสถิติรายคนครบทุกคน</span>
+                <span class="px-2 py-0.5 rounded-md bg-slate-800 text-white text-[10px] font-black">4K PNG</span>
+              </button>
+            </div>
+          `,
+          showConfirmButton: false,
+          showCloseButton: true
+        });
+      };
+
+      window.toggleBoardExpand = function (mode) {
+        boardExpanded[mode] = !boardExpanded[mode];
+        renderAll();
+      };
+
+      window.resetOtFilters = function () {
+        document.getElementById('ot-filter-shift').value = 'ALL';
+        document.getElementById('ot-filter-employee').value = 'ALL';
+        document.getElementById('ot-filter-status').value = 'ALL';
+        const s1 = document.getElementById('ot-summary-search');
+        const s2 = document.getElementById('ot-daily-search');
+        if (s1) s1.value = '';
+        if (s2) s2.value = '';
+        dailyRowLimit = 100;
+        renderAll();
+        window.ActionToast?.info('ล้างตัวกรองแล้ว', 'แสดงข้อมูลพนักงาน BHS ทั้งหมด', 2200);
+      };
+
+      window.refreshOtFromSheet = async function (showToast = false) {
+        const icon = document.getElementById('ot-refresh-icon');
+        if (icon) icon.classList.add('fa-spin');
+
+        window.LiveSyncSplash?.setStatus('กำลังดึงข้อมูล OT พนักงานล่าสุดจาก Google Sheet...');
+        const table = await fetchOtGvizLive(true);
+
+        if (table) {
+          rawRecords = parseOtTable(table);
+          try {
+            localStorage.setItem(OT_CACHE_KEY, JSON.stringify({ ts: Date.now(), table }));
+          } catch (e) {}
+          document.getElementById('ot-sync-status-badge').innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span><span>Google Sheet: OT BHS (สด)</span>`;
+          document.getElementById('ot-last-sync-text').textContent = `อัปเดตล่าสุด: ${new Date().toLocaleTimeString('th-TH')}`;
+          if (showToast) {
+            window.ActionToast?.success('ดึงข้อมูล OT ล่าสุดสำเร็จ', `โหลดข้อมูล ${rawRecords.length.toLocaleString('th-TH')} รายการจาก Google Sheet`);
+          }
+        } else {
+          try {
+            const cached = JSON.parse(localStorage.getItem(OT_CACHE_KEY) || 'null');
+            if (cached?.table) {
+              rawRecords = parseOtTable(cached.table);
+              document.getElementById('ot-sync-status-badge').innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span><span>Offline Cache (OT BHS)</span>`;
+            }
+          } catch (e) {}
+          if (showToast) {
+            window.ActionToast?.warning('เชื่อมต่อ Google Sheet ไม่สำเร็จ', 'แสดงข้อมูลแคชล่าสุดแทน');
+          }
+        }
+
+        allOtEmployeeNames = Array.from(new Set(rawRecords.map(r => r.otName))).sort((a, b) => a.localeCompare(b, 'th'));
+        buildEmployeeDirectory(allOtEmployeeNames);
+        populateSelectors();
+        renderAll();
+
+        if (icon) icon.classList.remove('fa-spin');
+        window.LiveSyncSplash?.complete('อัปเดตข้อมูล OT พนักงานล่าสุดแล้ว');
+      };
+
+      window.exportOtExcel = function () {
+        if (typeof XLSX === 'undefined') {
+          window.ActionToast?.error('ไม่พบไลบรารี Excel', 'กรุณารีเฟรชหน้าแล้วลองใหม่');
+          return;
+        }
+        const summaryRows = [...currentEmployeeStats]
+          .sort((a, b) => b.totalOt - a.totalOt)
+          .map((st, idx) => ({
+            'อันดับ': idx + 1,
+            'ชื่อ-สกุล': st.otName,
+            'ชื่อเล่น': st.profile.nickname || '-',
+            'กะทีม': st.profile.shift || '-',
+            'จุดประจำ': st.profile.station || '-',
+            'จ.-ส. (N)': st.monSatNormalDays,
+            'OT 1.5 (ชม.)': Number(st.ot15.toFixed(2)),
+            'OT 1.0 (ชม.)': Number(st.ot1.toFixed(2)),
+            'OT 3.0 (ชม.)': Number(st.ot30.toFixed(2)),
+            'OT รวม (ชม.)': Number(st.totalOt.toFixed(2)),
+            'ปกติ 4 ชม. (วัน)': st.normal4hCount,
+            'ออกโอ (ครั้ง)': st.earlyOutCount,
+            'ชั่วโมงออกโอ (ชม.)': Number(st.earlyOutLostHours.toFixed(2)),
+            'อยู่ครบเวลา/หัก OT (ครั้ง)': st.lateDeductCount,
+            'เข้าทำโอเพิ่ม (ครั้ง)': st.extraOtCount,
+            'ชั่วโมงทำเพิ่ม (ชม.)': Number(st.extraOtHours.toFixed(2)),
+            'วันหยุด (H)': st.holidayDays
+          }));
+
+        const dailyRows = currentFilteredRecords.map(r => {
+          const prof = employeeProfileMap.get(r.otName);
+          return {
+            'วันที่': r.dateLabel,
+            'วัน': r.weekday,
+            'ชื่อ-สกุล': r.otName,
+            'ชื่อเล่น': prof?.nickname || '-',
+            'กะทีม': prof?.shift || '-',
+            'กะเวลา': `${r.workShiftName} (${r.regularWindow} | OT ${r.otWindow})`,
+            'ประเภทวัน': r.dayType,
+            'เวลาเข้า': r.checkIn,
+            'เวลาออก': r.checkOut,
+            'OT 1.0': Number(r.ot1.toFixed(2)),
+            'OT 1.5': Number(r.ot15.toFixed(2)),
+            'OT 3.0': Number(r.ot30.toFixed(2)),
+            'OT รวม': Number(r.totalOt.toFixed(2)),
+            'สถานะเงื่อนไข': r.isHolidayWork ? 'วันหยุด (H)' : r.isEarlyOutOt ? 'ออกโอ' : r.isLateDeduct ? 'อยู่ครบเวลา/หัก OT' : r.isExtraOt ? 'เข้าทำโอเพิ่ม' : r.isNormal4h ? 'ปกติ 4 ชม.' : '-',
+            'รายละเอียด': r.statusReason
+          };
+        });
+
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(summaryRows), 'สรุปอันดับรายคน');
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(dailyRows), 'รายละเอียดรายวัน');
+        XLSX.writeFile(wb, `OT_BHS_Report_${new Date().toISOString().slice(0, 10)}.xlsx`);
+        window.ActionToast?.success('ส่งออก Excel สำเร็จ', `ส่งออก ${summaryRows.length} คน / ${dailyRows.length} รายการ`);
+      };
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closePersonDetailModal();
+          closeVisibilityModal();
+        }
+      });
+
+      document.addEventListener('DOMContentLoaded', async () => {
+        await refreshOtFromSheet(false);
+
+        if (!liveSyncStarted && typeof GoogleSheetSync !== 'undefined' && GoogleSheetSync.startLiveSync) {
+          liveSyncStarted = true;
+          GoogleSheetSync.startLiveSync(() => {
+            buildEmployeeDirectory(allOtEmployeeNames);
+            populateSelectors();
+            renderAll();
+          }, 30000);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

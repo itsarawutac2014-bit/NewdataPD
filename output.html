@@ -1876,7 +1876,13 @@
     // ตัวจัดการเลือกเครื่องจักร / เดือน (ตั้งค่าให้กราฟอัปเดตทันทีหลังถูกกรอง)
     // ==========================================
     if (typeof Chart !== 'undefined' && Chart.defaults) {
-      Chart.defaults.animation = { duration: 120 };
+      Chart.defaults.animation = {
+        duration: 780,
+        easing: 'easeOutQuart',
+        delay: (ctx) => (ctx && ctx.type === 'data' && ctx.mode === 'default' && !ctx.dropped)
+          ? Math.min((ctx.dataIndex || 0) * 22, 400)
+          : 0
+      };
     }
     let notifyOutputUserActionPending = false;
     function onMachineChange() {

@@ -2302,11 +2302,24 @@
       let canvasEl = canvasId ? document.getElementById(canvasId) : canvasOrId;
       if (!canvasEl) return null;
 
-      // ปิด animation เพื่อให้กราฟแสดงผลทันที (0ms) และไม่ค้างหรือหายเมื่อมีการอัปเดตข้อมูลซ้อนกัน
+      // เปิดแอนิเมชันสไตล์ Dashboard V55 (กราฟค่อยๆ ไล่ระดับสมูท ไม่ค้าง/หายเมื่อสลับเร็ว)
       if (!config.options) config.options = {};
-      config.options.animation = false;
-      if (config.options.animations) delete config.options.animations;
-      config.options.transitions = { active: { animation: { duration: 0 } }, resize: { animation: { duration: 0 } } };
+      if (typeof window.DashboardMotion !== 'undefined' && typeof window.DashboardMotion.getChartAnimationConfig === 'function') {
+        config.options.animation = window.DashboardMotion.getChartAnimationConfig(config.type);
+      } else {
+        config.options.animation = {
+          duration: 780,
+          easing: 'easeOutQuart',
+          delay: (ctx) => (ctx && ctx.type === 'data' && ctx.mode === 'default' && !ctx.dropped)
+            ? Math.min((ctx.dataIndex || 0) * 20, 380)
+            : 0
+        };
+        if (config.type === 'doughnut' || config.type === 'pie') {
+          config.options.animation.animateRotate = true;
+          config.options.animation.animateScale = true;
+        }
+      }
+      config.options.transitions = { active: { animation: { duration: 150 } }, resize: { animation: { duration: 0 } } };
 
       // 1. สั่งหยุดแอนิเมชันและทำลายกราฟเดิมก่อน
       safeDestroyChart(currentInstance, canvasEl);
@@ -4080,9 +4093,9 @@
       renderFilterWasteChart();
     }
 
-    // ตั้งค่าให้ทุกกราฟของ Chart.js ตอบสนองทันทีหลังถูกกรอง (ไม่ต้องรออนิเมชันช้า)
+    // ตั้งค่าแอนิเมชัน Chart.js ให้ไล่ระดับนุ่มนวลสไตล์ V55
     if (typeof Chart !== 'undefined' && Chart.defaults) {
-      Chart.defaults.animation = { duration: 120 };
+      Chart.defaults.animation = { duration: 760, easing: 'easeOutQuart' };
     }
 
     function onFilterChartMonthChange(val) {
