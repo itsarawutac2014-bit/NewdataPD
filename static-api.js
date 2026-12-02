@@ -1692,8 +1692,8 @@
         svg: '<rect x="9" y="3" width="6" height="4" rx="1" fill="currentColor"/><rect x="3" y="16" width="6" height="4" rx="1" fill="currentColor"/><rect x="15" y="16" width="6" height="4" rx="1" fill="currentColor"/><path d="M12 7v5M6 16v-4h12v4" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/>'
       },
       'ot.html': {
-        title: 'สรุปและจัดอันดับ OT พนักงาน (BHS)',
-        subtitle: 'กำลังดึงข้อมูล OT พนักงานล่าสุดจาก Google Sheet...',
+        title: 'สรุปและจัดอันดับ OT พนักงาน (BHS / YUELI)',
+        subtitle: 'กำลังดึงข้อมูล OT พนักงานเครื่อง BHS และ YUELI ล่าสุดจาก Google Sheet...',
         gradFrom: '#f97316',
         gradTo: '#ea580c',
         barGrad: 'linear-gradient(90deg,#f97316,#fbbf24)',

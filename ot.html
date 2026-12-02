@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>สรุปและจัดอันดับ OT พนักงาน BHS | datamanbhs</title>
+  <title>สรุปและจัดอันดับ OT พนักงาน (BHS / YUELI) | datamanbhs</title>
 
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
@@ -82,7 +82,7 @@
               <span class="font-black text-slate-900 text-lg sm:text-xl tracking-tight">ระบบบันทึกประวัติและอายุงาน</span>
               <strong class="text-orange-600 text-xs px-2 py-0.5 rounded-full bg-orange-100 border border-orange-200">ฝ่ายผลิต</strong>
             </div>
-            <p class="text-xs text-slate-500 hidden sm:block">สรุป วิเคราะห์ และจัดอันดับการทำงานล่วงเวลา (OT) พนักงานเครื่อง BHS</p>
+            <p class="text-xs text-slate-500 hidden sm:block">สรุป วิเคราะห์ และจัดอันดับการทำงานล่วงเวลา (OT) พนักงานเครื่อง BHS &amp; YUELI</p>
           </div>
         </a>
 
@@ -154,18 +154,18 @@
           <div class="flex items-center gap-2.5 flex-wrap">
             <h1 class="text-xl sm:text-2xl font-black text-slate-900 flex items-center gap-2">
               <i class="fa-solid fa-ranking-star text-orange-600"></i>
-              <span>สรุปและจัดอันดับ OT พนักงานเครื่อง BHS</span>
+              <span id="ot-main-heading">สรุปและจัดอันดับ OT พนักงานเครื่อง BHS</span>
             </h1>
             <span id="ot-period-badge" class="text-xs px-3 py-1 rounded-full bg-orange-100 text-orange-800 border border-orange-200 font-black">
               กำลังโหลดข้อมูล...
             </span>
             <span id="ot-sync-status-badge" class="text-[11px] px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold flex items-center gap-1.5">
               <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-              <span>Google Sheet: OT BHS</span>
+              <span>Google Sheet: OT BHS &amp; OT YUELI</span>
             </span>
           </div>
           <p class="text-xs text-slate-500 mt-1 flex items-center flex-wrap gap-2">
-            <span>แหล่งข้อมูล: ชีต <strong class="text-slate-700">OT BHS</strong> (Live Sync)</span>
+            <span>แหล่งข้อมูล: ชีต <strong id="ot-source-sheet-label" class="text-slate-700">OT BHS / OT YUELI</strong> (Live Sync)</span>
             <span>&bull;</span>
             <span id="ot-records-summary" class="font-semibold text-slate-600">-</span>
             <span>&bull;</span>
@@ -199,10 +199,32 @@
         </div>
       </div>
 
-      <!-- Filter Bar + Shift-Aware Calculation Rule Strip -->
-      <div class="pt-3 border-t border-slate-100 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-        <div class="flex items-center gap-2.5 flex-wrap">
-          <!-- Month Selector -->
+      <!-- Machine Switcher + Filter Bar + Shift-Aware Calculation Rule Strip -->
+      <div class="pt-3 border-t border-slate-100 flex flex-col gap-3">
+        <!-- Prominent Machine Switcher Pills -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-xs font-black text-slate-600 flex items-center gap-1.5">
+              <i class="fa-solid fa-industry text-orange-600"></i> เลือกเครื่องจักร:
+            </span>
+            <div id="ot-machine-pills" class="inline-flex items-center gap-1.5 bg-slate-100 p-1 rounded-2xl border border-slate-200">
+              <button type="button" data-machine="BHS" onclick="setOtMachine('BHS')" class="ot-machine-pill px-3.5 py-1.5 rounded-xl text-xs font-black transition cursor-pointer bg-orange-600 text-white shadow-xs">
+                <i class="fa-solid fa-bolt mr-1"></i>เครื่อง BHS
+              </button>
+              <button type="button" data-machine="YUELI" onclick="setOtMachine('YUELI')" class="ot-machine-pill px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer text-slate-700 hover:bg-white">
+                <i class="fa-solid fa-gears mr-1 text-emerald-600"></i>เครื่อง YUELI
+              </button>
+              <button type="button" data-machine="ALL" onclick="setOtMachine('ALL')" class="ot-machine-pill px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer text-slate-700 hover:bg-white">
+                <i class="fa-solid fa-layer-group mr-1 text-indigo-600"></i>รวมทุกเครื่อง (BHS + YUELI)
+              </button>
+            </div>
+          </div>
+          <span id="ot-machine-count-note" class="text-[11px] font-bold text-slate-500"></span>
+        </div>
+
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <!-- Month Selector -->
           <div class="flex items-center gap-1.5">
             <label for="ot-filter-month" class="text-xs font-bold text-slate-600">
               <i class="fa-regular fa-calendar-days text-orange-500"></i> เดือน:
@@ -265,6 +287,7 @@
             <i class="fa-solid fa-fire text-violet-600"></i> เข้าทำโอเพิ่ม = วันปกติ OT 1.5 &gt; 4 ชม.
           </span>
         </div>
+        </div>
       </div>
 
       <!-- Active Hidden Employees Strip (shown when >= 1 employee is hidden) -->
@@ -290,6 +313,16 @@
       </div>
 
       <!-- 3. Top 5 KPI Cards -->
+      <section id="ot-kpi-section" class="space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm sm:text-base font-black text-slate-800 flex items-center gap-2">
+            <i class="fa-solid fa-gauge-high text-blue-600"></i>
+            <span>สรุปภาพรวมสถิติ OT (KPI)</span>
+          </h2>
+          <button type="button" data-html2canvas-ignore="true" onclick="captureElementUltraSharp('ot-kpi-section', 'OT_{MACHINE}_KPI_4K')" class="px-3 py-1 rounded-xl bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-300 text-xs font-black shadow-2xs transition flex items-center gap-1 cursor-pointer">
+            <i class="fa-solid fa-camera-retro"></i> 4K ภาพ KPI
+          </button>
+        </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         <div class="bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800 rounded-3xl p-5 text-white shadow-md flex flex-col justify-between">
           <div class="flex items-center justify-between gap-2">
@@ -308,7 +341,7 @@
 
         <div class="bg-gradient-to-br from-emerald-600 via-emerald-700 to-teal-800 rounded-3xl p-5 text-white shadow-md flex flex-col justify-between">
           <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-bold text-emerald-100">พนักงาน BHS ที่แสดงผล</span>
+            <span id="kpi-ot-emp-title" class="text-xs font-bold text-emerald-100">พนักงาน BHS ที่แสดงผล</span>
             <span class="w-9 h-9 rounded-2xl bg-white/15 flex items-center justify-center text-base">
               <i class="fa-solid fa-users"></i>
             </span>
@@ -366,16 +399,17 @@
           </div>
         </div>
       </div>
+      </section>
 
       <!-- 4. Four Separate Ranking Leaderboards (2x2 Grid) -->
       <section id="ot-boards-section" aria-label="อันดับสถิติ OT แยกตามหัวข้อ">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
           <h2 class="text-base sm:text-lg font-black text-slate-900 flex items-center gap-2">
             <i class="fa-solid fa-trophy text-amber-500"></i>
-            <span>จัดอันดับพนักงาน BHS แยกตามประเภท (คลิกรายชื่อเพื่อเด้งป๊อปอัพ &amp; ดูข้อมูลต่อด้านล่าง)</span>
+            <span id="ot-boards-heading">จัดอันดับพนักงาน BHS แยกตามประเภท (คลิกรายชื่อเพื่อเด้งป๊อปอัพ &amp; ดูข้อมูลต่อด้านล่าง)</span>
           </h2>
           <div class="flex items-center gap-2">
-            <button type="button" onclick="captureElementUltraSharp('ot-boards-section', 'OT_BHS_4Rankings_4K', { expandRankScroll: true })" class="px-3 py-1 rounded-xl bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-300 text-xs font-black shadow-2xs transition flex items-center gap-1 cursor-pointer">
+            <button type="button" onclick="captureElementUltraSharp('ot-boards-section', 'OT_{MACHINE}_4Rankings_4K', { expandRankScroll: true })" class="px-3 py-1 rounded-xl bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-300 text-xs font-black shadow-2xs transition flex items-center gap-1 cursor-pointer">
               <i class="fa-solid fa-camera-retro"></i> 4K บอร์ดอันดับ
             </button>
           </div>
@@ -383,7 +417,7 @@
 
         <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
           <!-- Board 1: อันดับทำ OT รวมมากที่สุด -->
-          <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+          <div id="card-board-max" class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
             <div class="px-5 py-4 bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 text-white flex items-center justify-between gap-3">
               <div class="flex items-center gap-2.5">
                 <div class="w-10 h-10 rounded-2xl bg-white/20 flex items-center justify-center text-lg shadow-inner">
@@ -394,15 +428,20 @@
                   <p class="text-[11px] text-amber-50 font-semibold">เรียงจากชั่วโมง OT รวม (1.0 + 1.5 + 3.0) สูงสุดไปต่ำสุด</p>
                 </div>
               </div>
-              <button type="button" id="btn-toggle-max" onclick="toggleBoardExpand('max')" class="px-3 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 text-white text-xs font-black transition cursor-pointer shrink-0">
-                ดูครบทุกคน
-              </button>
+              <div class="flex items-center gap-1.5 shrink-0" data-html2canvas-ignore="true">
+                <button type="button" onclick="captureSingleBoard4K('max')" class="px-2.5 py-1.5 rounded-xl bg-white/20 hover:bg-white/35 text-white text-xs font-black transition cursor-pointer flex items-center gap-1" title="บันทึกรูปบอร์ดนี้แยก (4K)">
+                  <i class="fa-solid fa-camera-retro"></i><span>บันทึกรูป</span>
+                </button>
+                <button type="button" id="btn-toggle-max" onclick="toggleBoardExpand('max')" class="px-3 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 text-white text-xs font-black transition cursor-pointer shrink-0">
+                  ดูครบทุกคน
+                </button>
+              </div>
             </div>
             <div id="board-rank-max" class="p-4 space-y-2.5 ot-rank-scroll max-h-[440px] overflow-y-auto flex-1"></div>
           </div>
 
           <!-- Board 2: อันดับทำ OT รวมน้อยที่สุด -->
-          <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+          <div id="card-board-min" class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
             <div class="px-5 py-4 bg-gradient-to-r from-sky-600 via-cyan-600 to-teal-600 text-white flex items-center justify-between gap-3">
               <div class="flex items-center gap-2.5">
                 <div class="w-10 h-10 rounded-2xl bg-white/20 flex items-center justify-center text-lg shadow-inner">
@@ -413,15 +452,20 @@
                   <p class="text-[11px] text-sky-50 font-semibold">เรียงจากชั่วโมง OT รวมน้อยสุด (เทียบค่าเฉลี่ยทีม)</p>
                 </div>
               </div>
-              <button type="button" id="btn-toggle-min" onclick="toggleBoardExpand('min')" class="px-3 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 text-white text-xs font-black transition cursor-pointer shrink-0">
-                ดูครบทุกคน
-              </button>
+              <div class="flex items-center gap-1.5 shrink-0" data-html2canvas-ignore="true">
+                <button type="button" onclick="captureSingleBoard4K('min')" class="px-2.5 py-1.5 rounded-xl bg-white/20 hover:bg-white/35 text-white text-xs font-black transition cursor-pointer flex items-center gap-1" title="บันทึกรูปบอร์ดนี้แยก (4K)">
+                  <i class="fa-solid fa-camera-retro"></i><span>บันทึกรูป</span>
+                </button>
+                <button type="button" id="btn-toggle-min" onclick="toggleBoardExpand('min')" class="px-3 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 text-white text-xs font-black transition cursor-pointer shrink-0">
+                  ดูครบทุกคน
+                </button>
+              </div>
             </div>
             <div id="board-rank-min" class="p-4 space-y-2.5 ot-rank-scroll max-h-[440px] overflow-y-auto flex-1"></div>
           </div>
 
           <!-- Board 3: อันดับ "ออกโอ" เยอะที่สุด -->
-          <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+          <div id="card-board-early" class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
             <div class="px-5 py-4 bg-gradient-to-r from-rose-600 via-red-600 to-rose-700 text-white flex items-center justify-between gap-3">
               <div class="flex items-center gap-2.5">
                 <div class="w-10 h-10 rounded-2xl bg-white/20 flex items-center justify-center text-lg shadow-inner">
@@ -432,15 +476,20 @@
                   <p class="text-[11px] text-rose-100 font-semibold">จ.-ส. (N) ที่ OT 1.5 &lt; 4 ชม. และออกก่อนเวลาเลิก OT ของกะ (20:00 / 08:00)</p>
                 </div>
               </div>
-              <button type="button" id="btn-toggle-early" onclick="toggleBoardExpand('early')" class="px-3 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 text-white text-xs font-black transition cursor-pointer shrink-0">
-                ดูครบทุกคน
-              </button>
+              <div class="flex items-center gap-1.5 shrink-0" data-html2canvas-ignore="true">
+                <button type="button" onclick="captureSingleBoard4K('early')" class="px-2.5 py-1.5 rounded-xl bg-white/20 hover:bg-white/35 text-white text-xs font-black transition cursor-pointer flex items-center gap-1" title="บันทึกรูปบอร์ดนี้แยก (4K)">
+                  <i class="fa-solid fa-camera-retro"></i><span>บันทึกรูป</span>
+                </button>
+                <button type="button" id="btn-toggle-early" onclick="toggleBoardExpand('early')" class="px-3 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 text-white text-xs font-black transition cursor-pointer shrink-0">
+                  ดูครบทุกคน
+                </button>
+              </div>
             </div>
             <div id="board-rank-early" class="p-4 space-y-2.5 ot-rank-scroll max-h-[440px] overflow-y-auto flex-1"></div>
           </div>
 
           <!-- Board 4: อันดับ "เข้าทำโอทีเพิ่ม" เยอะที่สุด -->
-          <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+          <div id="card-board-extra" class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
             <div class="px-5 py-4 bg-gradient-to-r from-violet-600 via-purple-600 to-indigo-700 text-white flex items-center justify-between gap-3">
               <div class="flex items-center gap-2.5">
                 <div class="w-10 h-10 rounded-2xl bg-white/20 flex items-center justify-center text-lg shadow-inner">
@@ -451,9 +500,14 @@
                   <p class="text-[11px] text-violet-100 font-semibold">วันปกติ จ.-ส. (N) ที่ทำ OT 1.5 มากกว่า 4 ชม. (&gt; 4 ชม./วัน)</p>
                 </div>
               </div>
-              <button type="button" id="btn-toggle-extra" onclick="toggleBoardExpand('extra')" class="px-3 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 text-white text-xs font-black transition cursor-pointer shrink-0">
-                ดูครบทุกคน
-              </button>
+              <div class="flex items-center gap-1.5 shrink-0" data-html2canvas-ignore="true">
+                <button type="button" onclick="captureSingleBoard4K('extra')" class="px-2.5 py-1.5 rounded-xl bg-white/20 hover:bg-white/35 text-white text-xs font-black transition cursor-pointer flex items-center gap-1" title="บันทึกรูปบอร์ดนี้แยก (4K)">
+                  <i class="fa-solid fa-camera-retro"></i><span>บันทึกรูป</span>
+                </button>
+                <button type="button" id="btn-toggle-extra" onclick="toggleBoardExpand('extra')" class="px-3 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 text-white text-xs font-black transition cursor-pointer shrink-0">
+                  ดูครบทุกคน
+                </button>
+              </div>
             </div>
             <div id="board-rank-extra" class="p-4 space-y-2.5 ot-rank-scroll max-h-[440px] overflow-y-auto flex-1"></div>
           </div>
@@ -525,7 +579,7 @@
           <p class="text-xs text-slate-500 mt-0.5">กดที่แถวเพื่อเปิดป๊อปอัพ &amp; ดูรายละเอียดรายวันต่อด้านล่าง หรือกดไอคอน <i class="fa-regular fa-eye-slash"></i> เพื่อซ่อนรายคน</p>
         </div>
         <div class="flex items-center gap-2 flex-wrap">
-          <button type="button" onclick="captureElementUltraSharp('ot-summary-section', 'OT_BHS_SummaryTable_4K')" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-300 text-xs font-black transition flex items-center gap-1 cursor-pointer">
+          <button type="button" onclick="captureElementUltraSharp('ot-summary-section', 'OT_{MACHINE}_SummaryTable_4K')" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-300 text-xs font-black transition flex items-center gap-1 cursor-pointer">
             <i class="fa-solid fa-camera-retro"></i> 4K ตารางสรุป
           </button>
           <div class="relative">
@@ -591,6 +645,9 @@
           <p class="text-xs text-slate-500 mt-0.5">กะเช้า: 08:00–16:00 (OT 16:00–20:00) &bull; กะดึก: 20:00–04:00 (OT 04:00–08:00) &bull; ออกโอ = จ.-ส. (N) ออกก่อนเวลาเลิก OT ของกะ</p>
         </div>
         <div class="flex items-center gap-2 flex-wrap">
+          <button type="button" data-html2canvas-ignore="true" onclick="captureElementUltraSharp('ot-daily-log-section', 'OT_{MACHINE}_DailyLog_4K')" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-300 text-xs font-black transition flex items-center gap-1 cursor-pointer">
+            <i class="fa-solid fa-camera-retro"></i> 4K ตารางรายวัน
+          </button>
           <div class="relative">
             <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2"></i>
             <input type="text" id="ot-daily-search" oninput="resetDailyLimitAndRender()" placeholder="ค้นหาวันที่ / ชื่อพนักงาน..." class="pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 w-56">
@@ -763,9 +820,16 @@
       'use strict';
 
       const SHEET_ID = '1viioRJ5I3BmqiD7KLwSG9_uNQ_9u_a8LYR-4GaPGuYI';
-      const OT_GID = '1047197033';
-      const OT_CACHE_KEY = 'pd_ot_bhs_raw_cache_v2';
+      const OT_SHEETS = {
+        BHS:   { gid: '1047197033', label: 'เครื่อง BHS',   sheetTab: 'OT BHS' },
+        YUELI: { gid: '1157070942', label: 'เครื่อง YUELI', sheetTab: 'OT YUELI' }
+      };
+      const OT_CACHE_KEY = 'pd_ot_multi_raw_cache_v1';
       const HIDDEN_EMP_KEY = 'pd_ot_hidden_employees_v1';
+
+      const urlParams = new URLSearchParams(window.location.search);
+      const paramMachine = String(urlParams.get('machine') || '').toUpperCase();
+      let currentOtMachine = ['BHS', 'YUELI', 'ALL'].includes(paramMachine) ? paramMachine : 'BHS';
 
       const THAI_MONTH_FULL = {
         1: 'มกราคม', 2: 'กุมภาพันธ์', 3: 'มีนาคม', 4: 'เมษายน',
@@ -840,6 +904,7 @@
 
       let rawRecords = [];
       let allOtEmployeeNames = [];
+      let allOtEntries = []; // { otName, machine }
       let employeeProfileMap = new Map();
       let hiddenEmployees = loadHiddenEmployeesSet();
       let currentEmployeeStats = [];
@@ -887,8 +952,17 @@
       function stripThaiTitle(name) {
         return String(name || '')
           .replace(/^(นาย|นางสาว|น\.ส\.|นาง)\s*/g, '')
+          .replace(/\s*-\s*$/g, '')
           .replace(/\s+/g, ' ')
           .trim();
+      }
+
+      function renderMachineBadge(machine) {
+        const m = String(machine || 'BHS').toUpperCase();
+        if (m === 'YUELI') {
+          return `<span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 border border-emerald-300 text-[10px] font-black">YUELI</span>`;
+        }
+        return `<span class="px-2 py-0.5 rounded-md bg-blue-100 text-blue-800 border border-blue-300 text-[10px] font-black">BHS</span>`;
       }
 
       function thaiStemSimilarity(a, b) {
@@ -945,48 +1019,63 @@
         return emps;
       }
 
-      function buildEmployeeDirectory(otNames) {
+      function buildEmployeeDirectory(entries) {
         const storeEmps = loadEmployeesFromStore();
-        const bhsEmps = storeEmps.filter(e => !e.machine || String(e.machine).toUpperCase() === 'BHS');
-        const pool = bhsEmps.length ? bhsEmps : storeEmps;
         const map = new Map();
 
-        const findBestMatch = (otName) => {
+        const findBestMatch = (otName, targetMachine) => {
+          const machinePool = storeEmps.filter(e => String(e.machine || '').toUpperCase() === targetMachine);
+          const pools = machinePool.length ? [machinePool, storeEmps] : [storeEmps];
+
           const clean = stripThaiTitle(otName);
           const parts = clean.split(' ').filter(Boolean);
           const first = (parts[0] || '').toLowerCase();
           const last = (parts.slice(1).join('') || '').toLowerCase();
-          const fullNorm = first + last;
+          const fullNorm = (first + last).replace(/[^a-z0-9\u0E00-\u0E7F]/gi, '');
 
-          let best = pool.find(e => {
-            const ef = String(e.first_name || '').trim().toLowerCase();
-            const el = String(e.last_name || '').trim().toLowerCase();
-            return (ef + el) === fullNorm || stripThaiTitle(`${ef} ${el}`).replace(/\s+/g, '') === fullNorm;
-          });
-          if (best) return best;
+          for (const pool of pools) {
+            // 1. Exact full match
+            let best = pool.find(e => {
+              const ef = stripThaiTitle(e.first_name || '').toLowerCase();
+              const el = String(e.last_name || '').trim().replace(/\s+/g, '').toLowerCase();
+              const eNorm = (ef + el).replace(/[^a-z0-9\u0E00-\u0E7F]/gi, '');
+              return eNorm && (eNorm === fullNorm || ef === clean.toLowerCase());
+            });
+            if (best) return best;
 
-          let topScore = 0;
-          for (const e of pool) {
-            const ef = String(e.first_name || '').trim().toLowerCase();
-            const el = String(e.last_name || '').trim().toLowerCase();
-            let score = 0;
-            if (last && el === last) {
-              score = 0.65 + 0.35 * thaiStemSimilarity(first, ef);
-            } else if (first && ef === first) {
-              score = 0.65 + 0.35 * thaiStemSimilarity(last, el);
-            } else {
-              score = 0.5 * thaiStemSimilarity(first, ef) + 0.5 * thaiStemSimilarity(last, el);
+            // 2. Fuzzy / prefix match (handles Thai truncated surnames & Myanmar/English names)
+            let topScore = 0;
+            for (const e of pool) {
+              const ef = stripThaiTitle(e.first_name || '').replace(/\s+/g, '').toLowerCase();
+              const el = String(e.last_name || '').trim().replace(/\s+/g, '').toLowerCase();
+              const eCombined = ef + el;
+              let score = 0;
+              if (fullNorm && eCombined && (eCombined.startsWith(fullNorm) || fullNorm.startsWith(eCombined))) {
+                score = 0.92;
+              } else if (last && el && (el === last || el.startsWith(last) || last.startsWith(el))) {
+                score = 0.65 + 0.35 * thaiStemSimilarity(first, ef);
+              } else if (first && ef && (ef === first || ef.startsWith(first) || first.startsWith(ef))) {
+                score = 0.65 + 0.35 * thaiStemSimilarity(last, el);
+              } else {
+                score = Math.max(
+                  0.5 * thaiStemSimilarity(first, ef) + 0.5 * thaiStemSimilarity(last, el),
+                  thaiStemSimilarity(fullNorm, eCombined)
+                );
+              }
+              if (score > topScore) {
+                topScore = score;
+                best = e;
+              }
             }
-            if (score > topScore) {
-              topScore = score;
-              best = e;
-            }
+            if (topScore >= 0.72 && best) return best;
           }
-          return topScore >= 0.72 ? best : null;
+          return null;
         };
 
-        for (const otName of otNames) {
-          const matched = findBestMatch(otName);
+        for (const entry of entries) {
+          const otName = typeof entry === 'string' ? entry : entry.otName;
+          const machine = (typeof entry === 'string' ? 'BHS' : entry.machine) || 'BHS';
+          const matched = findBestMatch(otName, machine);
           const clean = stripThaiTitle(otName);
           const shortName = clean.split(' ')[0] || otName;
           if (matched) {
@@ -994,6 +1083,7 @@
             const isLeader = String(matched.position || '').includes('หัวหน้า') || String(station).toUpperCase() === 'HOST';
             map.set(otName, {
               otName,
+              machine,
               displayName: otName,
               shortName: stripThaiTitle(matched.first_name) || shortName,
               nickname: matched.nickname || '',
@@ -1009,11 +1099,12 @@
           } else {
             map.set(otName, {
               otName,
+              machine,
               displayName: otName,
               shortName,
               nickname: '',
               shift: '-',
-              station: 'BHS',
+              station: machine,
               isLeader: false,
               employeeCode: '',
               position: '',
@@ -1076,7 +1167,7 @@
         return { label: '-', mins: -1 };
       }
 
-      function classifyRowWithShift(dateRaw, nameRaw, clockShiftCode, dayType, inInfo, outInfo, ot1, ot15, ot30, totalOt) {
+      function classifyRowWithShift(machineKey, dateRaw, nameRaw, clockShiftCode, dayType, inInfo, outInfo, ot1, ot15, ot30, totalOt) {
         const dm = dateRaw.match(/^(\d{1,2})\s*(ม\.ค\.|ก\.พ\.|มี\.ค\.|เม\.ย\.|พ\.ค\.|มิ\.ย\.|ก\.ค\.|ส\.ค\.|ก\.ย\.|ต\.ค\.|พ\.ย\.|ธ\.ค\.)\s*(\d{2,4})\s*\[([^\]]+)\]/);
         if (!dm) return null;
 
@@ -1095,11 +1186,11 @@
         // ระบุกะจากรหัสกะในเครื่องรูดบัตร + ช่วงเวลาเข้าจริง
         // กะเช้า: เข้า 08:00-16:00 | ช่วงทำ OT 16:00-20:00
         // กะดึก: เข้า 20:00-04:00 | ช่วงทำ OT 04:00-08:00
-        // กะพิเศษ (21-23 ก.ย.69 เข้าช่วง 13:xx): เวลาปกติ 14:00-22:00 | ช่วง OT 22:00-02:00
+        // กะพิเศษ (เข้าช่วง 12:00-14:59): เวลาปกติ 14:00-22:00 | ช่วง OT 22:00-02:00
         let workShift = 'DAY';
         if (clockShiftCode === '2') {
           workShift = 'DAY';
-        } else if (['4', '5', '18'].includes(clockShiftCode)) {
+        } else if (clockShiftCode === '4') {
           workShift = 'NIGHT';
         } else if (inMin >= 12 * 60 && inMin < 15 * 60) {
           workShift = 'SPECIAL';
@@ -1183,6 +1274,7 @@
         const dateLabel = `${String(day).padStart(2, '0')} ${monthShort}${String(yearBE).slice(-2)}`;
 
         return {
+          machine: machineKey,
           dateRaw,
           dateLabel,
           sortDateKey,
@@ -1221,7 +1313,7 @@
         };
       }
 
-      function parseOtTable(table) {
+      function parseOtTable(table, machineKey = 'BHS') {
         if (!table || !Array.isArray(table.rows)) return [];
         const list = [];
 
@@ -1247,7 +1339,7 @@
           const ot6 = parseHmToHours(c[11]);
           const totalOt = ot1 + ot15 + ot30 + ot3 + ot4 + ot6;
 
-          const parsed = classifyRowWithShift(dateRaw, nameRaw, clockShiftCode, dayType, inInfo, outInfo, ot1, ot15, ot30, totalOt);
+          const parsed = classifyRowWithShift(machineKey, dateRaw, nameRaw, clockShiftCode, dayType, inInfo, outInfo, ot1, ot15, ot30, totalOt);
           if (parsed) list.push(parsed);
         }
 
@@ -1255,9 +1347,9 @@
         return list;
       }
 
-      function fetchOtGvizLive(forceRefresh = false) {
+      function fetchOtGvizLive(gid, forceRefresh = false) {
         return new Promise((resolve) => {
-          const cbName = '__ot_bhs_gviz_' + Math.random().toString(36).slice(2) + '_' + Date.now();
+          const cbName = '__ot_gviz_' + gid + '_' + Math.random().toString(36).slice(2) + '_' + Date.now();
           const script = document.createElement('script');
           let settled = false;
 
@@ -1294,16 +1386,81 @@
           };
 
           const cacheBust = forceRefresh ? Date.now() : Math.floor(Date.now() / 15000);
-          script.src = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=responseHandler:${cbName}&gid=${OT_GID}&_t=${cacheBust}`;
+          script.src = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=responseHandler:${cbName}&gid=${gid}&_t=${cacheBust}`;
           document.head.appendChild(script);
         });
       }
 
+      function getMachineScopedEntries() {
+        if (currentOtMachine === 'ALL') return allOtEntries;
+        return allOtEntries.filter(e => e.machine === currentOtMachine);
+      }
+
+      function updateMachineUiChrome() {
+        const headingEl = document.getElementById('ot-main-heading');
+        const sourceEl = document.getElementById('ot-source-sheet-label');
+        const kpiEmpTitle = document.getElementById('kpi-ot-emp-title');
+        const boardsHead = document.getElementById('ot-boards-heading');
+        const countNote = document.getElementById('ot-machine-count-note');
+
+        const machineTitle = currentOtMachine === 'ALL'
+          ? 'ทุกเครื่อง (BHS + YUELI)'
+          : `เครื่อง ${currentOtMachine}`;
+
+        if (headingEl) headingEl.textContent = `สรุปและจัดอันดับ OT พนักงาน${machineTitle}`;
+        if (sourceEl) {
+          sourceEl.textContent = currentOtMachine === 'ALL' ? 'OT BHS + OT YUELI' : `OT ${currentOtMachine}`;
+        }
+        if (kpiEmpTitle) {
+          kpiEmpTitle.textContent = currentOtMachine === 'ALL' ? 'พนักงาน BHS+YUELI ที่แสดงผล' : `พนักงาน ${currentOtMachine} ที่แสดงผล`;
+        }
+        if (boardsHead) {
+          boardsHead.textContent = `จัดอันดับพนักงาน ${currentOtMachine === 'ALL' ? 'BHS + YUELI' : currentOtMachine} แยกตามประเภท (คลิกรายชื่อเพื่อเด้งป๊อปอัพ & ดูข้อมูลต่อด้านล่าง)`;
+        }
+
+        const bhsCnt = allOtEntries.filter(e => e.machine === 'BHS').length;
+        const yueliCnt = allOtEntries.filter(e => e.machine === 'YUELI').length;
+        if (countNote) {
+          countNote.textContent = `BHS: ${bhsCnt} คน • YUELI: ${yueliCnt} คน`;
+        }
+
+        document.querySelectorAll('.ot-machine-pill').forEach(btn => {
+          const m = btn.getAttribute('data-machine');
+          const active = m === currentOtMachine;
+          btn.className = 'ot-machine-pill px-3.5 py-1.5 rounded-xl text-xs transition cursor-pointer ';
+          if (active) {
+            if (m === 'YUELI') {
+              btn.className += 'font-black bg-emerald-600 text-white shadow-xs';
+            } else if (m === 'ALL') {
+              btn.className += 'font-black bg-indigo-600 text-white shadow-xs';
+            } else {
+              btn.className += 'font-black bg-orange-600 text-white shadow-xs';
+            }
+          } else {
+            btn.className += 'font-bold text-slate-700 hover:bg-white';
+          }
+        });
+      }
+
+      window.setOtMachine = function (machineKey) {
+        const next = ['BHS', 'YUELI', 'ALL'].includes(machineKey) ? machineKey : 'BHS';
+        if (currentOtMachine === next) return;
+        currentOtMachine = next;
+        updateMachineUiChrome();
+        populateSelectors();
+        dailyRowLimit = 100;
+        renderAll();
+        const label = next === 'ALL' ? 'ทุกเครื่อง (BHS + YUELI)' : `เครื่อง ${next}`;
+        window.ActionToast?.info('สลับเครื่องจักรแล้ว', label, 2000);
+      };
+
       function populateSelectors() {
+        updateMachineUiChrome();
         const monthSel = document.getElementById('ot-filter-month');
         const empSel = document.getElementById('ot-filter-employee');
 
-        const monthsWithData = new Set(rawRecords.map(r => r.month));
+        const machineRecords = rawRecords.filter(r => currentOtMachine === 'ALL' || r.machine === currentOtMachine);
+        const monthsWithData = new Set((machineRecords.length ? machineRecords : rawRecords).map(r => r.month));
         const maxMonthWithData = monthsWithData.size ? Math.max(...monthsWithData) : 11;
 
         if (!monthSelectorInitialized) {
@@ -1324,11 +1481,14 @@
         }
 
         const currentEmpVal = empSel.value || 'ALL';
-        const visibleNames = allOtEmployeeNames.filter(n => !hiddenEmployees.has(n));
+        const scopedEntries = getMachineScopedEntries().filter(e => !hiddenEmployees.has(e.otName));
+        const visibleNames = scopedEntries.map(e => e.otName);
         empSel.innerHTML = `<option value="ALL">พนักงานทุกคน (${visibleNames.length} คน)</option>`;
-        for (const name of visibleNames) {
+        for (const entry of scopedEntries) {
+          const name = entry.otName;
           const prof = employeeProfileMap.get(name);
-          const label = prof?.nickname ? `${name} (${prof.nickname}) [กะ ${prof.shift}]` : name;
+          const mTag = currentOtMachine === 'ALL' ? `[${entry.machine}] ` : '';
+          const label = prof?.nickname ? `${mTag}${name} (${prof.nickname}) [กะ ${prof.shift}]` : `${mTag}${name}`;
           const opt = document.createElement('option');
           opt.value = name;
           opt.textContent = label;
@@ -1343,6 +1503,7 @@
 
       function getActiveFilters() {
         return {
+          machine: currentOtMachine,
           month: parseInt(document.getElementById('ot-filter-month').value || '0', 10),
           shift: document.getElementById('ot-filter-shift').value || 'ALL',
           employee: document.getElementById('ot-filter-employee').value || 'ALL',
@@ -1420,7 +1581,8 @@
 
       function renderPersonAvatarHtml(profile, sizeClass = 'w-10 h-10') {
         const fb = escHtml(profile.fallbackUrl);
-        return `<img src="${escHtml(profile.avatarUrl)}" onerror="this.onerror=null;this.src='${fb}';" referrerpolicy="no-referrer" class="${sizeClass} rounded-xl object-cover border-2 border-slate-200 shadow-2xs shrink-0 bg-slate-100" alt="${escHtml(profile.displayName)}">`;
+        const empCode = escHtml(profile.employeeCode || '');
+        return `<img src="${escHtml(profile.avatarUrl)}" data-emp-code="${empCode}" data-fallback-src="${fb}" onerror="this.onerror=null;this.src='${fb}';" referrerpolicy="no-referrer" class="${sizeClass} rounded-xl object-cover border-2 border-slate-200 shadow-2xs shrink-0 bg-slate-100" alt="${escHtml(profile.displayName)}">`;
       }
 
       function renderShiftPill(shift) {
@@ -1617,6 +1779,7 @@
                       ${p.nickname ? `<span class="text-xs font-black text-orange-600">(${escHtml(p.nickname)})</span>` : ''}
                     </div>
                     <div class="flex items-center gap-1.5 mt-1 flex-wrap">
+                      ${currentOtMachine === 'ALL' ? renderMachineBadge(p.machine) : ''}
                       ${stationHtml}
                       ${renderShiftPill(p.shift)}
                     </div>
@@ -1629,7 +1792,7 @@
                     </div>
                     <div class="text-[10.5px] font-semibold text-slate-500 mt-0.5">${subMetric}</div>
                   </div>
-                  <button type="button" onclick="event.stopPropagation(); toggleHideEmployee('${escapedJsName}', true)" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-amber-100 text-slate-400 hover:text-amber-700 flex items-center justify-center transition opacity-80 group-hover:opacity-100 cursor-pointer" title="ซ่อนพนักงานคนนี้ออกจากรายงาน">
+                  <button type="button" data-html2canvas-ignore="true" onclick="event.stopPropagation(); toggleHideEmployee('${escapedJsName}', true)" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-amber-100 text-slate-400 hover:text-amber-700 flex items-center justify-center transition opacity-80 group-hover:opacity-100 cursor-pointer" title="ซ่อนพนักงานคนนี้ออกจากรายงาน">
                     <i class="fa-solid fa-eye-slash text-[11px]"></i>
                   </button>
                 </div>
@@ -1687,6 +1850,7 @@
                   <span class="px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/40 text-[11px] font-black">
                     กำลังแสดงข้อมูลรายบุคคล
                   </span>
+                  ${renderMachineBadge(p.machine)}
                   ${p.employeeCode ? `<span class="font-mono text-xs text-slate-300 font-bold">#${escHtml(p.employeeCode)}</span>` : ''}
                   ${renderShiftPill(p.shift)}
                   ${stationHtml}
@@ -1752,8 +1916,9 @@
             const sorted = [...statsForMonth].sort((a, b) => b.totalOt - a.totalOt);
             const labels = sorted.map(s => s.profile.nickname ? `${s.profile.shortName} (${s.profile.nickname})` : s.profile.shortName);
 
+            const machineChartTitle = filters.machine === 'ALL' ? 'BHS + YUELI' : `เครื่อง ${filters.machine}`;
             lastLeftChartConfig = {
-              titleText: 'เปรียบเทียบชั่วโมง OT รายบุคคล (เครื่อง BHS)',
+              titleText: `เปรียบเทียบชั่วโมง OT รายบุคคล (${machineChartTitle})`,
               subtitleText: document.getElementById('ot-period-badge')?.textContent || '',
               config: {
                 type: 'bar',
@@ -1825,7 +1990,7 @@
             leftTitle.innerHTML = `<i class="fa-solid fa-user-clock text-violet-600"></i><span>แนวโน้ม OT รายเดือนของ ${escHtml(pLabel)}</span>`;
             leftSub.textContent = 'ชั่วโมง OT รายเดือน พร้อมตัวเลขสรุปบนหัวแท่ง ตลอดปี 2569';
 
-            const empRecords = rawRecords.filter(r => r.otName === filters.employee);
+            const empRecords = rawRecords.filter(r => r.otName === filters.employee && (filters.machine === 'ALL' || r.machine === filters.machine));
             const activeMonths = Array.from(new Set(rawRecords.map(r => r.month))).sort((a, b) => a - b);
             const monthsArr = activeMonths.length ? activeMonths : [1,2,3,4,5,6,7,8,9,10,11];
 
@@ -1901,6 +2066,7 @@
           }
 
           const scopeRecords = rawRecords.filter(r => {
+            if (filters.machine !== 'ALL' && r.machine !== filters.machine) return false;
             if (hiddenEmployees.has(r.otName)) return false;
             if (!matchesShiftFilter(r.otName, filters.shift)) return false;
             if (filters.employee !== 'ALL' && r.otName !== filters.employee) return false;
@@ -1920,9 +2086,10 @@
             };
           });
 
+          const rightMachineLabel = filters.machine === 'ALL' ? 'BHS + YUELI' : filters.machine;
           lastRightChartConfig = {
             titleText: 'แนวโน้ม OT รายเดือน (ชั่วโมง OT เทียบ ออกโอ & เข้าทำโอเพิ่ม)',
-            subtitleText: filters.employee === 'ALL' ? 'ภาพรวมพนักงาน BHS ที่แสดงผล' : stripThaiTitle(filters.employee),
+            subtitleText: filters.employee === 'ALL' ? `ภาพรวมพนักงาน ${rightMachineLabel} ที่แสดงผล` : stripThaiTitle(filters.employee),
             config: {
               type: 'bar',
               data: {
@@ -2102,6 +2269,7 @@
                       ${p.nickname ? `<span class="text-orange-600">(${escHtml(p.nickname)})</span>` : ''}
                     </div>
                     <div class="mt-0.5 flex items-center gap-1.5 flex-wrap">
+                      ${currentOtMachine === 'ALL' ? renderMachineBadge(p.machine) : ''}
                       ${stationHtml}
                       ${p.employeeCode ? `<span class="font-mono text-[10px] text-slate-400">${escHtml(p.employeeCode)}</span>` : ''}
                     </div>
@@ -2194,6 +2362,7 @@
                   ${renderPersonAvatarHtml(p, 'w-7 h-7 rounded-lg')}
                   <span class="font-bold text-slate-900 hover:text-orange-600 transition">${escHtml(stripThaiTitle(r.otName))}</span>
                   ${p.nickname ? `<span class="text-[11px] font-bold text-orange-600">(${escHtml(p.nickname)})</span>` : ''}
+                  ${currentOtMachine === 'ALL' ? renderMachineBadge(r.machine) : ''}
                   ${renderShiftPill(p.shift)}
                 </div>
               </td>
@@ -2224,9 +2393,11 @@
           : `เดือน ${THAI_MONTH_FULL[filters.month] || ''} 2569`;
         const empLabel = filters.employee === 'ALL' ? 'ทุกคน' : stripThaiTitle(filters.employee);
         const shiftLabel = filters.shift === 'ALL' ? '' : ` • กะ ${filters.shift}`;
-        document.getElementById('ot-period-badge').textContent = `${periodLabel}${shiftLabel} • ${empLabel}`;
+        const mLabel = filters.machine === 'ALL' ? 'ทุกเครื่อง (BHS+YUELI)' : filters.machine;
+        document.getElementById('ot-period-badge').textContent = `${mLabel} • ${periodLabel}${shiftLabel} • ${empLabel}`;
 
         const monthShiftRecords = rawRecords.filter(r => {
+          if (filters.machine !== 'ALL' && r.machine !== filters.machine) return false;
           if (hiddenEmployees.has(r.otName)) return false;
           if (filters.month !== 0 && r.month !== filters.month) return false;
           if (!matchesShiftFilter(r.otName, filters.shift)) return false;
@@ -2386,6 +2557,7 @@
             <div>
               <div class="flex items-center gap-2 flex-wrap">
                 <span class="px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/40 text-[11px] font-black">${escHtml(periodText)}</span>
+                ${renderMachineBadge(prof.machine)}
                 ${prof.employeeCode ? `<span class="font-mono text-xs text-slate-300 font-bold">#${escHtml(prof.employeeCode)}</span>` : ''}
                 ${renderShiftPill(prof.shift)}
                 ${stationHtml}
@@ -2470,7 +2642,7 @@
             modalChartInstance = null;
           }
           const activeMonths = Array.from(new Set(rawRecords.map(r => r.month))).sort((a, b) => a - b);
-          const empAll = rawRecords.filter(r => r.otName === otName);
+          const empAll = rawRecords.filter(r => r.otName === otName && (filters.machine === 'ALL' || r.machine === filters.machine));
           const mSeries = activeMonths.map(m => {
             const rows = empAll.filter(r => r.month === m);
             return {
@@ -2516,6 +2688,7 @@
 
         const baseRows = rawRecords.filter(r => {
           if (r.otName !== otName) return false;
+          if (filters.machine !== 'ALL' && r.machine !== filters.machine) return false;
           if (filters.month !== 0 && r.month !== filters.month) return false;
           return true;
         });
@@ -2625,19 +2798,22 @@
         if (!box) return;
 
         const q = String(document.getElementById('ot-vis-search')?.value || '').trim().toLowerCase();
-        const filtered = allOtEmployeeNames.filter(name => {
+        const scopedEntries = getMachineScopedEntries();
+        const filtered = scopedEntries.map(e => e.otName).filter(name => {
           if (!q) return true;
           const p = employeeProfileMap.get(name);
-          return `${name} ${p?.nickname || ''} ${p?.station || ''} ${p?.shift || ''}`.toLowerCase().includes(q);
+          return `${name} ${p?.nickname || ''} ${p?.station || ''} ${p?.shift || ''} ${p?.machine || ''}`.toLowerCase().includes(q);
         });
 
-        const visibleCnt = allOtEmployeeNames.length - hiddenEmployees.size;
+        const scopedNames = new Set(scopedEntries.map(e => e.otName));
+        const hiddenInScope = Array.from(hiddenEmployees).filter(n => scopedNames.has(n)).length;
+        const visibleCnt = scopedEntries.length - hiddenInScope;
         if (statusEl) {
-          statusEl.textContent = `กำลังแสดงผล ${visibleCnt} / ${allOtEmployeeNames.length} คน (ซ่อนอยู่ ${hiddenEmployees.size} คน)`;
+          statusEl.textContent = `กำลังแสดงผล ${visibleCnt} / ${scopedEntries.length} คน (ซ่อนอยู่ ${hiddenInScope} คน)`;
         }
 
         box.innerHTML = filtered.map(name => {
-          const p = employeeProfileMap.get(name) || { otName: name, shortName: stripThaiTitle(name), nickname: '', shift: '-', station: 'BHS', isLeader: false, avatarUrl: resolveAvatarUrl('', name), fallbackUrl: resolveAvatarUrl('', name) };
+          const p = employeeProfileMap.get(name) || { otName: name, machine: currentOtMachine === 'ALL' ? 'BHS' : currentOtMachine, shortName: stripThaiTitle(name), nickname: '', shift: '-', station: 'BHS', isLeader: false, avatarUrl: resolveAvatarUrl('', name), fallbackUrl: resolveAvatarUrl('', name) };
           const isHidden = hiddenEmployees.has(name);
           const stationHtml = typeof window.getVividStationBadgeHtml === 'function'
             ? window.getVividStationBadgeHtml(p.station, p.isLeader, { size: 'sm' })
@@ -2653,6 +2829,7 @@
                     ${escHtml(stripThaiTitle(name))} ${p.nickname ? `<span class="text-orange-600">(${escHtml(p.nickname)})</span>` : ''}
                   </div>
                   <div class="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                    ${renderMachineBadge(p.machine)}
                     ${stationHtml}
                     ${renderShiftPill(p.shift)}
                   </div>
@@ -2668,8 +2845,65 @@
       };
 
       // ==========================================
-      // Ultra-Sharp 4K Image Capture Suite
+      // Ultra-Sharp 4K Image Capture Suite (CORS-safe Avatar Inlining)
       // ==========================================
+      const avatarBase64Cache = new Map();
+
+      async function resolveImageDataUrlForCapture(img) {
+        const origSrc = img.getAttribute('src') || '';
+        if (!origSrc || origSrc.startsWith('data:image/')) return null;
+
+        const code = (img.getAttribute('data-emp-code') || '').trim();
+        const cacheKey = code || origSrc;
+        if (avatarBase64Cache.has(cacheKey)) {
+          return avatarBase64Cache.get(cacheKey);
+        }
+
+        const blobToDataUrl = (blob) => new Promise((res) => {
+          const fr = new FileReader();
+          fr.onloadend = () => res(fr.result);
+          fr.onerror = () => res(null);
+          fr.readAsDataURL(blob);
+        });
+
+        let dataUrl = null;
+
+        // 1. Try local assets/uploads/employees/{code}.{ext} first (zero CORS on local & GitHub Pages!)
+        if (code) {
+          const exts = (code === '24680046' || code === '24680048') ? ['png', 'jpg'] : ['jpg', 'png'];
+          for (const ext of exts) {
+            try {
+              const r = await fetch(`assets/uploads/employees/${code}.${ext}`);
+              if (r.ok) {
+                const b = await r.blob();
+                dataUrl = await blobToDataUrl(b);
+                if (dataUrl) break;
+              }
+            } catch (e) {}
+          }
+        }
+
+        // 2. Fallback to same-origin relative URL or fallback ui-avatars if external Drive image
+        if (!dataUrl && !origSrc.includes('drive.google.com')) {
+          try {
+            const r = await fetch(origSrc);
+            if (r.ok) dataUrl = await blobToDataUrl(await r.blob());
+          } catch (e) {}
+        }
+        if (!dataUrl) {
+          const fbSrc = img.getAttribute('data-fallback-src') || '';
+          if (fbSrc) {
+            try {
+              const r = await fetch(fbSrc);
+              if (r.ok) dataUrl = await blobToDataUrl(await r.blob());
+            } catch (e) {}
+          }
+        }
+
+        if (dataUrl) avatarBase64Cache.set(cacheKey, dataUrl);
+        return dataUrl;
+      }
+
       window.captureElementUltraSharp = async function (elementId, filenamePrefix, options = {}) {
         const target = document.getElementById(elementId);
         if (!target || typeof html2canvas === 'undefined') return;
@@ -2686,6 +2920,18 @@
           });
         }
 
+        // Inline local/CORS-safe avatars before html2canvas so photos show sharply with 0 CORS errors
+        const restoreImgs = [];
+        const imgs = Array.from(target.querySelectorAll('img'));
+        await Promise.all(imgs.map(async (img) => {
+          const origSrc = img.getAttribute('src') || '';
+          const safeUrl = await resolveImageDataUrlForCapture(img);
+          if (safeUrl && safeUrl !== origSrc) {
+            restoreImgs.push({ img, origSrc });
+            img.setAttribute('src', safeUrl);
+          }
+        }));
+
         try {
           const maxDim = Math.max(target.scrollWidth || target.offsetWidth, target.scrollHeight || target.offsetHeight, 100);
           const safeScale = Math.max(2, Math.min(4, Math.floor(15000 / maxDim)));
@@ -2698,13 +2944,15 @@
             logging: false
           });
 
+          const safePrefix = String(filenamePrefix || 'OT_Capture').replace(/\{MACHINE\}/g, currentOtMachine);
           const link = document.createElement('a');
-          link.download = `${filenamePrefix}_${new Date().toISOString().slice(0, 10)}.png`;
+          link.download = `${safePrefix}_${new Date().toISOString().slice(0, 10)}.png`;
           link.href = canvas.toDataURL('image/png', 1.0);
           link.click();
         } catch (e) {
           window.ActionToast?.error('ไม่สามารถบันทึกภาพได้', e.message || '');
         } finally {
+          restoreImgs.forEach(({ img, origSrc }) => img.setAttribute('src', origSrc));
           expandedEls.forEach(item => {
             item.el.style.maxHeight = item.maxH;
             item.el.style.overflow = item.overflow;
@@ -2799,39 +3047,95 @@
         tempChart.destroy();
 
         const link = document.createElement('a');
-        link.download = `OT_BHS_Chart_${side}_4K_${new Date().toISOString().slice(0, 10)}.png`;
+        link.download = `OT_${currentOtMachine}_Chart_${side}_4K_${new Date().toISOString().slice(0, 10)}.png`;
         link.href = finalCanvas.toDataURL('image/png', 1.0);
         link.click();
       };
 
+      window.captureSingleBoard4K = async function (mode) {
+        const slugMap = {
+          max: 'RankMaxOT',
+          min: 'RankMinOT',
+          early: 'RankEarlyOut',
+          extra: 'RankExtraOT'
+        };
+        const cardId = `card-board-${mode}`;
+        const card = document.getElementById(cardId);
+        if (!card) return;
+
+        // ใส่ป้ายระบุเครื่อง & เดือน ลงหัวบอร์ดชั่วคราวเฉพาะตอนแคปภาพ
+        let stampEl = null;
+        const headerBar = card.firstElementChild;
+        if (headerBar) {
+          const periodBadge = document.getElementById('ot-period-badge')?.textContent || currentOtMachine;
+          stampEl = document.createElement('span');
+          stampEl.id = 'ot-temp-capture-stamp';
+          stampEl.className = 'px-3 py-1 rounded-xl bg-white/25 text-white text-[11px] font-black border border-white/30 shrink-0';
+          stampEl.textContent = periodBadge;
+          headerBar.appendChild(stampEl);
+        }
+
+        try {
+          await captureElementUltraSharp(cardId, `OT_${currentOtMachine}_${slugMap[mode] || mode}_4K`, { expandRankScroll: true });
+        } finally {
+          if (stampEl && stampEl.parentNode) stampEl.parentNode.removeChild(stampEl);
+        }
+      };
+
       window.open4KCapturePicker = function () {
         if (typeof Swal === 'undefined') {
-          captureElementUltraSharp('ot-overview-capture', 'OT_BHS_Overview_4K');
+          captureElementUltraSharp('ot-overview-capture', `OT_${currentOtMachine}_Overview_4K`);
           return;
         }
         Swal.fire({
           title: '<span class="text-lg font-black text-slate-900">เลือกส่วนที่ต้องการบันทึกภาพ 4K คมชัดที่สุด</span>',
           html: `
-            <div class="grid grid-cols-1 gap-2.5 text-left mt-2">
-              <button type="button" onclick="Swal.close(); captureElementUltraSharp('ot-overview-capture', 'OT_BHS_Overview_4K')" class="p-3 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-900 font-bold text-xs flex items-center justify-between cursor-pointer transition">
+            <div class="grid grid-cols-1 gap-2 text-left mt-2">
+              <button type="button" onclick="Swal.close(); captureElementUltraSharp('ot-overview-capture', 'OT_${currentOtMachine}_Overview_4K')" class="p-3 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-900 font-bold text-xs flex items-center justify-between cursor-pointer transition">
                 <span><i class="fa-solid fa-layer-group mr-2 text-emerald-600"></i>ภาพรวม KPI + 4 บอร์ดอันดับ + กราฟ</span>
                 <span class="px-2 py-0.5 rounded-md bg-emerald-600 text-white text-[10px] font-black">4K PNG</span>
               </button>
-              <button type="button" onclick="Swal.close(); captureElementUltraSharp('ot-boards-section', 'OT_BHS_4Rankings_4K', { expandRankScroll: true })" class="p-3 rounded-2xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 font-bold text-xs flex items-center justify-between cursor-pointer transition">
-                <span><i class="fa-solid fa-trophy mr-2 text-amber-600"></i>เฉพาะ 4 บอร์ดจัดอันดับ (ขยายแสดงครบ)</span>
+              <button type="button" onclick="Swal.close(); captureElementUltraSharp('ot-boards-section', 'OT_${currentOtMachine}_4Rankings_4K', { expandRankScroll: true })" class="p-3 rounded-2xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 font-bold text-xs flex items-center justify-between cursor-pointer transition">
+                <span><i class="fa-solid fa-trophy mr-2 text-amber-600"></i>รวม 4 บอร์ดจัดอันดับ (ขยายแสดงครบ)</span>
                 <span class="px-2 py-0.5 rounded-md bg-amber-600 text-white text-[10px] font-black">4K PNG</span>
               </button>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" onclick="Swal.close(); captureSingleBoard4K('max')" class="p-2.5 rounded-xl bg-orange-50 hover:bg-orange-100 border border-orange-300 text-orange-900 font-bold text-[11px] flex items-center justify-between cursor-pointer transition">
+                  <span><i class="fa-solid fa-crown mr-1.5 text-orange-500"></i>ทำ OT มากสุด</span>
+                  <span class="px-1.5 py-0.5 rounded bg-orange-500 text-white text-[9px] font-black">4K</span>
+                </button>
+                <button type="button" onclick="Swal.close(); captureSingleBoard4K('min')" class="p-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-300 text-sky-900 font-bold text-[11px] flex items-center justify-between cursor-pointer transition">
+                  <span><i class="fa-solid fa-arrow-trend-down mr-1.5 text-sky-500"></i>ทำ OT น้อยสุด</span>
+                  <span class="px-1.5 py-0.5 rounded bg-sky-600 text-white text-[9px] font-black">4K</span>
+                </button>
+                <button type="button" onclick="Swal.close(); captureSingleBoard4K('early')" class="p-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-300 text-rose-900 font-bold text-[11px] flex items-center justify-between cursor-pointer transition">
+                  <span><i class="fa-solid fa-person-walking-arrow-right mr-1.5 text-rose-500"></i>ออกโอเยอะสุด</span>
+                  <span class="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[9px] font-black">4K</span>
+                </button>
+                <button type="button" onclick="Swal.close(); captureSingleBoard4K('extra')" class="p-2.5 rounded-xl bg-violet-50 hover:bg-violet-100 border border-violet-300 text-violet-900 font-bold text-[11px] flex items-center justify-between cursor-pointer transition">
+                  <span><i class="fa-solid fa-fire mr-1.5 text-violet-500"></i>เข้าทำโอเพิ่ม</span>
+                  <span class="px-1.5 py-0.5 rounded bg-violet-600 text-white text-[9px] font-black">4K</span>
+                </button>
+              </div>
               <button type="button" onclick="Swal.close(); captureChart4K('left')" class="p-3 rounded-2xl bg-blue-50 hover:bg-blue-100 border border-blue-300 text-blue-900 font-bold text-xs flex items-center justify-between cursor-pointer transition">
                 <span><i class="fa-solid fa-chart-column mr-2 text-blue-600"></i>กราฟเปรียบเทียบ OT รายบุคคล (ซ้าย)</span>
                 <span class="px-2 py-0.5 rounded-md bg-blue-600 text-white text-[10px] font-black">2880×1560</span>
               </button>
-              <button type="button" onclick="Swal.close(); captureChart4K('right')" class="p-3 rounded-2xl bg-violet-50 hover:bg-violet-100 border border-violet-300 text-violet-900 font-bold text-xs flex items-center justify-between cursor-pointer transition">
-                <span><i class="fa-solid fa-chart-line mr-2 text-violet-600"></i>กราฟแนวโน้ม OT รายเดือน (ขวา)</span>
-                <span class="px-2 py-0.5 rounded-md bg-violet-600 text-white text-[10px] font-black">2880×1560</span>
+              <button type="button" onclick="Swal.close(); captureChart4K('right')" class="p-3 rounded-2xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 text-indigo-900 font-bold text-xs flex items-center justify-between cursor-pointer transition">
+                <span><i class="fa-solid fa-chart-line mr-2 text-indigo-600"></i>กราฟแนวโน้ม OT รายเดือน (ขวา)</span>
+                <span class="px-2 py-0.5 rounded-md bg-indigo-600 text-white text-[10px] font-black">2880×1560</span>
               </button>
-              <button type="button" onclick="Swal.close(); captureElementUltraSharp('ot-summary-section', 'OT_BHS_SummaryTable_4K')" class="p-3 rounded-2xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-900 font-bold text-xs flex items-center justify-between cursor-pointer transition">
+              <button type="button" onclick="Swal.close(); captureElementUltraSharp('ot-kpi-section', 'OT_${currentOtMachine}_KPI_4K')" class="p-3 rounded-2xl bg-cyan-50 hover:bg-cyan-100 border border-cyan-300 text-cyan-900 font-bold text-xs flex items-center justify-between cursor-pointer transition">
+                <span><i class="fa-solid fa-gauge-high mr-2 text-cyan-600"></i>การ์ดสรุปภาพรวม KPI หลัก (5 กล่อง)</span>
+                <span class="px-2 py-0.5 rounded-md bg-cyan-600 text-white text-[10px] font-black">4K PNG</span>
+              </button>
+              <button type="button" onclick="Swal.close(); captureElementUltraSharp('ot-summary-section', 'OT_${currentOtMachine}_SummaryTable_4K')" class="p-3 rounded-2xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-900 font-bold text-xs flex items-center justify-between cursor-pointer transition">
                 <span><i class="fa-solid fa-table mr-2 text-slate-600"></i>ตารางสรุปสถิติรายคนครบทุกคน</span>
                 <span class="px-2 py-0.5 rounded-md bg-slate-800 text-white text-[10px] font-black">4K PNG</span>
+              </button>
+              <button type="button" onclick="Swal.close(); captureElementUltraSharp('ot-daily-log-section', 'OT_${currentOtMachine}_DailyLog_4K')" class="p-3 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-300 text-slate-800 font-bold text-xs flex items-center justify-between cursor-pointer transition">
+                <span><i class="fa-solid fa-list-check mr-2 text-blue-600"></i>ตารางบันทึกรายละเอียดรายวัน</span>
+                <span class="px-2 py-0.5 rounded-md bg-blue-700 text-white text-[10px] font-black">4K PNG</span>
               </button>
             </div>
           `,
@@ -2862,25 +3166,48 @@
         const icon = document.getElementById('ot-refresh-icon');
         if (icon) icon.classList.add('fa-spin');
 
-        window.LiveSyncSplash?.setStatus('กำลังดึงข้อมูล OT พนักงานล่าสุดจาก Google Sheet...');
-        const table = await fetchOtGvizLive(true);
+        window.LiveSyncSplash?.setStatus('กำลังดึงข้อมูล OT พนักงาน (BHS & YUELI) ล่าสุดจาก Google Sheet...');
+        const [bhsTable, yueliTable] = await Promise.all([
+          fetchOtGvizLive(OT_SHEETS.BHS.gid, true),
+          fetchOtGvizLive(OT_SHEETS.YUELI.gid, true)
+        ]);
 
-        if (table) {
-          rawRecords = parseOtTable(table);
+        const combined = [];
+        const loadedTabs = [];
+
+        if (bhsTable) {
+          combined.push(...parseOtTable(bhsTable, 'BHS'));
+          loadedTabs.push('OT BHS');
+        }
+        if (yueliTable) {
+          combined.push(...parseOtTable(yueliTable, 'YUELI'));
+          loadedTabs.push('OT YUELI');
+        }
+
+        if (combined.length > 0) {
+          combined.sort((a, b) => (b.sortDateKey - a.sortDateKey) || a.otName.localeCompare(b.otName, 'th'));
+          rawRecords = combined;
           try {
-            localStorage.setItem(OT_CACHE_KEY, JSON.stringify({ ts: Date.now(), table }));
+            localStorage.setItem(OT_CACHE_KEY, JSON.stringify({
+              ts: Date.now(),
+              tables: { BHS: bhsTable, YUELI: yueliTable }
+            }));
           } catch (e) {}
-          document.getElementById('ot-sync-status-badge').innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span><span>Google Sheet: OT BHS (สด)</span>`;
+          document.getElementById('ot-sync-status-badge').innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span><span>Google Sheet: ${loadedTabs.join(' & ')} (สด)</span>`;
           document.getElementById('ot-last-sync-text').textContent = `อัปเดตล่าสุด: ${new Date().toLocaleTimeString('th-TH')}`;
           if (showToast) {
-            window.ActionToast?.success('ดึงข้อมูล OT ล่าสุดสำเร็จ', `โหลดข้อมูล ${rawRecords.length.toLocaleString('th-TH')} รายการจาก Google Sheet`);
+            window.ActionToast?.success('ดึงข้อมูล OT ล่าสุดสำเร็จ', `โหลดข้อมูล ${rawRecords.length.toLocaleString('th-TH')} รายการ (${loadedTabs.join(' + ')})`);
           }
         } else {
           try {
             const cached = JSON.parse(localStorage.getItem(OT_CACHE_KEY) || 'null');
-            if (cached?.table) {
-              rawRecords = parseOtTable(cached.table);
-              document.getElementById('ot-sync-status-badge').innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span><span>Offline Cache (OT BHS)</span>`;
+            const fallback = [];
+            if (cached?.tables?.BHS) fallback.push(...parseOtTable(cached.tables.BHS, 'BHS'));
+            if (cached?.tables?.YUELI) fallback.push(...parseOtTable(cached.tables.YUELI, 'YUELI'));
+            if (fallback.length) {
+              fallback.sort((a, b) => (b.sortDateKey - a.sortDateKey) || a.otName.localeCompare(b.otName, 'th'));
+              rawRecords = fallback;
+              document.getElementById('ot-sync-status-badge').innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span><span>Offline Cache (OT BHS & YUELI)</span>`;
             }
           } catch (e) {}
           if (showToast) {
@@ -2888,13 +3215,20 @@
           }
         }
 
-        allOtEmployeeNames = Array.from(new Set(rawRecords.map(r => r.otName))).sort((a, b) => a.localeCompare(b, 'th'));
-        buildEmployeeDirectory(allOtEmployeeNames);
+        const entryMap = new Map();
+        for (const r of rawRecords) {
+          if (!entryMap.has(r.otName)) {
+            entryMap.set(r.otName, { otName: r.otName, machine: r.machine });
+          }
+        }
+        allOtEntries = Array.from(entryMap.values()).sort((a, b) => a.otName.localeCompare(b.otName, 'th'));
+        allOtEmployeeNames = allOtEntries.map(e => e.otName);
+        buildEmployeeDirectory(allOtEntries);
         populateSelectors();
         renderAll();
 
         if (icon) icon.classList.remove('fa-spin');
-        window.LiveSyncSplash?.complete('อัปเดตข้อมูล OT พนักงานล่าสุดแล้ว');
+        window.LiveSyncSplash?.complete('อัปเดตข้อมูล OT พนักงาน (BHS & YUELI) ล่าสุดแล้ว');
       };
 
       window.exportOtExcel = function () {
@@ -2906,6 +3240,7 @@
           .sort((a, b) => b.totalOt - a.totalOt)
           .map((st, idx) => ({
             'อันดับ': idx + 1,
+            'เครื่อง': st.profile.machine || currentOtMachine,
             'ชื่อ-สกุล': st.otName,
             'ชื่อเล่น': st.profile.nickname || '-',
             'กะทีม': st.profile.shift || '-',
@@ -2927,6 +3262,7 @@
         const dailyRows = currentFilteredRecords.map(r => {
           const prof = employeeProfileMap.get(r.otName);
           return {
+            'เครื่อง': r.machine,
             'วันที่': r.dateLabel,
             'วัน': r.weekday,
             'ชื่อ-สกุล': r.otName,
@@ -2948,7 +3284,7 @@
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(summaryRows), 'สรุปอันดับรายคน');
         XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(dailyRows), 'รายละเอียดรายวัน');
-        XLSX.writeFile(wb, `OT_BHS_Report_${new Date().toISOString().slice(0, 10)}.xlsx`);
+        XLSX.writeFile(wb, `OT_${currentOtMachine}_Report_${new Date().toISOString().slice(0, 10)}.xlsx`);
         window.ActionToast?.success('ส่งออก Excel สำเร็จ', `ส่งออก ${summaryRows.length} คน / ${dailyRows.length} รายการ`);
       };
 
@@ -2965,7 +3301,7 @@
         if (!liveSyncStarted && typeof GoogleSheetSync !== 'undefined' && GoogleSheetSync.startLiveSync) {
           liveSyncStarted = true;
           GoogleSheetSync.startLiveSync(() => {
-            buildEmployeeDirectory(allOtEmployeeNames);
+            buildEmployeeDirectory(allOtEntries);
             populateSelectors();
             renderAll();
           }, 30000);
