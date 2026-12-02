@@ -30,8 +30,17 @@
   <script src="assets/js/auth.js"></script>
   <script>Auth.requireAuth('employees');</script>
 
+  <!-- html2canvas (for PNG export of OT form) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
   <!-- Google Sheet Sync Module -->
   <script src="assets/js/google_sheet_sync.js"></script>
+
+  <!-- Vivid Station Badge Helper -->
+  <script src="assets/js/station_badge.js"></script>
+
+  <!-- Printable OT Request Form Generator -->
+  <script src="assets/js/ot_form_printer.js"></script>
 
   <style>
     * {
@@ -157,6 +166,9 @@
           </button>
           <button type="button" onclick="GoogleSheetSync.openSettingsModal()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition cursor-pointer">
             <i class="fa-solid fa-file-excel mr-1"></i> ซิงค์ Google Sheet
+          </button>
+          <button type="button" onclick="openEmployeesOtForm()" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition cursor-pointer">
+            <i class="fa-solid fa-file-signature mr-1"></i> ปริ้นใบขอทำ OT
           </button>
           <button type="button" onclick="openAddEmployeeModal()" class="px-3.5 py-1.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold shadow-xs transition cursor-pointer">
             <i class="fa-solid fa-user-plus mr-1"></i> เพิ่มพนักงานใหม่
@@ -1103,6 +1115,24 @@
       }
     }
 
+    function openEmployeesOtForm() {
+      if (typeof OtFormPrinter === 'undefined' || !OtFormPrinter.open) {
+        Swal.fire('ไม่พบโมดูลเอกสาร', 'กรุณารีเฟรชหน้าเว็บแล้วลองใหม่อีกครั้ง', 'warning');
+        return;
+      }
+      const store = getStoreData();
+      const allEmps = Array.isArray(store?.employees) ? store.employees : [];
+      const filterMachine = document.getElementById('filter-machine')?.value || '';
+      const filterShift = document.getElementById('filter-shift')?.value || '';
+      const targetMachine = filterMachine || 'BHS';
+      const targetShift = filterShift || 'A';
+      OtFormPrinter.open({
+        machine: targetMachine,
+        shift: targetShift,
+        allEmployees: allEmps
+      });
+    }
+
     // Machine Color Theme Helper (BHS = ส้มอ่อน, YUELI = น้ำเงินอ่อน, ISOWA = เขียวอ่อน)
     function getMachineTheme(machine) {
       const m = (machine || '').toUpperCase();
@@ -1615,9 +1645,7 @@
                 ${getJobRoleBadge(e.position)}
               </div>
               <div class="mt-2.5 flex items-center justify-between gap-1 flex-wrap">
-                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-black border ${posInfo.bg} shadow-2xs">
-                  <i class="${posInfo.icon} ${posInfo.color}"></i> จุด: ${escapeHtml(e.station || 'รอจัดตำแหน่ง')}
-                </span>
+                ${getVividStationBadgeHtml(e.station || 'รอจัดตำแหน่ง', isLeader, { prefix: 'จุด: ', size: 'md' })}
                 ${(e.resigned_date && ['resigned', 'terminated', 'suspended'].includes(e.status)) ? `
                   <span class="text-[11px] text-rose-700 font-bold bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-lg flex items-center gap-1 shadow-2xs" title="${escapeHtml(e.notes || '')}">
                     <i class="fa-regular fa-calendar-xmark text-rose-600"></i> มีผล: ${formatThaiDate(e.resigned_date)}
@@ -1711,9 +1739,7 @@
               </span>
             </td>
             <td class="p-3.5 sm:p-4">
-              <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black border ${posInfo.bg} shadow-2xs">
-                <i class="${posInfo.icon} ${posInfo.color}"></i> ${e.station || '-'}
-              </span>
+              ${getVividStationBadgeHtml(e.station || '-', isLeader, { size: 'md' })}
             </td>
             <td class="p-3.5 sm:p-4 text-xs sm:text-sm">
               ${getJobRoleBadge(e.position)}
@@ -1749,6 +1775,15 @@
 
       container.innerHTML = `
         <div class="bg-white rounded-3xl border-2 border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div class="text-xs sm:text-sm font-black text-slate-800 flex items-center gap-2">
+              <i class="fa-solid fa-table-list text-orange-600"></i>
+              <span>ตารางรายชื่อพนักงานผลิต (${emps.length} คน)</span>
+            </div>
+            <button type="button" onclick="openEmployeesOtForm()" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition cursor-pointer flex items-center gap-1.5">
+              <i class="fa-solid fa-file-signature"></i> ปริ้นใบขอทำ OT (ตามเครื่อง/กะ)
+            </button>
+          </div>
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
               <thead>
@@ -2130,7 +2165,7 @@
       document.getElementById('preview-emp-nickname').textContent = emp.nickname ? `(${emp.nickname})` : '';
       document.getElementById('preview-emp-code').textContent = emp.employee_code || '-';
       document.getElementById('preview-emp-machine-shift').textContent = `${emp.machine || '-'} / กะ ${emp.shift || '-'}`;
-      document.getElementById('preview-emp-station').textContent = emp.station || '-';
+      document.getElementById('preview-emp-station').innerHTML = getVividStationBadgeHtml(emp.station || '-', isLeader, { size: 'sm' });
       document.getElementById('preview-emp-position').textContent = emp.position || '-';
 
       const statusBox = document.getElementById('preview-status-box');

@@ -73,6 +73,10 @@ const BhsApp = {
 
     setFlash(type, message) {
         this.flash = { type, message };
+        if (typeof window !== 'undefined' && window.ActionToast && typeof window.ActionToast.show === 'function') {
+            const toastType = (type === 'danger' || type === 'error') ? 'error' : (type === 'warning' ? 'warning' : (type === 'info' ? 'info' : 'success'));
+            window.ActionToast.show(String(message || ''), 'preference SHIFT', toastType);
+        }
     },
 
     getFlashHtml() {
@@ -324,7 +328,9 @@ const BhsApp = {
                 this.setFlash('success', res.emptySheet ? 'แท็บ preference บน Google Sheet พร้อมใช้งานแล้ว (กด "ซิงค์เข้าแท็บ preference" เพื่อส่งข้อมูลตั้งต้นขึ้นชีต)' : `ดึงข้อมูลจาก Google Sheet สำเร็จ (${res.reportCount || 0} รายงาน)`);
                 this.route();
             } else {
-                alert('ยังไม่พบข้อมูลในแท็บ preference หรือยังไม่ได้ Deploy Apps Script เวอร์ชันใหม่ — กดปุ่ม "ซิงค์เข้าแท็บ preference" หรือวางโค้ด Apps Script ล่าสุดแล้ว Deploy');
+                const msg = 'ยังไม่พบข้อมูลในแท็บ preference หรือยังไม่ได้ Deploy Apps Script เวอร์ชันใหม่ — กดปุ่ม "ซิงค์เข้าแท็บ preference"';
+                if (window.ActionToast) window.ActionToast.warning('ยังดึงข้อมูลไม่สำเร็จ', msg);
+                else alert(msg);
             }
         });
 
@@ -337,7 +343,12 @@ const BhsApp = {
             btn.disabled = false;
             btn.innerHTML = orig;
             this.updateSheetBadgeUI({ status: 'synced', time: new Date() });
-            alert(res.success ? '✅ ' + res.message : '⚠️ ' + (res.message || 'ซิงค์ไม่สำเร็จ'));
+            if (window.ActionToast) {
+                if (res.success) window.ActionToast.success('ซิงค์ขึ้น Google Sheet (แท็บ preference) สำเร็จ', res.message || '');
+                else window.ActionToast.warning('ซิงค์ไม่สำเร็จ', res.message || 'กรุณาตรวจสอบการเชื่อมต่อ');
+            } else {
+                alert(res.success ? '✅ ' + res.message : '⚠️ ' + (res.message || 'ซิงค์ไม่สำเร็จ'));
+            }
         });
 
         document.getElementById('btnLogout')?.addEventListener('click', () => {

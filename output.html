@@ -258,7 +258,7 @@
         </button>
 
         <!-- ปุ่มรีเฟรช -->
-        <button onclick="loadOutputData(true)" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-sm transition cursor-pointer">
+        <button onclick="notifyOutputUserActionPending = true; loadOutputData(true);" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-sm transition cursor-pointer">
           <i class="fa-solid fa-arrows-rotate" id="refresh-icon"></i> รีเฟรช
         </button>
       </div>
@@ -1441,7 +1441,7 @@
 
       // 2. โหลดค่า Target และดึงข้อมูลจริงจาก API มาอัปเดตอัตโนมัติ
       await loadOutputTargets();
-      await loadOutputData();
+      await loadOutputData(true);
     });
 
     // ปิดเมนู dropdown เมื่อคลิกข้างนอก
@@ -1763,10 +1763,12 @@
           updateModalInputs();
           renderDashboard();
           if (typeof loadOverviewTableData === 'function') loadOverviewTableData();
-          alert('รีเซ็ตเป้าหมายเป็นค่าเริ่มต้นเรียบร้อยแล้ว');
+          if (window.ActionToast) window.ActionToast.success('รีเซ็ตเป้าหมาย Output เรียบร้อยแล้ว', 'คืนค่าเป็นค่าเริ่มต้นของระบบ');
+          else alert('รีเซ็ตเป้าหมายเป็นค่าเริ่มต้นเรียบร้อยแล้ว');
         }
       } catch(e) {
-        alert('เกิดข้อผิดพลาดในการรีเซ็ตเป้าหมาย');
+        if (window.ActionToast) window.ActionToast.error('เกิดข้อผิดพลาดในการรีเซ็ตเป้าหมาย', e.message || '');
+        else alert('เกิดข้อผิดพลาดในการรีเซ็ตเป้าหมาย');
       }
     }
 
@@ -1854,14 +1856,17 @@
           closeTargetSettingsModal();
           renderDashboard();
           if (typeof loadOverviewTableData === 'function') loadOverviewTableData();
-          alert(`บันทึกเป้าหมาย Target Output 12 เดือน ประจำปี ${modalYear} (${modalMach}) สำเร็จเรียบร้อยแล้ว!`);
+          if (window.ActionToast) window.ActionToast.success('บันทึกเป้าหมาย Target Output 12 เดือนสำเร็จ', `เครื่อง ${modalMach} • ปี ${modalYear}`);
+          else alert(`บันทึกเป้าหมาย Target Output 12 เดือน ประจำปี ${modalYear} (${modalMach}) สำเร็จเรียบร้อยแล้ว!`);
         } else {
           closeTargetSettingsModal();
-          alert('บันทึกเป้าหมายในเบราว์เซอร์สำเร็จ (เซิร์ฟเวอร์ยังไม่อัปเดต)');
+          if (window.ActionToast) window.ActionToast.success('บันทึกเป้าหมายในเบราว์เซอร์สำเร็จ', `เครื่อง ${modalMach} • ปี ${modalYear}`);
+          else alert('บันทึกเป้าหมายในเบราว์เซอร์สำเร็จ (เซิร์ฟเวอร์ยังไม่อัปเดต)');
         }
       } catch(e) {
         closeTargetSettingsModal();
-        alert(`บันทึกเป้าหมาย 12 เดือน ประจำปี ${modalYear} ลงหน่วยความจำเบราว์เซอร์สำเร็จ!`);
+        if (window.ActionToast) window.ActionToast.success('บันทึกเป้าหมาย 12 เดือนลงเบราว์เซอร์สำเร็จ', `ปี ${modalYear} • เครื่อง ${modalMach}`);
+        else alert(`บันทึกเป้าหมาย 12 เดือน ประจำปี ${modalYear} ลงหน่วยความจำเบราว์เซอร์สำเร็จ!`);
       } finally {
         if (btn) btn.disabled = false;
       }
@@ -1873,17 +1878,20 @@
     if (typeof Chart !== 'undefined' && Chart.defaults) {
       Chart.defaults.animation = { duration: 120 };
     }
+    let notifyOutputUserActionPending = false;
     function onMachineChange() {
       currentMachine = document.getElementById('selectedMachine').value;
       safeSetText('chart-machine-label', currentMachine);
       safeSetText('output-trend-machine-label', currentMachine);
       currentApiSummary = null; // reset summary เมื่อเปลี่ยนเครื่อง
+      notifyOutputUserActionPending = true;
       loadOutputData();
     }
 
     function onYearChange() {
       currentYear = parseInt(document.getElementById('selectedYear').value) || 2026;
       currentApiSummary = null; // reset summary เมื่อเปลี่ยนปี
+      notifyOutputUserActionPending = true;
       loadOutputData();
     }
 
@@ -1891,13 +1899,14 @@
       isInitialAutoMonthPending = false;
       currentMonth = parseInt(document.getElementById('selectedMonth').value) || (new Date().getMonth() + 1);
       currentApiSummary = null; // reset summary เมื่อเปลี่ยนเดือน
+      notifyOutputUserActionPending = true;
       loadOutputData();
     }
 
     // ==========================================
     // ดึงข้อมูล Output รายวันจาก api.php
     function applyLiveOutputPayload(json) {
-      if (!json || !json.success || !Array.isArray(json.data)) return;
+      if (!json || !json.success || !Array.isArray(json.data)) return false;
 
       if (isInitialAutoMonthPending && Array.isArray(json.yearlyTrend) && json.yearlyTrend.length > 0) {
         isInitialAutoMonthPending = false;
@@ -1914,8 +1923,8 @@
           const sel = document.getElementById('selectedMonth');
           if (sel) sel.value = String(currentMonth);
           currentApiSummary = null;
-          loadOutputData(false);
-          return;
+          loadOutputData(true);
+          return true;
         }
       }
 
@@ -1936,6 +1945,7 @@
         currentYearlyTrend = json.yearlyTrend;
       }
       renderDashboard();
+      return false;
     }
 
     // ==========================================
@@ -1944,6 +1954,7 @@
     async function loadOutputData(forceRefresh = false) {
       const refreshIcon = document.getElementById('refresh-icon');
       if (refreshIcon) refreshIcon.classList.add('fa-spin');
+      let didSwitchMonth = false;
 
       try {
         const isCurrentMonth = currentMonth === (new Date().getMonth() + 1);
@@ -1951,7 +1962,7 @@
         const url = `api.php?machine=${currentMachine}&month=${currentMonth}${refreshParam}&_t=${Date.now()}`;
         const res = await fetch(url);
         const json = await res.json();
-        applyLiveOutputPayload(json);
+        didSwitchMonth = applyLiveOutputPayload(json) === true;
       } catch (e) {
         console.warn('API error, using fallback output data', e);
         currentRawData = generateFallbackOutputData();
@@ -1963,6 +1974,15 @@
           renderOverviewTableFromData(currentMachineSummaries);
         } else {
           loadOverviewTableData(true);
+        }
+        if (!didSwitchMonth) {
+          if (window.LiveSyncSplash) window.LiveSyncSplash.complete();
+          if (notifyOutputUserActionPending) {
+            notifyOutputUserActionPending = false;
+            if (window.ActionToast) {
+              window.ActionToast.success('อัปเดตข้อมูล Out-put ล่าสุดแล้ว', `เครื่อง ${currentMachine} • เดือน ${currentMonth}/${currentYear}`);
+            }
+          }
         }
       }
     }
@@ -4111,7 +4131,8 @@
           localStorage.setItem(`operating_days_${monthKey}`, JSON.stringify(opDaysRecordCache));
           closeOperatingDaysModal();
           loadOperatingDaysData();
-          alert(`บันทึกข้อมูลวันเดินเครื่องและเวลาจอดของ ${modalOpMachine} ประจำเดือน ${currentMonth}/${currentYear} สำเร็จ!`);
+          if (window.ActionToast) window.ActionToast.success('บันทึกวันเดินเครื่องและเวลาจอดสำเร็จ', `เครื่อง ${modalOpMachine} • เดือน ${currentMonth}/${currentYear}`);
+          else alert(`บันทึกข้อมูลวันเดินเครื่องและเวลาจอดของ ${modalOpMachine} ประจำเดือน ${currentMonth}/${currentYear} สำเร็จ!`);
         } else {
           throw new Error('API save failed');
         }
@@ -4120,7 +4141,8 @@
         localStorage.setItem(`operating_days_${monthKey}`, JSON.stringify(opDaysRecordCache));
         closeOperatingDaysModal();
         loadOperatingDaysData();
-        alert(`บันทึกข้อมูลวันเดินเครื่องของ ${modalOpMachine} ลงในเบราว์เซอร์เรียบร้อยแล้ว!`);
+        if (window.ActionToast) window.ActionToast.success('บันทึกวันเดินเครื่องลงเบราว์เซอร์เรียบร้อย', `เครื่อง ${modalOpMachine} • เดือน ${currentMonth}/${currentYear}`);
+        else alert(`บันทึกข้อมูลวันเดินเครื่องของ ${modalOpMachine} ลงในเบราว์เซอร์เรียบร้อยแล้ว!`);
       } finally {
         if (btn) btn.disabled = false;
       }

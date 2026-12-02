@@ -36,6 +36,9 @@
   <!-- Google Sheet Sync Module -->
   <script src="assets/js/google_sheet_sync.js"></script>
 
+  <!-- Vivid Station Badge Helper -->
+  <script src="assets/js/station_badge.js"></script>
+
   <style>
     * {
       font-family: 'Prompt', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -927,9 +930,7 @@
                 <!-- Station Header Bar -->
                 <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-200/90">
                   <div class="flex items-center gap-1.5 flex-wrap">
-                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-black shadow-xs ${isLeader ? 'bg-amber-400 text-slate-950 border border-amber-500' : isCustom ? 'bg-indigo-600 text-white' : 'bg-slate-900 text-white'}">
-                      <i class="${posInfo.icon}"></i> ${stName}
-                    </span>
+                    ${getVividStationBadgeHtml(stName, isLeader, { size: 'md' })}
                     <span class="px-2 py-0.5 rounded-lg text-[10px] font-black border ${empMTheme.badge}">
                       ${emp.machine}
                     </span>
@@ -1004,9 +1005,7 @@
                    class="${currentMTheme.bgEmpty} rounded-3xl border-2 border-dashed p-4 sm:p-5 text-center transition flex flex-col justify-between min-h-[145px] sm:min-h-[160px]">
                 <div>
                   <div class="flex items-center justify-between mb-2">
-                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-black shadow-2xs ${isCustom ? 'bg-indigo-100 text-indigo-800 border border-indigo-200' : 'bg-slate-200 text-slate-700'}">
-                      <i class="${posInfo.icon} ${posInfo.color}"></i> ${stName}
-                    </span>
+                    ${getVividStationBadgeHtml(stName, stName === 'Host', { size: 'md' })}
                     ${isCustom ? `
                       <div class="flex items-center gap-1">
                         <button type="button" onclick="renameCustomStation('${stName}', '${shiftKey}')" title="เปลี่ยนชื่อจุดนี้" class="text-slate-400 hover:text-blue-600 text-xs p-1 cursor-pointer">
@@ -1841,7 +1840,7 @@
       document.getElementById('preview-emp-nickname').textContent = emp.nickname ? `(${emp.nickname})` : '';
       document.getElementById('preview-emp-code').textContent = emp.employee_code || '-';
       document.getElementById('preview-emp-machine-shift').textContent = `${emp.machine || '-'} / กะ ${emp.shift || '-'}`;
-      document.getElementById('preview-emp-station').textContent = emp.station || '-';
+      document.getElementById('preview-emp-station').innerHTML = getVividStationBadgeHtml(emp.station || '-', isLeader, { size: 'sm' });
       document.getElementById('preview-emp-position').textContent = emp.position || '-';
 
       const statusBox = document.getElementById('preview-status-box');

@@ -39,6 +39,12 @@
   <!-- Google Sheet Sync Module -->
   <script src="assets/js/google_sheet_sync.js"></script>
 
+  <!-- Vivid Station Badge Helper -->
+  <script src="assets/js/station_badge.js"></script>
+
+  <!-- Printable OT Request Form Generator -->
+  <script src="assets/js/ot_form_printer.js"></script>
+
   <style>
     * {
       font-family: 'Prompt', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -1267,6 +1273,11 @@
         picker.value = customTableHexColor;
       }
       renderDashboard();
+      if (window.ActionToast) {
+        const selEl = document.getElementById('table-color-theme-select');
+        const label = selEl && selEl.selectedOptions[0] ? selEl.selectedOptions[0].textContent : currentTableColorTheme;
+        window.ActionToast.info('เปลี่ยนสีตารางบันทึกเวลาทำงานแล้ว', label);
+      }
     }
 
     function onTableCustomColorPick(hexVal) {
@@ -1275,29 +1286,11 @@
       renderDashboard();
     }
 
-    // สีกรอบข้อความตำแหน่ง/จุดประจำการให้สดและเห็นชัดเจน (Host, M1..M5, SF-C, SF-B, DOUBLE, Control, Stacker)
-    function getVividStationBadgeHtml(stationStr, isLeader) {
-      const st = String(stationStr || '-').trim();
-      const upper = st.toUpperCase();
-      let bg = '#2563eb', text = '#ffffff', border = '#1d4ed8', icon = 'fa-solid fa-location-dot';
-
-      if (isLeader || upper === 'HOST') {
-        bg = '#f59e0b'; text = '#0f172a'; border = '#b45309'; icon = 'fa-solid fa-helmet-safety';
-      } else if (upper === 'M1' || upper === 'M2' || upper === 'M3' || upper === 'M5') {
-        bg = '#059669'; text = '#ffffff'; border = '#065f46'; icon = 'fa-solid fa-scroll';
-      } else if (upper.includes('SF-C') || upper.includes('SF-B') || upper.includes('SINGLE')) {
-        bg = '#2563eb'; text = '#ffffff'; border = '#1e3a8a'; icon = 'fa-solid fa-gears';
-      } else if (upper.includes('DOUBLE') || upper === 'DF') {
-        bg = '#7c3aed'; text = '#ffffff'; border = '#4c1d95'; icon = 'fa-solid fa-layer-group';
-      } else if (upper.includes('CONTROL')) {
-        bg = '#0891b2'; text = '#ffffff'; border = '#155e75'; icon = 'fa-solid fa-desktop';
-      } else if (upper.includes('STACKER')) {
-        bg = '#e11d48'; text = '#ffffff'; border = '#9f1239'; icon = 'fa-solid fa-boxes-stacked';
-      } else if (upper.includes('สำนักงาน')) {
-        bg = '#4f46e5'; text = '#ffffff'; border = '#312e81'; icon = 'fa-solid fa-user-tie';
-      }
-
-      return `<span class="h2c-badge inline-flex items-center justify-center px-2.5 py-0.5 rounded-lg font-black text-xs shadow-xs" style="background:${bg}; color:${text}; border:2px solid ${border}; min-width:56px;"><span class="h2c-text"><i class="${icon} text-[10px] mr-1"></i>${escapeHtml(st)}</span></span>`;
+    // สีกรอบข้อความตำแหน่ง/จุดประจำการให้สดและเห็นชัดเจน (เรียกใช้จาก station_badge.js กลางร่วมกับทุกหน้า)
+    if (typeof window.getVividStationBadgeHtml !== 'function') {
+      window.getVividStationBadgeHtml = function(stationStr, isLeader) {
+        return `<span class="h2c-badge inline-flex items-center justify-center px-2.5 py-0.5 rounded-lg font-black text-xs shadow-xs bg-blue-600 text-white" style="min-width:56px;"><span class="h2c-text">${escapeHtml(String(stationStr || '-'))}</span></span>`;
+      };
     }
     let compactAvatarMode = false;
     let isModalPhotoCompact = false;
@@ -1669,6 +1662,9 @@
               </div>
               <button type="button" onclick="scrollToRightSummary('${tableCardId}')" class="px-3 py-1.5 rounded-xl border border-blue-200 bg-white hover:bg-blue-50 text-blue-700 text-xs font-bold transition shadow-2xs">
                 <i class="fa-solid fa-arrow-right mr-1"></i> ดูผลรวมขวาสุด
+              </button>
+              <button type="button" onclick="openShiftOtForm('${currentMachine}', '${shiftKey}')" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition shadow-2xs cursor-pointer">
+                <i class="fa-solid fa-file-signature mr-1"></i> ปริ้นใบขอทำ OT (${theme.name})
               </button>
               <button type="button" onclick="downloadSingleTableImage('${tableCardId}', '${theme.name}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow-2xs">
                 <i class="fa-solid fa-camera mr-1"></i> แคปรูป${theme.name} (HD)
@@ -2078,6 +2074,10 @@
 
       clearBulkSelectionAndHideBar();
       renderDashboard();
+      if (window.ActionToast) {
+        const empName = emp ? `${emp.first_name || ''}${emp.nickname ? ` (${emp.nickname})` : ''}` : '';
+        window.ActionToast.success('บันทึกสถานะการทำงานสำเร็จ', `${empName} • ${dateStr} (${STATUS_MAP[st]?.label || st})`);
+      }
     }
 
     function deleteCurrentCellRecord() {
@@ -2102,6 +2102,10 @@
 
       clearBulkSelectionAndHideBar();
       renderDashboard();
+      if (window.ActionToast) {
+        const empName = emp ? `${emp.first_name || ''}${emp.nickname ? ` (${emp.nickname})` : ''}` : '';
+        window.ActionToast.warning('ล้างสถานะการทำงานเรียบร้อยแล้ว', `${empName} • ${dateStr}`);
+      }
     }
 
     // 8. Bulk Check Modal (ยึดเครื่องจักรและกะตามตัวกรองหน้าหลัก และเลือกเปลี่ยนใน Modal ได้)
@@ -2548,7 +2552,7 @@
       document.getElementById('preview-emp-nickname').textContent = emp.nickname ? `(${emp.nickname})` : '';
       document.getElementById('preview-emp-code').textContent = emp.employee_code || '-';
       document.getElementById('preview-emp-machine-shift').textContent = `${emp.machine || '-'} / กะ ${emp.shift || '-'}`;
-      document.getElementById('preview-emp-station').textContent = emp.station || '-';
+      document.getElementById('preview-emp-station').innerHTML = getVividStationBadgeHtml(emp.station || '-', isLeader, { size: 'sm' });
       document.getElementById('preview-emp-position').textContent = emp.position || '-';
 
       // คำนวณสรุปสถิติรายเดือนแบบย่อของพนักงานคนนี้
@@ -2681,7 +2685,7 @@
               <div>
                 <div class="font-black text-slate-900 text-sm cursor-pointer hover:text-blue-600 hover:underline" onclick="openGlobalQuickEditEmployee(${e.id})" title="คลิกเพื่อแก้ไขข้อมูล / รูปพนักงาน">${escapeHtml(e.first_name)} ${e.nickname ? `<span class="text-orange-600">(${escapeHtml(e.nickname)})</span>` : ''} <i class="fa-solid fa-pen-to-square text-[10px] text-blue-500 opacity-75 ml-1"></i></div>
                 <div class="flex items-center gap-1.5 mt-0.5">
-                  <span class="px-1.5 py-0.2 rounded bg-blue-50 text-blue-800 border border-blue-200 font-black text-[10px]">${escapeHtml(e.station || '-')}</span>
+                  ${getVividStationBadgeHtml(e.station || '-', e.station === 'Host' || (e.position && e.position.includes('หัวหน้า')), { size: 'sm' })}
                   <span class="text-[11px] text-slate-500 font-bold">${e.machine} กะ ${e.shift}</span>
                 </div>
               </div>
@@ -3161,6 +3165,35 @@
         if (prep) prep.restore();
         Swal.fire('เกิดข้อผิดพลาด', 'ไม่สามารถบันทึกภาพได้: ' + err.message, 'error');
       }
+    }
+
+    function openShiftOtForm(machine, shiftKey) {
+      if (typeof OtFormPrinter === 'undefined' || !OtFormPrinter.open) {
+        Swal.fire('ไม่พบโมดูลเอกสาร', 'กรุณารีเฟรชหน้าเว็บแล้วลองใหม่อีกครั้ง', 'warning');
+        return;
+      }
+      const allEmps = Array.isArray(appData?.employees) ? appData.employees : [];
+      const isWorking = (e) => {
+        const st = String(e.status || 'active').trim().toLowerCase();
+        return !['resigned', 'terminated', 'dismissed', 'suspended', 'ลาออก', 'ไล่ออก', 'พ้นสภาพ', 'พักงาน'].includes(st);
+      };
+      const sortedForShift = allEmps.filter(e => {
+        if (!isWorking(e)) return false;
+        if (machine && machine !== 'ALL' && String(e.machine || '').toUpperCase() !== String(machine).toUpperCase()) return false;
+        if (shiftKey && String(e.shift || '') !== String(shiftKey)) return false;
+        return true;
+      }).sort((a, b) => {
+        const rA = getEmployeeStationOrderRank(a);
+        const rB = getEmployeeStationOrderRank(b);
+        if (rA !== rB) return rA - rB;
+        return String(a.employee_code || '').localeCompare(String(b.employee_code || ''));
+      });
+      OtFormPrinter.open({
+        machine: machine || 'BHS',
+        shift: shiftKey || 'A',
+        employees: sortedForShift,
+        allEmployees: allEmps
+      });
     }
 
     // 13. Helpers

@@ -575,6 +575,9 @@
 
     // แสดงการแจ้งเตือน
     function showNotification(msg) {
+      if (window.ActionToast) {
+        window.ActionToast.success(msg, 'ตั้งค่า Target 11 รายการ');
+      }
       const notif = document.getElementById('statusNotification');
       const msgEl = document.getElementById('statusMessage');
       if (notif && msgEl) {

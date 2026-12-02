@@ -439,6 +439,10 @@
 
     // แสดง Toast แจ้งเตือน
     function showToast(title, message, isSuccess = true) {
+      if (window.ActionToast) {
+        if (isSuccess) window.ActionToast.success(title, message);
+        else window.ActionToast.error(title, message);
+      }
       const toast = document.getElementById('toast');
       const icon = document.getElementById('toast-icon');
       document.getElementById('toast-title').textContent = title;
@@ -1004,7 +1008,8 @@
     async function testWebhookConnection() {
       const url = document.getElementById('webhook-url-input').value.trim();
       if (!url) {
-        alert('กรุณากรอก Web App URL ก่อน');
+        if (window.ActionToast) window.ActionToast.warning('กรุณากรอก Web App URL ก่อน', 'วางลิงก์ Apps Script Web App');
+        else alert('กรุณากรอก Web App URL ก่อน');
         return;
       }
       const btn = document.getElementById('btn-test-webhook');
@@ -1021,12 +1026,15 @@
         });
         const json = await res.json();
         if (json.success) {
-          alert('เชื่อมต่อ Google Apps Script Web App สำเร็จ! (HTTP ' + json.httpCode + ')');
+          if (window.ActionToast) window.ActionToast.success('เชื่อมต่อ Apps Script Web App สำเร็จ!', `HTTP ${json.httpCode}`);
+          else alert('เชื่อมต่อ Google Apps Script Web App สำเร็จ! (HTTP ' + json.httpCode + ')');
         } else {
-          alert('เชื่อมต่อไม่สำเร็จ: ' + (json.error || 'ตรวจสอบสิทธิ์การ Deploy'));
+          if (window.ActionToast) window.ActionToast.error('เชื่อมต่อไม่สำเร็จ', json.error || 'ตรวจสอบสิทธิ์การ Deploy');
+          else alert('เชื่อมต่อไม่สำเร็จ: ' + (json.error || 'ตรวจสอบสิทธิ์การ Deploy'));
         }
       } catch (err) {
-        alert('เชื่อมต่อผิดพลาด: ' + err.message);
+        if (window.ActionToast) window.ActionToast.error('เชื่อมต่อผิดพลาด', err.message || '');
+        else alert('เชื่อมต่อผิดพลาด: ' + err.message);
       } finally {
         btn.innerHTML = '<i class="fa-solid fa-satellite-dish mr-1"></i> ทดสอบการเชื่อมต่อ';
       }

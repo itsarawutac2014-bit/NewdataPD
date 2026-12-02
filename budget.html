@@ -822,14 +822,17 @@
         syncTopTableFromData();
       }
       loadBudgetData();
-      loadMonthlySummary();
+      const budgetMonthPromise = loadMonthlySummary(true);
             if (typeof INITIAL_COST_DETAIL_DATA !== "undefined" && INITIAL_COST_DETAIL_DATA.costs) {
         costDetailData = INITIAL_COST_DETAIL_DATA;
         renderCostDetail(costDetailData);
       }
       renderNetProfitChart();
       renderMonthlyCostTrendCharts();
-      loadCostDetail();
+      const budgetCostPromise = loadCostDetail(true);
+      Promise.allSettled([budgetMonthPromise, budgetCostPromise]).finally(() => {
+        if (window.LiveSyncSplash) window.LiveSyncSplash.complete();
+      });
     });
 
     function changeMonthRelative(delta) {
@@ -876,6 +879,9 @@
       if (costDetailData) renderCostDetail(costDetailData);
       renderNetProfitChart();
       renderMonthlyCostTrendCharts();
+      if (window.ActionToast) {
+        window.ActionToast.info('อัปเดตข้อมูล Budget ตามเดือนที่เลือกแล้ว', `เครื่อง ${currentMachine} • เดือน ${currentMonth}`);
+      }
     }
 
     
@@ -934,6 +940,9 @@
       renderNetProfitChart();
       renderMonthlyCostTrendCharts();
       loadCostDetail();
+      if (window.ActionToast) {
+        window.ActionToast.info('เปลี่ยนเครื่องจักรรายงาน Budget แล้ว', `เครื่อง ${currentMachine} • เดือน ${currentMonth}`);
+      }
     }
 
     // ===== localStorage cache helpers =====
@@ -1219,8 +1228,10 @@
       });
       lsClear('budget_monthly_data');
       lsClear('budget_cost_detail_data');
-      loadMonthlySummary(true);
-      loadCostDetail(true);
+      if (window.ActionToast) window.ActionToast.info('กำลังซิงค์ข้อมูล Budget ล่าสุด...', `เครื่อง ${currentMachine} • เดือน ${currentMonth}`);
+      Promise.allSettled([loadMonthlySummary(true), loadCostDetail(true)]).finally(() => {
+        if (window.ActionToast) window.ActionToast.success('ซิงค์ข้อมูล Budget ล่าสุดสำเร็จ', `เครื่อง ${currentMachine} • เดือน ${currentMonth}`);
+      });
     }
 
     // แสดงผลข้อมูลลงในตาราง
@@ -1676,8 +1687,6 @@
         aHtml += row;
       });
       actualBody.innerHTML = aHtml;
-      renderNetProfitChart();
-      renderMonthlyCostTrendCharts();
       renderNetProfitChart();
       renderMonthlyCostTrendCharts();
     }

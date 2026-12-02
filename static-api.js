@@ -169,6 +169,47 @@
     return isNaN(n) ? 0 : n;
   }
 
+  function extractWasteDayForMonth(cell, targetMonth) {
+    if (!cell || typeof cell !== 'object') return null;
+    const v = String(cell.v ?? '').trim();
+    const f = String(cell.f ?? '').trim();
+    const m = parseInt(targetMonth, 10);
+    const mPad = String(m).padStart(2, '0');
+    const re1 = new RegExp(`^(\\d{1,2})\\/${m}\\/\\d{2,4}$`);
+    const re2 = new RegExp(`^(\\d{1,2})\\/${mPad}\\/\\d{2,4}$`);
+    for (const cand of [f, v]) {
+      if (!cand) continue;
+      const dm = cand.match(re1) || cand.match(re2);
+      if (dm) return parseInt(dm[1], 10);
+    }
+    const gdm = v.match(/^Date\(\d{4},(\d{1,2}),(\d{1,2})\)$/);
+    if (gdm && (parseInt(gdm[1], 10) + 1) === m) {
+      return parseInt(gdm[2], 10);
+    }
+    return null;
+  }
+
+  function resolveWaste11Code(code, desc) {
+    const c = String(code ?? '').trim().toUpperCase();
+    const d = String(desc ?? '').trim();
+    const dLow = d.toLowerCase();
+    const allowed = ['BL18', 'BL17', 'BL16', 'BL21', 'BL20', 'BL15', 'BL12', 'BL19', 'BL22', 'BL24', 'BL25'];
+    if (allowed.includes(c)) return c;
+    if (c !== '') return null;
+    if (dLow === 'ncp') return 'BL18';
+    if (dLow === 'def') return 'BL17';
+    if (dLow === 'web') return 'BL16';
+    if (dLow.includes('o.m')) return 'BL20';
+    if (d === 'ของเหลือ' || dLow.includes('ของเหลือ control')) return 'BL21';
+    if (d.includes('รอยต่อออร์เดอร์') || d.includes('รอยต่อออเดอร์')) return 'BL15';
+    if (d.includes('เศษติดแกน-ผลิต')) return 'BL12';
+    if (d.includes('สันนูนตรงสเปค') || d.includes('ตรงสเปค')) return 'BL19';
+    if (dLow === 'conveyor') return 'BL22';
+    if (dLow === 'qc test') return 'BL24';
+    if (dLow === 'reject qc' || dLow === 'reject') return 'BL25';
+    return null;
+  }
+
   function mapCodeToDeptItemKey(code, desc) {
     code = String(code || '').trim().toUpperCase();
     desc = String(desc || '').trim();
@@ -401,12 +442,13 @@
 
       for (let r = 0; r < rows2.length; r++) {
         const cArr = rows2[r].c || [];
-        const cCode = String(cArr[baseCol]?.v ?? '').trim();
+        const cCodeCell = cArr[baseCol];
+        const cCode = String(cCodeCell?.v ?? '').trim();
         const cDesc = String(cArr[baseCol + 1]?.v ?? '').trim();
 
-        const dm = cCode.match(reDayExact1) || cCode.match(reDayExact2);
-        if (dm) {
-          currentDay = parseInt(dm[1], 10);
+        const dayHit = extractWasteDayForMonth(cCodeCell, month);
+        if (dayHit !== null) {
+          currentDay = dayHit;
           dailyBreakdown[currentDay] = {
             ncp: 0, def: 0, web: 0, control: 0, om: 0,
             order: 0, core: 0, spec: 0, conveyor: 0, qc: 0, reject: 0,
@@ -417,9 +459,11 @@
 
           dayHasCol6 = false;
           for (let k = r + 1; k < Math.min(rows2.length, r + 35); k++) {
-            const checkCode = String(rows2[k].c?.[baseCol]?.v ?? '').trim();
-            if (reDayExact1.test(checkCode) || reDayExact2.test(checkCode)) break;
-            if (checkCode === 'Total') {
+            const checkCell = rows2[k].c?.[baseCol];
+            if (extractWasteDayForMonth(checkCell, month) !== null) break;
+            const checkCode = String(checkCell?.v ?? '').trim();
+            const checkDesc = String(rows2[k].c?.[baseCol + 1]?.v ?? '').trim();
+            if (checkCode.toLowerCase() === 'total' || checkDesc.toLowerCase() === 'total') {
               dayHasCol6 = floatval(rows2[k].c?.[baseCol + 6]?.v) > 0;
               break;
             }
@@ -438,24 +482,26 @@
         else if (machine === 'YUELI') cKg = yueVal;
         else if (machine === 'TOTAL') cKg = totVal;
 
-        if (currentDay !== null && cCode === 'Total') {
+        if (currentDay !== null && (cCode.toLowerCase() === 'total' || cDesc.toLowerCase() === 'total')) {
           dailySheetTotalBlKg[currentDay] = cKg;
           continue;
         }
 
-        if (currentDay !== null && cCode !== '' && cCode !== 'Reason Code' && cCode !== 'Total') {
+        const isHeaderRow = (cCode.toLowerCase() === 'reason code' || cDesc.toLowerCase().startsWith('description'));
+        if (currentDay !== null && (cCode !== '' || cDesc !== '') && !isHeaderRow && cCode.toLowerCase() !== 'total' && cDesc.toLowerCase() !== 'total') {
           const b = dailyBreakdown[currentDay];
-          if (cCode === 'BL18') { b.ncp += cKg; b.totalKg += cKg; }
-          else if (cCode === 'BL17') { b.def += cKg; b.totalKg += cKg; }
-          else if (cCode === 'BL16') { b.web += cKg; b.totalKg += cKg; }
-          else if (cCode === 'BL21') { b.control += cKg; b.totalKg += cKg; }
-          else if (cCode === 'BL20') { b.om += cKg; b.totalKg += cKg; }
-          else if (cCode === 'BL15') { b.order += cKg; b.totalKg += cKg; }
-          else if (cCode === 'BL12') { b.core += cKg; b.totalKg += cKg; }
-          else if (cCode === 'BL19') { b.spec += cKg; b.totalKg += cKg; }
-          else if (cCode === 'BL22') { b.conveyor += cKg; b.totalKg += cKg; }
-          else if (cCode === 'BL24') { b.qc += cKg; b.totalKg += cKg; }
-          else if (cCode === 'BL25') { b.reject += cKg; b.totalKg += cKg; }
+          const w11Code = resolveWaste11Code(cCode, cDesc);
+          if (w11Code === 'BL18') { b.ncp += cKg; b.totalKg += cKg; }
+          else if (w11Code === 'BL17') { b.def += cKg; b.totalKg += cKg; }
+          else if (w11Code === 'BL16') { b.web += cKg; b.totalKg += cKg; }
+          else if (w11Code === 'BL21') { b.control += cKg; b.totalKg += cKg; }
+          else if (w11Code === 'BL20') { b.om += cKg; b.totalKg += cKg; }
+          else if (w11Code === 'BL15') { b.order += cKg; b.totalKg += cKg; }
+          else if (w11Code === 'BL12') { b.core += cKg; b.totalKg += cKg; }
+          else if (w11Code === 'BL19') { b.spec += cKg; b.totalKg += cKg; }
+          else if (w11Code === 'BL22') { b.conveyor += cKg; b.totalKg += cKg; }
+          else if (w11Code === 'BL24') { b.qc += cKg; b.totalKg += cKg; }
+          else if (w11Code === 'BL25') { b.reject += cKg; b.totalKg += cKg; }
           else {
             const deptItemKey = mapCodeToDeptItemKey(cCode, cDesc);
             if (deptItemKey !== null) {
@@ -764,18 +810,21 @@
 
         for (let r = 0; r < rows2All.length; r++) {
           const cArr = rows2All[r].c || [];
-          const cCode = String(cArr[mBaseCol]?.v ?? '').trim();
+          const cCodeCell = cArr[mBaseCol];
+          const cCode = String(cCodeCell?.v ?? '').trim();
           const cDesc = String(cArr[mBaseCol + 1]?.v ?? '').trim();
 
-          const dm = cCode.match(reMo1) || cCode.match(reMo2);
-          if (dm) {
-            currD = parseInt(dm[1], 10);
+          const dayHitYear = extractWasteDayForMonth(cCodeCell, mo);
+          if (dayHitYear !== null) {
+            currD = dayHitYear;
             currIso = `2026-${moPad}-${String(currD).padStart(2, '0')}`;
             dayHasCol6Year = false;
             for (let k = r + 1; k < Math.min(rows2All.length, r + 35); k++) {
-              const checkCode = String(rows2All[k].c?.[mBaseCol]?.v ?? '').trim();
-              if (reMo1.test(checkCode) || reMo2.test(checkCode)) break;
-              if (checkCode === 'Total') {
+              const checkCell = rows2All[k].c?.[mBaseCol];
+              if (extractWasteDayForMonth(checkCell, mo) !== null) break;
+              const checkCode = String(checkCell?.v ?? '').trim();
+              const checkDesc = String(rows2All[k].c?.[mBaseCol + 1]?.v ?? '').trim();
+              if (checkCode.toLowerCase() === 'total' || checkDesc.toLowerCase() === 'total') {
                 dayHasCol6Year = floatval(rows2All[k].c?.[mBaseCol + 6]?.v) > 0;
                 break;
               }
@@ -794,7 +843,7 @@
           else if (machine === 'YUELI') cKg = yueVal;
           else if (machine === 'TOTAL') cKg = totVal;
 
-          if (currIso && cCode === 'Total') {
+          if (currIso && (cCode.toLowerCase() === 'total' || cDesc.toLowerCase() === 'total')) {
             if (!allDaysData[currIso]) {
               allDaysData[currIso] = { consum: 0, output: 0, waste11: 0, sheetTotalBl: 0, day: currD, month: mo, year: 2026 };
             }
@@ -802,8 +851,10 @@
             continue;
           }
 
-          if (currIso && cCode !== '' && cCode !== 'Reason Code' && cCode !== 'Total') {
-            if (allowedCodes11.includes(cCode)) {
+          const isHeaderRowYear = (cCode.toLowerCase() === 'reason code' || cDesc.toLowerCase().startsWith('description'));
+          if (currIso && (cCode !== '' || cDesc !== '') && !isHeaderRowYear && cCode.toLowerCase() !== 'total' && cDesc.toLowerCase() !== 'total') {
+            const w11Code = resolveWaste11Code(cCode, cDesc);
+            if (w11Code !== null) {
               if (!allDaysData[currIso]) {
                 allDaysData[currIso] = { consum: 0, output: 0, waste11: 0, sheetTotalBl: 0, day: currD, month: mo, year: 2026 };
               }
@@ -1546,6 +1597,450 @@
   }
 
   const isStaticHost = /\.github\.io$|\.vercel\.app$|\.pages\.dev$|\.netlify\.app$/i.test(window.location.hostname) || window.location.protocol === 'file:';
+
+  // ==========================================================
+  // หน้าจอ Loading Frosted Glass ตอนเปิดเว็บทุกหน้า — ค้างจนกว่าข้อมูลล่าสุดจาก Google Sheet จะอัปเดตเสร็จ
+  // ==========================================================
+  (function initLiveSyncSplash() {
+    const SPLASH_THEMES = {
+      'index.html': {
+        title: 'Waste รายวัน Dashboard',
+        subtitle: 'กำลังอัปเดตข้อมูล Waste ล่าสุดจาก Google Sheet...',
+        gradFrom: '#10b981',
+        gradTo: '#059669',
+        barGrad: 'linear-gradient(90deg,#10b981,#34d399)',
+        titleGrad: 'linear-gradient(90deg,#ffffff,#a7f3d0)',
+        border: 'rgba(52,211,153,0.45)',
+        glow: 'rgba(16,185,129,0.35)',
+        svg: '<path stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" d="M3 17l6-6 4 4 8-8"/><path stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" d="M17 7h4v4"/>'
+      },
+      'output.html': {
+        title: 'Out-put Production Dashboard',
+        subtitle: 'กำลังอัปเดตข้อมูล Out-put ล่าสุดจาก Google Sheet...',
+        gradFrom: '#3b82f6',
+        gradTo: '#2563eb',
+        barGrad: 'linear-gradient(90deg,#3b82f6,#60a5fa)',
+        titleGrad: 'linear-gradient(90deg,#ffffff,#bfdbfe)',
+        border: 'rgba(96,165,250,0.45)',
+        glow: 'rgba(59,130,246,0.35)',
+        svg: '<rect x="3" y="12" width="4" height="8" rx="1" fill="currentColor"/><rect x="10" y="7" width="4" height="13" rx="1" fill="currentColor"/><rect x="17" y="4" width="4" height="16" rx="1" fill="currentColor"/>'
+      },
+      'machine.html': {
+        title: 'preference SHIFT',
+        subtitle: 'กำลังอัปเดตข้อมูล preference SHIFT ล่าสุดจาก Google Sheet...',
+        gradFrom: '#f59e0b',
+        gradTo: '#d97706',
+        barGrad: 'linear-gradient(90deg,#f59e0b,#fbbf24)',
+        titleGrad: 'linear-gradient(90deg,#ffffff,#fde68a)',
+        border: 'rgba(251,191,36,0.45)',
+        glow: 'rgba(245,158,11,0.35)',
+        svg: '<circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2" fill="none"/><path stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>'
+      },
+      'budget.html': {
+        title: 'Budget Control Dashboard',
+        subtitle: 'กำลังอัปเดตข้อมูล Budget ล่าสุดจาก Google Sheet...',
+        gradFrom: '#f43f5e',
+        gradTo: '#e11d48',
+        barGrad: 'linear-gradient(90deg,#f43f5e,#fb7185)',
+        titleGrad: 'linear-gradient(90deg,#ffffff,#fecdd3)',
+        border: 'rgba(251,113,133,0.45)',
+        glow: 'rgba(244,63,94,0.35)',
+        svg: '<rect x="4" y="3" width="16" height="18" rx="2" stroke="currentColor" stroke-width="2" fill="none"/><line x1="8" y1="8" x2="16" y2="8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="8" y1="13" x2="10" y2="13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="14" y1="13" x2="16" y2="13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="8" y1="17" x2="16" y2="17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'
+      },
+      'employees.html': {
+        title: 'ระเบียนพนักงานฝ่ายผลิต (PD)',
+        subtitle: 'กำลังอัปเดตข้อมูลพนักงานล่าสุดจาก Google Sheet...',
+        gradFrom: '#f97316',
+        gradTo: '#d97706',
+        barGrad: 'linear-gradient(90deg,#f97316,#fbbf24)',
+        titleGrad: 'linear-gradient(90deg,#ffffff,#fed7aa)',
+        border: 'rgba(251,146,60,0.45)',
+        glow: 'rgba(249,115,22,0.35)',
+        svg: '<rect x="3" y="5" width="18" height="14" rx="2.5" stroke="currentColor" stroke-width="2" fill="none"/><circle cx="9" cy="11" r="2" fill="currentColor"/><path d="M6.5 16c.5-1.5 4.5-1.5 5 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/><line x1="14" y1="10" x2="18" y2="10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="14" y1="14" x2="18" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'
+      },
+      'attendance.html': {
+        title: 'ตารางบันทึกเวลาทำงาน (PD)',
+        subtitle: 'กำลังอัปเดตข้อมูลเวลาทำงานล่าสุดจาก Google Sheet...',
+        gradFrom: '#f97316',
+        gradTo: '#d97706',
+        barGrad: 'linear-gradient(90deg,#f97316,#fbbf24)',
+        titleGrad: 'linear-gradient(90deg,#ffffff,#fed7aa)',
+        border: 'rgba(251,146,60,0.45)',
+        glow: 'rgba(249,115,22,0.35)',
+        svg: '<rect x="3" y="5" width="18" height="16" rx="2.5" stroke="currentColor" stroke-width="2" fill="none"/><line x1="3" y1="10" x2="21" y2="10" stroke="currentColor" stroke-width="2"/><path d="M9 15l2 2 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'
+      },
+      'dashboard.html': {
+        title: 'ภาพรวมกำลังพลฝ่ายผลิต (PD)',
+        subtitle: 'กำลังอัปเดตข้อมูลสรุปกำลังพลล่าสุดจาก Google Sheet...',
+        gradFrom: '#f97316',
+        gradTo: '#d97706',
+        barGrad: 'linear-gradient(90deg,#f97316,#fbbf24)',
+        titleGrad: 'linear-gradient(90deg,#ffffff,#fed7aa)',
+        border: 'rgba(251,146,60,0.45)',
+        glow: 'rgba(249,115,22,0.35)',
+        svg: '<circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" fill="none"/><path d="M12 3v9l6.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'
+      },
+      'chart.html': {
+        title: 'แผนผังตำแหน่งงานฝ่ายผลิต (PD)',
+        subtitle: 'กำลังอัปเดตผังตำแหน่งงานล่าสุดจาก Google Sheet...',
+        gradFrom: '#f97316',
+        gradTo: '#d97706',
+        barGrad: 'linear-gradient(90deg,#f97316,#fbbf24)',
+        titleGrad: 'linear-gradient(90deg,#ffffff,#fed7aa)',
+        border: 'rgba(251,146,60,0.45)',
+        glow: 'rgba(249,115,22,0.35)',
+        svg: '<rect x="9" y="3" width="6" height="4" rx="1" fill="currentColor"/><rect x="3" y="16" width="6" height="4" rx="1" fill="currentColor"/><rect x="15" y="16" width="6" height="4" rx="1" fill="currentColor"/><path d="M12 7v5M6 16v-4h12v4" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/>'
+      }
+    };
+
+    const pathPage = (window.location.pathname.split('/').pop() || 'index.html').toLowerCase() || 'index.html';
+    const theme = SPLASH_THEMES[pathPage];
+
+    let overlayEl = null;
+    let barEl = null;
+    let subEl = null;
+    let completed = false;
+    let progressVal = 16;
+    let creepTimer = null;
+    let failsafeTimer = null;
+
+    function createAndShow() {
+      if (!theme || overlayEl || completed) return;
+      const existing = document.getElementById('pd-live-sync-splash');
+      if (existing) {
+        overlayEl = existing;
+        return;
+      }
+
+      overlayEl = document.createElement('div');
+      overlayEl.id = 'pd-live-sync-splash';
+      overlayEl.style.cssText = [
+        'position:fixed',
+        'inset:0',
+        'z-index:999999',
+        'display:flex',
+        'flex-direction:column',
+        'align-items:center',
+        'justify-content:center',
+        'background:radial-gradient(circle at center, rgba(15,23,42,0.90) 0%, rgba(2,6,23,0.97) 100%)',
+        'backdrop-filter:blur(12px)',
+        '-webkit-backdrop-filter:blur(12px)',
+        'opacity:1',
+        'transition:opacity 0.34s cubic-bezier(0.16, 1, 0.3, 1)',
+        'font-family:"Prompt",sans-serif',
+        'color:#ffffff',
+        'pointer-events:all',
+        'padding:16px'
+      ].join(';');
+
+      overlayEl.innerHTML = `
+        <style>
+          @keyframes pdLivePop {
+            0% { transform: scale(0.86) translateY(12px); opacity: 0; }
+            100% { transform: scale(1) translateY(0); opacity: 1; }
+          }
+          @keyframes pdLiveRingPulse {
+            0% { transform: scale(0.92); opacity: 0.85; }
+            100% { transform: scale(1.52); opacity: 0; }
+          }
+          @keyframes pdLiveShimmer {
+            0% { filter: brightness(1); }
+            50% { filter: brightness(1.22); }
+            100% { filter: brightness(1); }
+          }
+        </style>
+        <div style="animation:pdLivePop 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards; text-align:center; padding:28px 36px; border-radius:28px; background:linear-gradient(145deg, rgba(30,41,59,0.92), rgba(15,23,42,0.96)); border:1px solid ${theme.border}; box-shadow:0 25px 60px -15px ${theme.glow}; max-width:92vw; min-width:290px;">
+          <div style="position:relative; width:76px; height:76px; margin:0 auto 16px auto; display:flex; align-items:center; justify-content:center;">
+            <div style="position:absolute; inset:0; border-radius:22px; background:linear-gradient(135deg,${theme.gradFrom},${theme.gradTo}); animation:pdLiveRingPulse 1.15s cubic-bezier(0,0,0.2,1) infinite;"></div>
+            <div style="position:relative; width:72px; height:72px; border-radius:22px; background:linear-gradient(135deg,${theme.gradFrom},${theme.gradTo}); display:flex; align-items:center; justify-content:center; color:#ffffff; box-shadow:0 10px 25px ${theme.glow};">
+              <svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true">${theme.svg}</svg>
+            </div>
+          </div>
+          <div style="font-size:19px; font-weight:800; letter-spacing:0.3px; background:${theme.titleGrad}; -webkit-background-clip:text; -webkit-text-fill-color:transparent;">
+            ${theme.title}
+          </div>
+          <div id="pd-live-sync-subtitle" style="font-size:12.5px; color:#cbd5e1; margin-top:6px; font-weight:500;">
+            ${theme.subtitle}
+          </div>
+          <div style="width:230px; max-width:100%; height:6px; background:rgba(255,255,255,0.14); border-radius:99px; margin:16px auto 0 auto; overflow:hidden;">
+            <div id="pd-live-sync-bar" style="width:16%; height:100%; background:${theme.barGrad}; border-radius:99px; transition:width 0.35s ease-out; animation:pdLiveShimmer 1.3s ease-in-out infinite;"></div>
+          </div>
+        </div>
+      `;
+
+      const host = document.body || document.documentElement;
+      host.appendChild(overlayEl);
+      barEl = document.getElementById('pd-live-sync-bar');
+      subEl = document.getElementById('pd-live-sync-subtitle');
+
+      creepTimer = setInterval(() => {
+        if (completed || !barEl) {
+          clearInterval(creepTimer);
+          return;
+        }
+        progressVal = Math.min(88, progressVal + Math.max(1.5, (88 - progressVal) * 0.16));
+        barEl.style.width = progressVal.toFixed(1) + '%';
+      }, 220);
+
+      failsafeTimer = setTimeout(() => {
+        complete('พร้อมแสดงข้อมูลแล้ว');
+      }, 14000);
+    }
+
+    function setStatus(text) {
+      if (subEl && text) subEl.textContent = String(text);
+    }
+
+    function complete(doneText) {
+      if (completed) return;
+      completed = true;
+      if (creepTimer) { clearInterval(creepTimer); creepTimer = null; }
+      if (failsafeTimer) { clearTimeout(failsafeTimer); failsafeTimer = null; }
+
+      if (!overlayEl) return;
+      if (barEl) barEl.style.width = '100%';
+      if (subEl) {
+        subEl.style.color = '#86efac';
+        subEl.textContent = doneText || 'อัปเดตข้อมูลล่าสุดเรียบร้อยแล้ว';
+      }
+
+      setTimeout(() => {
+        if (!overlayEl) return;
+        overlayEl.style.pointerEvents = 'none';
+        overlayEl.style.opacity = '0';
+        setTimeout(() => {
+          if (overlayEl && overlayEl.parentNode) {
+            overlayEl.parentNode.removeChild(overlayEl);
+          }
+          overlayEl = null;
+        }, 360);
+      }, 220);
+    }
+
+    if (theme) {
+      if (document.body || document.documentElement) {
+        createAndShow();
+      } else {
+        document.addEventListener('DOMContentLoaded', createAndShow, { once: true });
+      }
+      // ย้ายเข้ามาไว้ท้าย body หลัง parse HTML เสร็จ เพื่ออยู่เหนือทุก Modal/Sticky header
+      document.addEventListener('DOMContentLoaded', () => {
+        if (!completed && overlayEl && document.body && overlayEl.parentNode !== document.body) {
+          document.body.appendChild(overlayEl);
+        }
+      }, { once: true });
+    }
+
+    window.LiveSyncSplash = { setStatus, complete };
+  })();
+
+  // ==========================================================
+  // ป๊อปอัพแจ้งเตือนสถานะกลางทุกหน้า (ActionToast) + แจ้งเตือนเมื่อบันทึกไฟล์อัตโนมัติ
+  // ==========================================================
+  (function initGlobalActionToast() {
+    const STYLE_ID = 'pd-action-toast-style';
+    const CONTAINER_ID = 'pd-action-toast-container';
+    const activeToasts = [];
+    let lastDedupKey = '';
+    let lastDedupTs = 0;
+
+    function escToastHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function ensureToastHost() {
+      if (!document.getElementById(STYLE_ID) && document.head) {
+        const st = document.createElement('style');
+        st.id = STYLE_ID;
+        st.textContent = `
+          @keyframes pdToastIn {
+            0% { opacity: 0; transform: translateX(28px) scale(0.95); }
+            100% { opacity: 1; transform: translateX(0) scale(1); }
+          }
+          @keyframes pdToastShrink {
+            0% { transform: scaleX(1); }
+            100% { transform: scaleX(0); }
+          }
+          #${CONTAINER_ID} .pd-toast-card {
+            animation: pdToastIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            transition: opacity 0.24s ease, transform 0.24s ease;
+          }
+          #${CONTAINER_ID} .pd-toast-card.pd-toast-leaving {
+            opacity: 0 !important;
+            transform: translateX(24px) scale(0.95) !important;
+          }
+        `;
+        document.head.appendChild(st);
+      }
+
+      let container = document.getElementById(CONTAINER_ID);
+      if (!container) {
+        const host = document.body || document.documentElement;
+        if (!host) return null;
+        container = document.createElement('div');
+        container.id = CONTAINER_ID;
+        container.style.cssText = [
+          'position:fixed',
+          'top:74px',
+          'right:18px',
+          'z-index:1000001',
+          'max-width:390px',
+          'width:calc(100vw - 32px)',
+          'pointer-events:none',
+          'display:flex',
+          'flex-direction:column',
+          'gap:10px',
+          'font-family:"Prompt",sans-serif'
+        ].join(';');
+        host.appendChild(container);
+      }
+      return container;
+    }
+
+    const TYPE_CFG = {
+      success: {
+        accent: '#10b981',
+        softBg: '#ecfdf5',
+        border: '#a7f3d0',
+        titleColor: '#065f46',
+        svg: '<circle cx="12" cy="12" r="10" fill="#10b981"/><path d="M8.2 12.4l2.5 2.5 5.2-5.4" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'
+      },
+      info: {
+        accent: '#3b82f6',
+        softBg: '#eff6ff',
+        border: '#bfdbfe',
+        titleColor: '#1e3a8a',
+        svg: '<circle cx="12" cy="12" r="10" fill="#3b82f6"/><path d="M12 10.5v5.5M12 7.5h.01" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" fill="none"/>'
+      },
+      warning: {
+        accent: '#f59e0b',
+        softBg: '#fffbeb',
+        border: '#fde68a',
+        titleColor: '#92400e',
+        svg: '<circle cx="12" cy="12" r="10" fill="#f59e0b"/><path d="M12 7.5v5.5M12 16.2h.01" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" fill="none"/>'
+      },
+      error: {
+        accent: '#f43f5e',
+        softBg: '#fff1f2',
+        border: '#fecdd3',
+        titleColor: '#9f1239',
+        svg: '<circle cx="12" cy="12" r="10" fill="#f43f5e"/><path d="M9 9l6 6M15 9l-6 6" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" fill="none"/>'
+      }
+    };
+
+    function dismissToast(el) {
+      if (!el || el.dataset.closing === '1') return;
+      el.dataset.closing = '1';
+      el.classList.add('pd-toast-leaving');
+      const idx = activeToasts.indexOf(el);
+      if (idx !== -1) activeToasts.splice(idx, 1);
+      setTimeout(() => {
+        if (el.parentNode) el.parentNode.removeChild(el);
+      }, 260);
+    }
+
+    function show(title, detail = '', type = 'success', durationMs) {
+      const container = ensureToastHost();
+      if (!container) return null;
+
+      const t = TYPE_CFG[type] ? type : (type === 'danger' ? 'error' : 'info');
+      const cfg = TYPE_CFG[t];
+      const titleStr = String(title || '').trim();
+      const detailStr = String(detail || '').trim();
+      if (!titleStr) return null;
+
+      const dedupKey = `${t}|${titleStr}|${detailStr}`;
+      const now = Date.now();
+      if (dedupKey === lastDedupKey && (now - lastDedupTs) < 600) {
+        return null;
+      }
+      lastDedupKey = dedupKey;
+      lastDedupTs = now;
+
+      while (activeToasts.length >= 4) {
+        dismissToast(activeToasts[0]);
+      }
+
+      const ttl = Number(durationMs) > 0 ? Number(durationMs) : (t === 'error' ? 4600 : 3400);
+
+      const card = document.createElement('div');
+      card.className = 'pd-toast-card';
+      card.style.cssText = [
+        'position:relative',
+        'overflow:hidden',
+        'pointer-events:auto',
+        'background:rgba(255,255,255,0.97)',
+        'backdrop-filter:blur(10px)',
+        `-webkit-backdrop-filter:blur(10px)`,
+        `border:1px solid ${cfg.border}`,
+        `border-left:5px solid ${cfg.accent}`,
+        'border-radius:16px',
+        'box-shadow:0 16px 36px -10px rgba(15,23,42,0.22), 0 4px 12px -4px rgba(15,23,42,0.08)',
+        'padding:12px 34px 13px 13px',
+        'display:flex',
+        'align-items:flex-start',
+        'gap:10px',
+        'color:#0f172a'
+      ].join(';');
+
+      card.innerHTML = `
+        <div style="width:28px; height:28px; border-radius:999px; background:${cfg.softBg}; display:flex; align-items:center; justify-content:center; flex-shrink:0; margin-top:1px;">
+          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">${cfg.svg}</svg>
+        </div>
+        <div style="flex:1; min-width:0;">
+          <div style="font-size:13.5px; font-weight:800; line-height:1.35; color:${cfg.titleColor}; word-break:break-word;">
+            ${escToastHtml(titleStr)}
+          </div>
+          ${detailStr ? `<div style="font-size:11.5px; font-weight:600; color:#475569; margin-top:2px; line-height:1.35; word-break:break-word;">${escToastHtml(detailStr)}</div>` : ''}
+        </div>
+        <button type="button" aria-label="ปิดการแจ้งเตือน" style="position:absolute; top:8px; right:8px; width:22px; height:22px; border:none; background:transparent; color:#94a3b8; font-size:16px; line-height:1; cursor:pointer; border-radius:6px; display:flex; align-items:center; justify-content:center;">&times;</button>
+        <div style="position:absolute; left:0; right:0; bottom:0; height:3px; background:rgba(148,163,184,0.18);">
+          <div style="height:100%; width:100%; transform-origin:left center; background:${cfg.accent}; animation:pdToastShrink ${ttl}ms linear forwards;"></div>
+        </div>
+      `;
+
+      const closeBtn = card.querySelector('button');
+      if (closeBtn) {
+        closeBtn.addEventListener('click', () => dismissToast(card));
+      }
+
+      container.appendChild(card);
+      activeToasts.push(card);
+
+      setTimeout(() => dismissToast(card), ttl);
+      return card;
+    }
+
+    // แจ้งเตือนอัตโนมัติเมื่อหน้าใดๆ สั่งดาวน์โหลดไฟล์/รูปภาพ (PNG / XLSX / JSON)
+    if (typeof HTMLAnchorElement !== 'undefined' && !HTMLAnchorElement.prototype.__pdToastHooked) {
+      const origAnchorClick = HTMLAnchorElement.prototype.click;
+      HTMLAnchorElement.prototype.__pdToastHooked = true;
+      HTMLAnchorElement.prototype.click = function () {
+        const dlName = (this.getAttribute('download') || this.download || '').trim();
+        if (dlName) {
+          setTimeout(() => {
+            show('ดาวน์โหลด / บันทึกไฟล์สำเร็จ', dlName, 'success');
+          }, 80);
+        }
+        return origAnchorClick.apply(this, arguments);
+      };
+    }
+
+    window.ActionToast = {
+      show,
+      success: (title, detail = '', ms) => show(title, detail, 'success', ms),
+      info:    (title, detail = '', ms) => show(title, detail, 'info', ms),
+      warning: (title, detail = '', ms) => show(title, detail, 'warning', ms),
+      error:   (title, detail = '', ms) => show(title, detail, 'error', ms)
+    };
+    window.showStatusToast = (title, detail = '', type = 'success') => show(title, detail, type);
+  })();
 
   // ==========================================================
   // เอฟเฟกต์สวยงามตอนกดเข้าหน้า "ระเบียนพนักงานผลิต" และตอนสลับหน้าในหมวดพนักงาน

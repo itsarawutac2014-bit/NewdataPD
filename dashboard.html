@@ -36,6 +36,9 @@
   <!-- Google Sheet Sync Module -->
   <script src="assets/js/google_sheet_sync.js"></script>
 
+  <!-- Vivid Station Badge Helper -->
+  <script src="assets/js/station_badge.js"></script>
+
   <style>
     * {
       font-family: 'Prompt', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -816,7 +819,10 @@
                 <img src="${bAvatar}" referrerpolicy="no-referrer" class="w-14 h-14 rounded-2xl object-cover border-2 border-white shadow-sm shrink-0" alt="" onerror="this.style.display='none'">
                 <div>
                   <span class="font-black text-sm text-white block leading-snug hover:underline">${item.emp.first_name} ${item.emp.nickname ? `(${item.emp.nickname})` : ''}</span>
-                  <span class="text-[11px] font-bold text-white/90">${item.emp.station || '-'} &bull; ${item.emp.machine} กะ ${item.emp.shift}</span>
+                  <div class="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                    ${getVividStationBadgeHtml(item.emp.station || '-', item.emp.station === 'Host' || (item.emp.position && item.emp.position.includes('หัวหน้า')), { size: 'sm' })}
+                    <span class="text-[11px] font-bold text-white/90">${item.emp.machine} กะ ${item.emp.shift}</span>
+                  </div>
                 </div>
               </div>
               <span class="text-xs font-bold px-2.5 py-1 rounded-xl bg-white/20 text-white">${item.emp.machine} กะ ${item.emp.shift}</span>
@@ -850,7 +856,7 @@
               <div>
                 <div class="font-black text-sm sm:text-base text-slate-900 cursor-pointer hover:text-blue-600 hover:underline flex items-center gap-1.5" onclick="openGlobalQuickEditEmployee(${e.id})" title="คลิกเพื่อแก้ไขข้อมูล / รูปพนักงาน"><span>${e.first_name} ${e.last_name || ''}</span> <span class="text-orange-600 font-black">(${e.nickname || ''})</span> <i class="fa-solid fa-pen-to-square text-xs text-blue-500 opacity-75"></i></div>
                 <div class="flex items-center gap-1.5 mt-1">
-                  <span class="px-2 py-0.5 rounded-md bg-blue-50 text-blue-800 border border-blue-200 font-black text-xs">${e.station || '-'}</span>
+                  ${getVividStationBadgeHtml(e.station || '-', e.station === 'Host' || (e.position && e.position.includes('หัวหน้า')), { size: 'sm' })}
                   <span class="text-xs font-mono font-bold text-slate-500 cursor-pointer hover:text-blue-600 hover:underline" onclick="openGlobalQuickEditEmployee(${e.id})" title="คลิกเพื่อแก้ไขข้อมูลพนักงาน">${e.employee_code || ''}</span> <span class="text-xs font-bold text-slate-500">&bull; ${e.machine} กะ ${e.shift}</span>
                 </div>
               </div>
@@ -972,7 +978,7 @@
               <div>
                 <div class="font-black text-sm sm:text-base text-slate-900 cursor-pointer hover:text-blue-600 hover:underline flex items-center gap-1.5" onclick="openGlobalQuickEditEmployee(${e.id})" title="คลิกเพื่อแก้ไขข้อมูล / รูปพนักงาน"><span>${e.first_name} ${e.last_name || ''}</span> <span class="text-orange-600 font-black">(${e.nickname || ''})</span> <i class="fa-solid fa-pen-to-square text-xs text-blue-500 opacity-75"></i></div>
                 <div class="flex items-center gap-1.5 mt-1">
-                  <span class="px-2 py-0.5 rounded-md bg-blue-50 text-blue-800 border border-blue-200 font-black text-xs">${e.station || '-'}</span>
+                  ${getVividStationBadgeHtml(e.station || '-', e.station === 'Host' || (e.position && e.position.includes('หัวหน้า')), { size: 'sm' })}
                   <span class="text-xs font-mono font-bold text-slate-500 cursor-pointer hover:text-blue-600 hover:underline" onclick="openGlobalQuickEditEmployee(${e.id})" title="คลิกเพื่อแก้ไขข้อมูลพนักงาน">${e.employee_code || ''}</span> <span class="text-xs font-bold text-slate-500">&bull; ${e.machine} กะ ${e.shift}</span>
                 </div>
               </div>
@@ -1123,7 +1129,7 @@
       document.getElementById('preview-emp-nickname').textContent = emp.nickname ? `(${emp.nickname})` : '';
       document.getElementById('preview-emp-code').textContent = emp.employee_code || '-';
       document.getElementById('preview-emp-machine-shift').textContent = `${emp.machine || '-'} / กะ ${emp.shift || '-'}`;
-      document.getElementById('preview-emp-station').textContent = emp.station || '-';
+      document.getElementById('preview-emp-station').innerHTML = getVividStationBadgeHtml(emp.station || '-', isLeader, { size: 'sm' });
       document.getElementById('preview-emp-position').textContent = emp.position || '-';
 
       const statusBox = document.getElementById('preview-status-box');

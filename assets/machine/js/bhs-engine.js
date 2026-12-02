@@ -1159,7 +1159,9 @@ class BhsDB {
         }
         this.stopLiveSync();
 
-        this.pullFromGoogleSheet(false);
+        this.pullFromGoogleSheet(false).finally(() => {
+            if (window.LiveSyncSplash) window.LiveSyncSplash.complete();
+        });
 
         this.liveSyncTimer = setInterval(() => {
             if (!document.hidden) {

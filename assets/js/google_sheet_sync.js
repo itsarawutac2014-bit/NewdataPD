@@ -722,9 +722,13 @@ const GoogleSheetSync = (function() {
   }
 
   /**
-   * แสดง Toast Notification สวยงามที่มุมขวาล่าง
+   * แสดง Toast Notification สวยงาม (ใช้ ActionToast กลางของระบบเป็นหลัก)
    */
   function showToast(message, type = 'info') {
+    if (typeof window !== 'undefined' && window.ActionToast && typeof window.ActionToast.show === 'function') {
+      window.ActionToast.show(String(message || ''), 'Google Sheet Live Sync', type);
+      return;
+    }
     let toastContainer = document.getElementById('gs-toast-container');
     if (!toastContainer) {
       toastContainer = document.createElement('div');
@@ -967,8 +971,10 @@ const GoogleSheetSync = (function() {
     }
     stopLiveSync();
 
-    // ดึงข้อมูลสดจาก Google Sheet ทันทีที่เปิดหน้าเว็บ
-    pullDataFromSheet(false, { isBackgroundPoll: false, notifyCallback: true });
+    // ดึงข้อมูลสดจาก Google Sheet ทันทีที่เปิดหน้าเว็บ แล้วค่อยปิดหน้า Loading
+    pullDataFromSheet(false, { isBackgroundPoll: false, notifyCallback: true }).finally(() => {
+      if (window.LiveSyncSplash) window.LiveSyncSplash.complete();
+    });
 
     // ดึงข้อมูลซ้ำอัตโนมัติตามช่วงเวลา (เฉพาะตอนแท็บเปิดอยู่และไม่ได้ค้าง Modal)
     liveSyncTimer = setInterval(() => {

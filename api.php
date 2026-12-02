@@ -229,6 +229,51 @@ $deptItemKeys = [
 $dailyDeptBreakdown = [];
 $dailySheetTotalBlKg = [];
 
+if (!function_exists('extractWasteDayForMonth')) {
+function extractWasteDayForMonth($cell, $targetMonth) {
+    if (!is_array($cell)) return null;
+    $v = trim((string)($cell['v'] ?? ''));
+    $f = trim((string)($cell['f'] ?? ''));
+    $m = intval($targetMonth);
+    $mPad = sprintf('%02d', $m);
+    foreach ([$f, $v] as $cand) {
+        if ($cand === '') continue;
+        if (preg_match('/^(\d{1,2})\/' . $m . '\/\d{2,4}$/', $cand, $dm) ||
+            preg_match('/^(\d{1,2})\/' . $mPad . '\/\d{2,4}$/', $cand, $dm)) {
+            return intval($dm[1]);
+        }
+    }
+    if ($v !== '' && preg_match('/^Date\(\d{4},(\d{1,2}),(\d{1,2})\)$/', $v, $dm)) {
+        if ((intval($dm[1]) + 1) === $m) {
+            return intval($dm[2]);
+        }
+    }
+    return null;
+}
+}
+
+if (!function_exists('resolveWaste11Code')) {
+function resolveWaste11Code($code, $desc) {
+    $code = strtoupper(trim((string)$code));
+    $desc = trim((string)$desc);
+    static $allowed11 = ['BL18', 'BL17', 'BL16', 'BL21', 'BL20', 'BL15', 'BL12', 'BL19', 'BL22', 'BL24', 'BL25'];
+    if (in_array($code, $allowed11, true)) return $code;
+    if ($code !== '') return null;
+    if (strcasecmp($desc, 'NCP') === 0) return 'BL18';
+    if (strcasecmp($desc, 'Def') === 0) return 'BL17';
+    if (strcasecmp($desc, 'Web') === 0) return 'BL16';
+    if (stripos($desc, 'O.M') !== false) return 'BL20';
+    if ($desc === 'ของเหลือ' || stripos($desc, 'ของเหลือ Control') !== false) return 'BL21';
+    if (stripos($desc, 'รอยต่อออร์เดอร์') !== false || stripos($desc, 'รอยต่อออเดอร์') !== false) return 'BL15';
+    if (stripos($desc, 'เศษติดแกน-ผลิต') !== false) return 'BL12';
+    if (stripos($desc, 'สันนูนตรงสเปค') !== false || stripos($desc, 'ตรงสเปค') !== false) return 'BL19';
+    if (strcasecmp($desc, 'Conveyor') === 0) return 'BL22';
+    if (strcasecmp($desc, 'QC TEST') === 0) return 'BL24';
+    if (strcasecmp($desc, 'Reject QC') === 0 || strcasecmp($desc, 'Reject') === 0) return 'BL25';
+    return null;
+}
+}
+
 if (!function_exists('mapCodeToDeptItemKey')) {
 function mapCodeToDeptItemKey($code, $desc) {
     $code = strtoupper(trim((string)$code));
@@ -285,13 +330,14 @@ if ($j2 && isset($j2['table']['rows'])) {
         $dayHasCol6 = false;
 
         for ($r = 0; $r < count($rows2); $r++) {
-            $cCode = trim($rows2[$r]['c'][$baseCol]['v'] ?? '');
-            $cDesc = trim($rows2[$r]['c'][$baseCol + 1]['v'] ?? '');
+            $cCodeCell = $rows2[$r]['c'][$baseCol] ?? null;
+            $cCode = trim((string)($cCodeCell['v'] ?? ''));
+            $cDesc = trim((string)($rows2[$r]['c'][$baseCol + 1]['v'] ?? ''));
 
-            // ตรวจจับวันที่ของเดือนนั้นๆ ในกลุ่ม offset ที่กำหนด (ไม่กรองปีเพราะ Sheet 2 มีข้อมูลปนหลายปี)
-            if (preg_match('/^(\d{1,2})\/' . $month . '\/\d{2,4}$/', $cCode, $dm) ||
-                preg_match('/^(\d{1,2})\/' . $monthPad . '\/\d{2,4}$/', $cCode, $dm)) {
-                $currentDay = intval($dm[1]);
+            // ตรวจจับวันที่ของเดือนนั้นๆ (รองรับทั้งข้อความ dd/mm/yyyy และ Google Sheets Date type)
+            $dayHit = extractWasteDayForMonth($cCodeCell, $month);
+            if ($dayHit !== null) {
+                $currentDay = $dayHit;
                 $dailyBreakdown[$currentDay] = [
                     'ncp' => 0, 'def' => 0, 'web' => 0, 'control' => 0, 'om' => 0,
                     'order' => 0, 'core' => 0, 'spec' => 0, 'conveyor' => 0, 'qc' => 0, 'reject' => 0,
@@ -301,12 +347,13 @@ if ($j2 && isset($j2['table']['rows'])) {
                 // ค้นหาแถว Total ล่วงหน้าของวันนี้เพื่อดูว่ามีคอลัมน์ที่ 6 (ISOWA + BHS + YUELI = 3 เครื่อง) หรือไม่
                 $dayHasCol6 = false;
                 for ($k = $r + 1; $k < min(count($rows2), $r + 35); $k++) {
-                    $checkCode = trim($rows2[$k]['c'][$baseCol]['v'] ?? '');
-                    if (preg_match('/^\d{1,2}\/' . $month . '\/\d{2,4}$/', $checkCode) ||
-                        preg_match('/^\d{1,2}\/' . $monthPad . '\/\d{2,4}$/', $checkCode)) {
+                    $checkCell = $rows2[$k]['c'][$baseCol] ?? null;
+                    if (extractWasteDayForMonth($checkCell, $month) !== null) {
                         break;
                     }
-                    if ($checkCode === 'Total') {
+                    $checkCode = trim((string)($checkCell['v'] ?? ''));
+                    $checkDesc = trim((string)($rows2[$k]['c'][$baseCol + 1]['v'] ?? ''));
+                    if (strcasecmp($checkCode, 'Total') === 0 || strcasecmp($checkDesc, 'Total') === 0) {
                         $dayHasCol6 = (floatval($rows2[$k]['c'][$baseCol + 6]['v'] ?? 0) > 0);
                         break;
                     }
@@ -333,44 +380,46 @@ if ($j2 && isset($j2['table']['rows'])) {
                 $cKg = $bhsVal;
             }
 
-            if ($currentDay !== null && $cCode === 'Total') {
+            if ($currentDay !== null && (strcasecmp($cCode, 'Total') === 0 || strcasecmp($cDesc, 'Total') === 0)) {
                 $dailySheetTotalBlKg[$currentDay] = $cKg;
                 continue;
             }
 
             // เฉพาะของเสีย 11 รายการ ไม่เอารวม (BL33, BL06, BL14, BL05, BL32 ฯลฯ ไม่นับ)
-            if ($currentDay !== null && $cCode !== '' && $cCode !== 'Reason Code' && $cCode !== 'Total') {
-                if ($cCode === 'BL18') {
+            $isHeaderRow = (strcasecmp($cCode, 'Reason Code') === 0 || stripos($cDesc, 'Description') === 0);
+            if ($currentDay !== null && ($cCode !== '' || $cDesc !== '') && !$isHeaderRow && strcasecmp($cCode, 'Total') !== 0 && strcasecmp($cDesc, 'Total') !== 0) {
+                $w11Code = resolveWaste11Code($cCode, $cDesc);
+                if ($w11Code === 'BL18') {
                     $dailyBreakdown[$currentDay]['ncp'] += $cKg;
                     $dailyBreakdown[$currentDay]['totalKg'] += $cKg;
-                } elseif ($cCode === 'BL17') {
+                } elseif ($w11Code === 'BL17') {
                     $dailyBreakdown[$currentDay]['def'] += $cKg;
                     $dailyBreakdown[$currentDay]['totalKg'] += $cKg;
-                } elseif ($cCode === 'BL16') {
+                } elseif ($w11Code === 'BL16') {
                     $dailyBreakdown[$currentDay]['web'] += $cKg;
                     $dailyBreakdown[$currentDay]['totalKg'] += $cKg;
-                } elseif ($cCode === 'BL21') {
+                } elseif ($w11Code === 'BL21') {
                     $dailyBreakdown[$currentDay]['control'] += $cKg;
                     $dailyBreakdown[$currentDay]['totalKg'] += $cKg;
-                } elseif ($cCode === 'BL20') {
+                } elseif ($w11Code === 'BL20') {
                     $dailyBreakdown[$currentDay]['om'] += $cKg;
                     $dailyBreakdown[$currentDay]['totalKg'] += $cKg;
-                } elseif ($cCode === 'BL15') {
+                } elseif ($w11Code === 'BL15') {
                     $dailyBreakdown[$currentDay]['order'] += $cKg;
                     $dailyBreakdown[$currentDay]['totalKg'] += $cKg;
-                } elseif ($cCode === 'BL12') {
+                } elseif ($w11Code === 'BL12') {
                     $dailyBreakdown[$currentDay]['core'] += $cKg;
                     $dailyBreakdown[$currentDay]['totalKg'] += $cKg;
-                } elseif ($cCode === 'BL19') {
+                } elseif ($w11Code === 'BL19') {
                     $dailyBreakdown[$currentDay]['spec'] += $cKg;
                     $dailyBreakdown[$currentDay]['totalKg'] += $cKg;
-                } elseif ($cCode === 'BL22') {
+                } elseif ($w11Code === 'BL22') {
                     $dailyBreakdown[$currentDay]['conveyor'] += $cKg;
                     $dailyBreakdown[$currentDay]['totalKg'] += $cKg;
-                } elseif ($cCode === 'BL24') {
+                } elseif ($w11Code === 'BL24') {
                     $dailyBreakdown[$currentDay]['qc'] += $cKg;
                     $dailyBreakdown[$currentDay]['totalKg'] += $cKg;
-                } elseif ($cCode === 'BL25') {
+                } elseif ($w11Code === 'BL25') {
                     $dailyBreakdown[$currentDay]['reject'] += $cKg;
                     $dailyBreakdown[$currentDay]['totalKg'] += $cKg;
                 } else {
@@ -859,30 +908,32 @@ if ($j2 && isset($j2['table']['rows'])) {
         $dayHasCol6Year = false;
         
         for ($r = 0; $r < count($rows2All); $r++) {
-            $cCode = trim($rows2All[$r]['c'][$mBaseCol]['v'] ?? '');
-            $cDesc = trim($rows2All[$r]['c'][$mBaseCol + 1]['v'] ?? '');
-            
-            if (preg_match('/^(\d{1,2})\/' . $mo . '\/\d{2,4}$/', $cCode, $dm) ||
-                preg_match('/^(\d{1,2})\/' . sprintf('%02d', $mo) . '\/\d{2,4}$/', $cCode, $dm)) {
-                $d = intval($dm[1]);
+            $cCodeCell = $rows2All[$r]['c'][$mBaseCol] ?? null;
+            $cCode = trim((string)($cCodeCell['v'] ?? ''));
+            $cDesc = trim((string)($rows2All[$r]['c'][$mBaseCol + 1]['v'] ?? ''));
+
+            $dayHitYear = extractWasteDayForMonth($cCodeCell, $mo);
+            if ($dayHitYear !== null) {
+                $d = $dayHitYear;
                 $currIso = sprintf('2026-%02d-%02d', $mo, $d);
-                
+
                 // ค้นหาแถว Total ล่วงหน้าของวันนี้
                 $dayHasCol6Year = false;
                 for ($k = $r + 1; $k < min(count($rows2All), $r + 35); $k++) {
-                    $checkCode = trim($rows2All[$k]['c'][$mBaseCol]['v'] ?? '');
-                    if (preg_match('/^\d{1,2}\/' . $mo . '\/\d{2,4}$/', $checkCode) ||
-                        preg_match('/^\d{1,2}\/' . sprintf('%02d', $mo) . '\/\d{2,4}$/', $checkCode)) {
+                    $checkCell = $rows2All[$k]['c'][$mBaseCol] ?? null;
+                    if (extractWasteDayForMonth($checkCell, $mo) !== null) {
                         break;
                     }
-                    if ($checkCode === 'Total') {
+                    $checkCode = trim((string)($checkCell['v'] ?? ''));
+                    $checkDesc = trim((string)($rows2All[$k]['c'][$mBaseCol + 1]['v'] ?? ''));
+                    if (strcasecmp($checkCode, 'Total') === 0 || strcasecmp($checkDesc, 'Total') === 0) {
                         $dayHasCol6Year = (floatval($rows2All[$k]['c'][$mBaseCol + 6]['v'] ?? 0) > 0);
                         break;
                     }
                 }
                 continue;
             }
-            
+
             $bhsVal = floatval($rows2All[$r]['c'][$mBaseCol + 3]['v'] ?? 0);
             $isoVal = $dayHasCol6Year ? floatval($rows2All[$r]['c'][$mBaseCol + 4]['v'] ?? 0) : 0;
             $yueVal = $dayHasCol6Year ? floatval($rows2All[$r]['c'][$mBaseCol + 5]['v'] ?? 0) : floatval($rows2All[$r]['c'][$mBaseCol + 4]['v'] ?? 0);
@@ -900,16 +951,18 @@ if ($j2 && isset($j2['table']['rows'])) {
                 $cKg = $bhsVal;
             }
 
-            if ($currIso && $cCode === 'Total') {
+            if ($currIso && (strcasecmp($cCode, 'Total') === 0 || strcasecmp($cDesc, 'Total') === 0)) {
                 if (!isset($allDaysData[$currIso])) {
                     $allDaysData[$currIso] = ['consum' => 0, 'output' => 0, 'waste11' => 0, 'sheetTotalBl' => 0, 'day' => $d, 'month' => $mo, 'year' => 2026];
                 }
                 $allDaysData[$currIso]['sheetTotalBl'] = $cKg;
                 continue;
             }
-            
-            if ($currIso && $cCode !== '' && $cCode !== 'Reason Code' && $cCode !== 'Total') {
-                if (in_array($cCode, $allowedCodes11)) {
+
+            $isHeaderRowYear = (strcasecmp($cCode, 'Reason Code') === 0 || stripos($cDesc, 'Description') === 0);
+            if ($currIso && ($cCode !== '' || $cDesc !== '') && !$isHeaderRowYear && strcasecmp($cCode, 'Total') !== 0 && strcasecmp($cDesc, 'Total') !== 0) {
+                $w11Code = resolveWaste11Code($cCode, $cDesc);
+                if ($w11Code !== null) {
                     if (!isset($allDaysData[$currIso])) {
                         $allDaysData[$currIso] = ['consum' => 0, 'output' => 0, 'waste11' => 0, 'sheetTotalBl' => 0, 'day' => $d, 'month' => $mo, 'year' => 2026];
                     }
