@@ -1109,11 +1109,16 @@ Object.assign(window.BhsApp, {
             hideElems.forEach(el => el.classList.add('d-none'));
             reportArea.classList.add('is-capturing');
 
+            const scale = typeof window.computeUltraHdScale === 'function'
+                ? window.computeUltraHdScale(reportArea.scrollWidth || reportArea.offsetWidth || 1200, reportArea.scrollHeight || reportArea.offsetHeight || 800, 6.0)
+                : 4.5;
             html2canvas(reportArea, {
-                scale: 3,
+                scale,
                 useCORS: true,
-                allowTaint: true,
+                allowTaint: false,
                 backgroundColor: '#ffffff',
+                imageTimeout: 20000,
+                logging: false,
                 onclone: clonedDoc => {
                     const origCanvases = reportArea.querySelectorAll('canvas');
                     const clonedCanvases = clonedDoc.querySelectorAll('#hdReportCaptureArea canvas');
@@ -1127,15 +1132,20 @@ Object.assign(window.BhsApp, {
                         }
                     });
                 }
-            }).then(canvas => {
+            }).then(async canvas => {
                 hideElems.forEach(el => el.classList.remove('d-none'));
                 reportArea.classList.remove('is-capturing');
-                const link = document.createElement('a');
-                link.download = cleanFilename;
-                link.href = canvas.toDataURL('image/png');
-                document.body.appendChild(link);
-                link.click();
-                document.body.removeChild(link);
+                if (typeof window.downloadCanvasAsPngBlob === 'function') {
+                    const info = await window.downloadCanvasAsPngBlob(canvas, cleanFilename);
+                    window.ActionToast?.success('บันทึกภาพ Ultra-HD สำเร็จ', `${info.width}×${info.height} px • ${info.sizeMB} MB (${scale}x)`, 4000);
+                } else {
+                    const link = document.createElement('a');
+                    link.download = cleanFilename;
+                    link.href = canvas.toDataURL('image/png', 1.0);
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                }
                 btnSaveHd.disabled = false;
                 btnSaveHd.innerHTML = '<i class="fa-solid fa-check text-success me-2"></i> บันทึกภาพสำเร็จ!';
                 setTimeout(() => { btnSaveHd.innerHTML = origHtml; }, 2500);

@@ -1769,12 +1769,16 @@
           await document.fonts.ready;
         }
 
-        // 4. จับภาพด้วย html2canvas ระดับ Super 4K UHD (scale: 2.5 คมชัดพิเศษ ส่ง LINE สวยคม)
+        // 4. จับภาพด้วย html2canvas ระดับ Ultra-HD (สูงสุด 6x • 5+ MB Lossless PNG Blob)
+        const scale = typeof window.computeUltraHdScale === "function"
+          ? window.computeUltraHdScale(targetWidth, area.scrollHeight || 1600, 6.0)
+          : 4.5;
         const canvas = await html2canvas(area, {
-          scale: 2.5,
+          scale,
           useCORS: true,
           allowTaint: false,
           backgroundColor: "#f8fafc",
+          imageTimeout: 20000,
           logging: false,
           scrollX: 0,
           scrollY: 0,
@@ -1814,12 +1818,18 @@
           }
         });
 
-        const link = document.createElement("a");
         const now = new Date();
         const dateStr = `${now.getFullYear()}${(now.getMonth()+1).toString().padStart(2,"0")}${now.getDate().toString().padStart(2,"0")}_${now.getHours().toString().padStart(2,"0")}${now.getMinutes().toString().padStart(2,"0")}`;
-        link.download = `Budget_Control_${currentMachine}_Month${currentMonth}_4K_${dateStr}.png`;
-        link.href = canvas.toDataURL("image/png", 1.0);
-        link.click();
+        const filename = `Budget_Control_${currentMachine}_Month${currentMonth}_UltraHD_${dateStr}.png`;
+        if (typeof window.downloadCanvasAsPngBlob === "function") {
+          const info = await window.downloadCanvasAsPngBlob(canvas, filename);
+          window.ActionToast?.success("บันทึกภาพ Ultra-HD สำเร็จ", `${info.width}×${info.height} px • ${info.sizeMB} MB (${scale}x)`, 4000);
+        } else {
+          const link = document.createElement("a");
+          link.download = filename;
+          link.href = canvas.toDataURL("image/png", 1.0);
+          link.click();
+        }
 
         if (text) text.textContent = "บันทึกสำเร็จ!";
         if (icon) icon.className = "fa-solid fa-circle-check text-white";
@@ -1879,11 +1889,15 @@
         try {
           if (document.fonts) await document.fonts.ready;
 
+          const singleScale = typeof window.computeUltraHdScale === "function"
+            ? window.computeUltraHdScale(card.scrollWidth || card.offsetWidth || 1000, card.scrollHeight || card.offsetHeight || 600, 6.0)
+            : 4.5;
           const capturedCanvas = await html2canvas(card, {
-            scale: 2.5,
+            scale: singleScale,
             useCORS: true,
             allowTaint: false,
             backgroundColor: "#ffffff",
+            imageTimeout: 20000,
             logging: false,
             ignoreElements: el => el.getAttribute("data-html2canvas-ignore") === "true",
             onclone: (clonedDoc) => {
@@ -1901,12 +1915,18 @@
             }
           });
 
-          const link = document.createElement("a");
           const now = new Date();
           const dateStr = `${now.getFullYear()}${(now.getMonth()+1).toString().padStart(2,"0")}${now.getDate().toString().padStart(2,"0")}_${now.getHours().toString().padStart(2,"0")}${now.getMinutes().toString().padStart(2,"0")}`;
-          link.download = `${title}_${currentMachine}_Month${currentMonth}_4K_${dateStr}.png`;
-          link.href = capturedCanvas.toDataURL("image/png", 1.0);
-          link.click();
+          const filename = `${title}_${currentMachine}_Month${currentMonth}_UltraHD_${dateStr}.png`;
+          if (typeof window.downloadCanvasAsPngBlob === "function") {
+            const info = await window.downloadCanvasAsPngBlob(capturedCanvas, filename);
+            window.ActionToast?.success("บันทึกภาพ Ultra-HD สำเร็จ", `${info.width}×${info.height} px • ${info.sizeMB} MB (${singleScale}x)`, 3800);
+          } else {
+            const link = document.createElement("a");
+            link.download = filename;
+            link.href = capturedCanvas.toDataURL("image/png", 1.0);
+            link.click();
+          }
           return;
         } catch (err) {
           console.warn("html2canvas single card error, fallback to HD canvas export:", err);

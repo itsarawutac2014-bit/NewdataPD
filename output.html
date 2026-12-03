@@ -3666,21 +3666,31 @@
           await document.fonts.ready;
         }
 
+        const scale = typeof window.computeUltraHdScale === 'function'
+          ? window.computeUltraHdScale(card.scrollWidth || card.offsetWidth || 1000, card.scrollHeight || card.offsetHeight || 600, 6.0)
+          : 4.5;
         const canvas = await html2canvas(card, {
-          scale: 2.5,
+          scale,
           useCORS: true,
           allowTaint: false,
           backgroundColor: '#ffffff',
+          imageTimeout: 20000,
           logging: false,
           ignoreElements: (el) => {
             return el.getAttribute('data-html2canvas-ignore') === 'true';
           }
         });
 
-        const link = document.createElement('a');
-        link.download = `${filenamePrefix}_${currentMachine}_${currentYear}_Month${currentMonth}.png`;
-        link.href = canvas.toDataURL('image/png', 1.0);
-        link.click();
+        const filename = `${filenamePrefix}_${currentMachine}_${currentYear}_Month${currentMonth}.png`;
+        if (typeof window.downloadCanvasAsPngBlob === 'function') {
+          const info = await window.downloadCanvasAsPngBlob(canvas, filename);
+          window.ActionToast?.success('บันทึกภาพ Ultra-HD สำเร็จ', `${info.width}×${info.height} px • ${info.sizeMB} MB (${scale}x)`, 3800);
+        } else {
+          const link = document.createElement('a');
+          link.download = filename;
+          link.href = canvas.toDataURL('image/png', 1.0);
+          link.click();
+        }
       } catch (err) {
         console.error('Export card error, falling back to inner canvas:', err);
         const innerCanvas = card.querySelector('canvas');
@@ -4346,21 +4356,31 @@ function exportOperatingDaysTableAsImage(btn) {
           await document.fonts.ready;
         }
 
+        const scale = typeof window.computeUltraHdScale === 'function'
+          ? window.computeUltraHdScale(area.scrollWidth || area.offsetWidth || 1400, area.scrollHeight || area.offsetHeight || 1000, 6.0)
+          : 4.5;
         const canvas = await html2canvas(area, {
-          scale: 2.2,
+          scale,
           useCORS: true,
-          allowTaint: true,
+          allowTaint: false,
           backgroundColor: '#f8fafc',
+          imageTimeout: 20000,
           logging: false,
           ignoreElements: (el) => {
             return el.getAttribute('data-html2canvas-ignore') === 'true';
           }
         });
 
-        const link = document.createElement('a');
-        link.download = `Output_Full_Report_${currentMachine}_${currentYear}_Month${currentMonth}.png`;
-        link.href = canvas.toDataURL('image/png', 0.95);
-        link.click();
+        const filename = `Output_Full_Report_${currentMachine}_${currentYear}_Month${currentMonth}.png`;
+        if (typeof window.downloadCanvasAsPngBlob === 'function') {
+          const info = await window.downloadCanvasAsPngBlob(canvas, filename);
+          window.ActionToast?.success('บันทึกภาพ Ultra-HD สำเร็จ', `${info.width}×${info.height} px • ${info.sizeMB} MB (${scale}x)`, 4000);
+        } else {
+          const link = document.createElement('a');
+          link.download = filename;
+          link.href = canvas.toDataURL('image/png', 1.0);
+          link.click();
+        }
       } catch (err) {
         console.error('Save report image error:', err);
         alert('เกิดข้อผิดพลาดในการบันทึกรูปภาพ กรุณาลองใหม่อีกครั้ง');

@@ -83,12 +83,15 @@ document.addEventListener('DOMContentLoaded', function () {
                 reportArea.style.maxWidth = origStyle.maxWidth;
             }
 
-            const pixelRatio = 3; // scale 3 = คมชัดระดับ Retina
+            const pixelRatio = typeof window.computeUltraHdScale === 'function'
+                ? window.computeUltraHdScale(reportArea.offsetWidth || 1200, reportArea.scrollHeight || 800, 6.0)
+                : 4.5;
 
             html2canvas(reportArea, {
                 scale: pixelRatio,
                 useCORS: true,
-                allowTaint: true,
+                allowTaint: false,
+                imageTimeout: 20000,
                 logging: false,
                 backgroundColor: '#ffffff',
                 width: reportArea.offsetWidth,
@@ -144,26 +147,32 @@ document.addEventListener('DOMContentLoaded', function () {
                         clonedInputs[i].style.fontWeight = orig.style.fontWeight || 'inherit';
                     });
                 }
-            }).then(function (canvas) {
+            }).then(async function (canvas) {
                 restoreStyle();
-                if (canvas.toBlob) {
+                if (typeof window.downloadCanvasAsPngBlob === 'function') {
+                    const info = await window.downloadCanvasAsPngBlob(canvas, cleanFilename);
+                    window.ActionToast?.success('บันทึกภาพ Ultra-HD สำเร็จ', `${info.width}×${info.height} px • ${info.sizeMB} MB (${pixelRatio}x)`, 4000);
+                    btnSaveHd.disabled = false;
+                    btnSaveHd.innerHTML = originalBtnHtml;
+                    cleanup();
+                } else if (canvas.toBlob) {
                     canvas.toBlob(function (blob) {
-                        triggerDownload(blob || canvas.toDataURL('image/png'));
-                    }, 'image/png');
+                        triggerDownload(blob || canvas.toDataURL('image/png', 1.0));
+                    }, 'image/png', 1.0);
                 } else {
-                    triggerDownload(canvas.toDataURL('image/png'));
+                    triggerDownload(canvas.toDataURL('image/png', 1.0));
                 }
             }).catch(function (error) {
                 restoreStyle();
                 console.error('HD Export Error (Attempt 1):', error);
-                // Fallback scale 2
+                // Fallback scale 2.5
                 html2canvas(reportArea, {
-                    scale: 2,
+                    scale: 2.5,
                     useCORS: true,
-                    allowTaint: true,
+                    allowTaint: false,
                     backgroundColor: '#ffffff'
                 }).then(function (fallbackCanvas) {
-                    triggerDownload(fallbackCanvas.toDataURL('image/png'));
+                    triggerDownload(fallbackCanvas.toDataURL('image/png', 1.0));
                 }).catch(function (fallbackErr) {
                     console.error('HD Export Error (Fallback):', fallbackErr);
                     alert('เกิดข้อผิดพลาดในการบันทึกภาพ: ' + (error.message || fallbackErr.message));

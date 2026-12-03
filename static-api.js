@@ -2199,4 +2199,327 @@
       return matched.handler(matched.urlObj, init);
     }
   };
+
+  // ==========================================================
+  // Universal Ultra-HD Image Capture Engine (สูงสุด 6x • 5+ MB Lossless PNG Blob ทุกหน้า)
+  // ==========================================================
+  if (typeof window.computeUltraHdScale !== 'function') {
+    window.computeUltraHdScale = function (width, height, preferredScale = 6.0) {
+      const w = Math.max(100, Number(width) || 100);
+      const h = Math.max(100, Number(height) || 100);
+      const maxSide = 14000;
+      const maxArea = 135000000;
+      const limitBySide = Math.min(maxSide / w, maxSide / h);
+      const limitByArea = Math.sqrt(maxArea / (w * h));
+      const safeMax = Math.min(Number(preferredScale) || 6.0, limitBySide, limitByArea);
+      return Math.max(2.0, Math.floor(safeMax * 100) / 100);
+    };
+  }
+
+  if (typeof window.downloadCanvasAsPngBlob !== 'function') {
+    window.downloadCanvasAsPngBlob = function (canvas, filename) {
+      return new Promise((resolve, reject) => {
+        if (!canvas) {
+          reject(new Error('Missing canvas'));
+          return;
+        }
+        const triggerDownload = (href, sizeBytes) => {
+          const link = document.createElement('a');
+          link.download = filename;
+          link.href = href;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          resolve({
+            width: canvas.width,
+            height: canvas.height,
+            sizeBytes,
+            sizeMB: (sizeBytes / (1024 * 1024)).toFixed(2)
+          });
+        };
+
+        if (typeof canvas.toBlob === 'function') {
+          canvas.toBlob((blob) => {
+            if (blob && blob.size > 0) {
+              const url = URL.createObjectURL(blob);
+              triggerDownload(url, blob.size);
+              setTimeout(() => URL.revokeObjectURL(url), 15000);
+            } else {
+              try {
+                const dataUrl = canvas.toDataURL('image/png', 1.0);
+                const approxBytes = Math.round((dataUrl.length * 3) / 4);
+                triggerDownload(dataUrl, approxBytes);
+              } catch (e) {
+                reject(e);
+              }
+            }
+          }, 'image/png', 1.0);
+        } else {
+          try {
+            const dataUrl = canvas.toDataURL('image/png', 1.0);
+            const approxBytes = Math.round((dataUrl.length * 3) / 4);
+            triggerDownload(dataUrl, approxBytes);
+          } catch (e) {
+            reject(e);
+          }
+        }
+      });
+    };
+  }
+
+  let h2cLoadPromise = null;
+  window.ensureHtml2CanvasLoaded = function () {
+    if (typeof window.html2canvas === 'function') {
+      return Promise.resolve(window.html2canvas);
+    }
+    if (h2cLoadPromise) return h2cLoadPromise;
+    h2cLoadPromise = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+      s.onload = () => {
+        if (typeof window.html2canvas === 'function') resolve(window.html2canvas);
+        else reject(new Error('html2canvas loaded but undefined'));
+      };
+      s.onerror = () => reject(new Error('ไม่สามารถโหลด html2canvas ได้'));
+      document.head.appendChild(s);
+    });
+    return h2cLoadPromise;
+  };
+
+  window.captureElementUltraHd = async function (elOrSelector, filename, opts = {}) {
+    const target = typeof elOrSelector === 'string'
+      ? document.querySelector(elOrSelector)
+      : elOrSelector;
+    if (!target) {
+      throw new Error('ไม่พบองค์ประกอบสำหรับบันทึกภาพ');
+    }
+
+    await window.ensureHtml2CanvasLoaded();
+    if (document.fonts && document.fonts.ready) {
+      try { await document.fonts.ready; } catch (e) {}
+    }
+
+    // Inline live high-res avatars (512x512) if helper is present
+    const restoreImgs = [];
+    if (typeof window.resolveLiveAvatarDataUrl === 'function') {
+      const imgs = Array.from(target.querySelectorAll('img'));
+      await Promise.all(imgs.map(async (img) => {
+        const origSrc = img.getAttribute('src') || '';
+        if (!origSrc || origSrc.startsWith('data:image/')) return;
+        const code = (img.getAttribute('data-emp-code') || '').trim();
+        const b64 = await window.resolveLiveAvatarDataUrl(origSrc, {
+          code,
+          fallbackUrl: img.getAttribute('data-fallback-src') || '',
+          cropSquare: true,
+          size: 512
+        });
+        if (b64 && b64 !== origSrc) {
+          restoreImgs.push({ img, origSrc });
+          img.setAttribute('src', b64);
+          try { await img.decode(); } catch (e) {}
+        }
+      }));
+    }
+
+    // Temporarily expand scroll containers inside target so no columns/rows are clipped
+    const savedScrolls = [];
+    const savedTargetStyle = {
+      width: target.style.width,
+      minWidth: target.style.minWidth,
+      overflow: target.style.overflow
+    };
+    if (opts.expandScroll !== false) {
+      const extraBoxes = Array.isArray(opts.expandElements) ? opts.expandElements : [];
+      const scrollBoxes = new Set([
+        ...Array.from(target.querySelectorAll('.overflow-x-auto, .table-responsive')),
+        ...extraBoxes.filter(Boolean)
+      ]);
+      scrollBoxes.forEach((box) => {
+        savedScrolls.push({
+          box,
+          overflow: box.style.overflow,
+          overflowX: box.style.overflowX,
+          maxHeight: box.style.maxHeight,
+          width: box.style.width,
+          minWidth: box.style.minWidth
+        });
+        box.style.overflow = 'visible';
+        box.style.overflowX = 'visible';
+        box.style.maxHeight = 'none';
+      });
+    }
+    if (opts.expandTargetWidth) {
+      target.style.width = 'max-content';
+      target.style.minWidth = '100%';
+    }
+
+    try {
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const w = opts.width || target.scrollWidth || target.offsetWidth || 1200;
+      const h = opts.height || target.scrollHeight || target.offsetHeight || 600;
+      const scale = window.computeUltraHdScale(w, h, opts.preferredScale || 6.0);
+
+      const canvas = await window.html2canvas(target, {
+        scale,
+        useCORS: true,
+        allowTaint: false,
+        backgroundColor: opts.backgroundColor || '#ffffff',
+        width: opts.width || undefined,
+        height: opts.height || undefined,
+        windowWidth: opts.windowWidth || Math.max(w + 80, 1400),
+        scrollX: 0,
+        scrollY: 0,
+        imageTimeout: 20000,
+        logging: false,
+        ignoreElements: (node) => {
+          if (!node || !node.getAttribute) return false;
+          if (node.getAttribute('data-html2canvas-ignore') === 'true') return true;
+          if (node.classList && node.classList.contains('no-capture')) return true;
+          return false;
+        },
+        onclone: (clonedDoc) => {
+          clonedDoc.querySelectorAll('[data-html2canvas-ignore="true"], .no-capture').forEach(node => {
+            node.style.display = 'none';
+          });
+          // Copy live Chart.js canvas pixels by index so retina charts stay sharp in the clone
+          const origCanvases = Array.from(target.querySelectorAll('canvas'));
+          const clonedRoot = target.id ? clonedDoc.getElementById(target.id) : null;
+          const clonedCanvases = clonedRoot
+            ? Array.from(clonedRoot.querySelectorAll('canvas'))
+            : Array.from(clonedDoc.querySelectorAll('canvas'));
+          origCanvases.forEach((origC, idx) => {
+            const clonedC = (origC.id && clonedDoc.getElementById(origC.id)) || clonedCanvases[idx];
+            if (clonedC && origC.width > 0 && origC.height > 0) {
+              clonedC.width = origC.width;
+              clonedC.height = origC.height;
+              const ctx = clonedC.getContext('2d');
+              if (ctx) { try { ctx.drawImage(origC, 0, 0); } catch (e) {} }
+            }
+          });
+          if (typeof opts.onclone === 'function') {
+            opts.onclone(clonedDoc, target);
+          }
+        }
+      });
+
+      const info = await window.downloadCanvasAsPngBlob(canvas, filename);
+      if (window.ActionToast) {
+        window.ActionToast.success('บันทึกภาพ Ultra-HD สำเร็จ', `${info.width}×${info.height} px • ${info.sizeMB} MB (${scale}x)`, 4000);
+      }
+      return { ...info, scale };
+    } finally {
+      restoreImgs.forEach(({ img, origSrc }) => img.setAttribute('src', origSrc));
+      savedScrolls.forEach(s => {
+        s.box.style.overflow = s.overflow;
+        s.box.style.overflowX = s.overflowX;
+        s.box.style.maxHeight = s.maxHeight;
+        s.box.style.width = s.width;
+        s.box.style.minWidth = s.minWidth;
+      });
+      target.style.width = savedTargetStyle.width;
+      target.style.minWidth = savedTargetStyle.minWidth;
+      target.style.overflow = savedTargetStyle.overflow;
+    }
+  };
+
+  const GLOBAL_FAB_PAGE_TARGETS = {
+    'dashboard.html': { selectors: ['main'], prefix: 'HR_Dashboard_UltraHD', bg: '#f8fafc', bottomPx: 20 },
+    'employees.html': { selectors: ['main'], prefix: 'Employees_Registry_UltraHD', bg: '#f8fafc', bottomPx: 20 },
+    'targets.html':   { selectors: ['main'], prefix: 'Targets_Settings_UltraHD', bg: '#f8fafc', bottomPx: 88 },
+    'upload.html':    { selectors: ['main'], prefix: 'Upload_History_UltraHD', bg: '#f8fafc', bottomPx: 20 },
+    'users.html':     { selectors: ['main'], prefix: 'Users_Management_UltraHD', bg: '#f8fafc', bottomPx: 20 },
+    'machine.html':   { selectors: ['#hdReportCaptureArea', 'main', '#appRoot'], prefix: 'Preference_SHIFT_UltraHD', bg: '#f8fafc', bottomPx: 20 }
+  };
+
+  window.captureCurrentPageUltraHd = async function () {
+    const pageName = (window.location.pathname.split('/').pop() || 'index.html').toLowerCase();
+    const cfg = GLOBAL_FAB_PAGE_TARGETS[pageName] || { selectors: ['main', '#appRoot', 'body'], prefix: 'NewdataPD_UltraHD', bg: '#f8fafc', bottomPx: 20 };
+    let targetEl = null;
+    for (const sel of (cfg.selectors || ['main'])) {
+      const candidate = document.querySelector(sel);
+      if (candidate) { targetEl = candidate; break; }
+    }
+    const fab = document.getElementById('pd-global-ultrahd-fab');
+    const origHtml = fab ? fab.innerHTML : '';
+    if (fab) {
+      fab.disabled = true;
+      fab.innerHTML = '<span style="display:inline-flex;align-items:center;gap:8px;"><i class="fa-solid fa-spinner fa-spin"></i><span>กำลังเรนเดอร์ 6x UHD...</span></span>';
+    }
+    try {
+      window.ActionToast?.info('กำลังสร้างภาพ Ultra-HD (5+ MB)...', 'กรุณารอสักครู่', 2800);
+      const dateStr = new Date().toISOString().slice(0, 10);
+      const info = await window.captureElementUltraHd(targetEl || document.body, `${cfg.prefix}_${dateStr}.png`, {
+        backgroundColor: cfg.bg,
+        preferredScale: 6.0,
+        expandScroll: true
+      });
+      if (fab) {
+        fab.innerHTML = `<span style="display:inline-flex;align-items:center;gap:8px;"><i class="fa-solid fa-circle-check"></i><span>บันทึกแล้ว (${info.sizeMB} MB)</span></span>`;
+      }
+    } catch (e) {
+      window.ActionToast?.error('ไม่สามารถบันทึกภาพได้', e.message || '');
+      if (!window.ActionToast) alert('เกิดข้อผิดพลาดในการบันทึกภาพ: ' + (e.message || e));
+    } finally {
+      if (fab) {
+        setTimeout(() => {
+          fab.disabled = false;
+          fab.innerHTML = origHtml;
+        }, 2200);
+      }
+    }
+  };
+
+  function ensureGlobalUltraHdFab() {
+    const pageName = (window.location.pathname.split('/').pop() || '').toLowerCase();
+    const cfg = GLOBAL_FAB_PAGE_TARGETS[pageName];
+    if (!cfg || !document.body) return;
+    if (document.getElementById('pd-global-ultrahd-fab')) return;
+
+    const btn = document.createElement('button');
+    btn.id = 'pd-global-ultrahd-fab';
+    btn.type = 'button';
+    btn.className = 'no-capture';
+    btn.setAttribute('data-html2canvas-ignore', 'true');
+    btn.title = 'บันทึกภาพหน้านี้ความละเอียดสูง Ultra-HD (6x PNG • 5+ MB)';
+    btn.style.cssText = [
+      'position:fixed',
+      `bottom:${cfg.bottomPx || 20}px`,
+      'right:20px',
+      'z-index:40',
+      'display:inline-flex',
+      'align-items:center',
+      'gap:8px',
+      'padding:11px 18px',
+      'border-radius:9999px',
+      'border:1px solid rgba(16,185,129,0.45)',
+      'background:linear-gradient(135deg,#059669,#0d9488)',
+      'color:#ffffff',
+      'font-family:"Prompt",sans-serif',
+      'font-size:13px',
+      'font-weight:800',
+      'box-shadow:0 12px 28px -6px rgba(5,150,105,0.45)',
+      'cursor:pointer',
+      'transition:transform 0.18s ease, box-shadow 0.18s ease'
+    ].join(';');
+    btn.innerHTML = '<i class="fa-solid fa-camera-retro"></i><span>บันทึกรูป Ultra-HD</span>';
+    btn.addEventListener('mouseenter', () => { btn.style.transform = 'translateY(-2px)'; });
+    btn.addEventListener('mouseleave', () => { btn.style.transform = 'translateY(0)'; });
+    btn.addEventListener('click', window.captureCurrentPageUltraHd);
+    document.body.appendChild(btn);
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const pageName = (window.location.pathname.split('/').pop() || '').toLowerCase();
+    if (!GLOBAL_FAB_PAGE_TARGETS[pageName]) return;
+    ensureGlobalUltraHdFab();
+    // Re-attach automatically if an SPA shell (e.g. machine.html) replaces document.body contents
+    if (pageName === 'machine.html' && typeof MutationObserver === 'function' && document.body) {
+      const obs = new MutationObserver(() => {
+        if (!document.getElementById('pd-global-ultrahd-fab')) {
+          ensureGlobalUltraHdFab();
+        }
+      });
+      obs.observe(document.body, { childList: true });
+    }
+  });
 })();

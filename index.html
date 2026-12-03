@@ -4752,22 +4752,14 @@
 
     async function downloadFilterTrendChartImage() {
       const card = document.getElementById('filter-waste-trend-card');
-      if (!card || typeof html2canvas === 'undefined') return;
-
+      if (!card) return;
       const machine = (document.getElementById('selectedMachine')?.value || 'BHS').toUpperCase();
       try {
-        const canvas = await html2canvas(card, {
-          scale: 2.5,
-          useCORS: true,
-          allowTaint: false,
-          backgroundColor: '#ffffff',
-          logging: false,
-          ignoreElements: el => el.getAttribute('data-html2canvas-ignore') === 'true'
-        });
-        const link = document.createElement('a');
-        link.download = `Waste_Trend_Line_${machine}_${currentFilterWasteCode}_${currentGranularityView}.png`;
-        link.href = canvas.toDataURL('image/png', 1.0);
-        link.click();
+        await window.captureElementUltraHd(
+          card,
+          `Waste_Trend_Line_${machine}_${currentFilterWasteCode}_${currentGranularityView}.png`,
+          { backgroundColor: '#ffffff', preferredScale: 6.0 }
+        );
       } catch (e) {
         console.error('Error exporting trend chart image:', e);
       }
@@ -5991,34 +5983,16 @@
     async function downloadWeightTableImage() {
       const card = document.getElementById('weight-table-card');
       const scrollBox = document.getElementById('weight-table-scroll-container');
-      if (!card || typeof html2canvas === 'undefined') return;
-      const prevMaxH = scrollBox ? scrollBox.style.maxHeight : '';
-      const prevOverflow = scrollBox ? scrollBox.style.overflow : '';
+      if (!card) return;
+      const machine = (document.getElementById('selectedMachine')?.value || 'BHS').toUpperCase();
       try {
-        if (scrollBox) {
-          scrollBox.style.maxHeight = 'none';
-          scrollBox.style.overflow = 'visible';
-        }
-        const canvas = await html2canvas(card, {
-          scale: 2.2,
-          useCORS: true,
-          backgroundColor: '#ffffff',
-          logging: false,
-          windowWidth: Math.max(card.scrollWidth + 80, 1400),
-          ignoreElements: el => el.getAttribute('data-html2canvas-ignore') === 'true'
-        });
-        const machine = (document.getElementById('selectedMachine')?.value || 'BHS').toUpperCase();
-        const link = document.createElement('a');
-        link.download = `Waste_Weight_Table_${machine}.png`;
-        link.href = canvas.toDataURL('image/png', 1.0);
-        link.click();
+        await window.captureElementUltraHd(
+          card,
+          `Waste_Weight_Table_${machine}.png`,
+          { backgroundColor: '#ffffff', preferredScale: 6.0, expandElements: scrollBox ? [scrollBox] : [] }
+        );
       } catch (e) {
         console.error('Error downloading weight table:', e);
-      } finally {
-        if (scrollBox) {
-          scrollBox.style.maxHeight = prevMaxH;
-          scrollBox.style.overflow = prevOverflow;
-        }
       }
     }
 
@@ -6088,12 +6062,16 @@
           await document.fonts.ready;
         }
 
-        // 4. จับภาพด้วย html2canvas (scale: 2.5 ให้ภาพกว้าง ~4,350px คมชัดพิเศษ Super 4K UHD ส่งเข้า LINE คมกริบ)
+        // 4. จับภาพด้วย html2canvas ระดับ Ultra-HD (สูงสุด 6x • 5+ MB Lossless PNG Blob)
+        const scale = typeof window.computeUltraHdScale === 'function'
+          ? window.computeUltraHdScale(targetWidth, area.scrollHeight || 1600, 6.0)
+          : 4.5;
         const canvas = await html2canvas(area, {
-          scale: 2.5,
+          scale,
           useCORS: true,
           allowTaint: false, // ป้องกันปัญหาภาพดำ (Black Screen Bug)
           backgroundColor: '#f8fafc',
+          imageTimeout: 20000,
           logging: false,
           scrollX: 0,
           scrollY: 0,
@@ -6139,14 +6117,20 @@
           }
         });
 
-        // 5. สร้างลิงก์ดาวน์โหลดรูปภาพ PNG แบบ Lossless คมชัดสูงสุด
-        const link = document.createElement('a');
+        // 5. สร้างลิงก์ดาวน์โหลดรูปภาพ PNG แบบ Blob ความละเอียดสูงสุด (5+ MB)
         const now = new Date();
         const dateStr = `${now.getFullYear()}${(now.getMonth()+1).toString().padStart(2,'0')}${now.getDate().toString().padStart(2,'0')}_${now.getHours().toString().padStart(2,'0')}${now.getMinutes().toString().padStart(2,'0')}`;
         const machine = document.getElementById('selectedMachine')?.value || 'BHS';
-        link.download = `Waste_${machine}_Report_4K_${dateStr}.png`;
-        link.href = canvas.toDataURL('image/png');
-        link.click();
+        const filename = `Waste_${machine}_Report_UltraHD_${dateStr}.png`;
+        if (typeof window.downloadCanvasAsPngBlob === 'function') {
+          const info = await window.downloadCanvasAsPngBlob(canvas, filename);
+          window.ActionToast?.success('บันทึกภาพ Ultra-HD สำเร็จ', `${info.width}×${info.height} px • ${info.sizeMB} MB (${scale}x)`, 4000);
+        } else {
+          const link = document.createElement('a');
+          link.download = filename;
+          link.href = canvas.toDataURL('image/png', 1.0);
+          link.click();
+        }
 
         if (text) text.textContent = 'บันทึกสำเร็จ!';
         if (icon) icon.className = 'fa-solid fa-circle-check mr-1.5';
@@ -6931,51 +6915,27 @@
     async function downloadWasteAllTableImage() {
       const card = document.getElementById('waste-all-table-card');
       const scrollBox = document.getElementById('waste-all-table-container');
-      if (!card || typeof html2canvas === 'undefined') return;
-      const prevMaxH = scrollBox ? scrollBox.style.maxHeight : '';
-      const prevOverflow = scrollBox ? scrollBox.style.overflow : '';
+      if (!card) return;
       try {
-        if (scrollBox) {
-          scrollBox.style.maxHeight = 'none';
-          scrollBox.style.overflow = 'visible';
-        }
-        const canvas = await html2canvas(card, {
-          scale: 2.2,
-          useCORS: true,
-          backgroundColor: '#ffffff',
-          logging: false,
-          windowWidth: Math.max(card.scrollWidth + 80, 1400),
-          ignoreElements: el => el.getAttribute('data-html2canvas-ignore') === 'true'
-        });
-        const link = document.createElement('a');
-        link.download = `Waste_ALL_Daily_Table_${wasteAllActiveMachine}.png`;
-        link.href = canvas.toDataURL('image/png', 1.0);
-        link.click();
+        await window.captureElementUltraHd(
+          card,
+          `Waste_ALL_Daily_Table_${wasteAllActiveMachine}.png`,
+          { backgroundColor: '#ffffff', preferredScale: 6.0, expandElements: scrollBox ? [scrollBox] : [] }
+        );
       } catch (e) {
         console.error('Error downloading waste all table:', e);
-      } finally {
-        if (scrollBox) {
-          scrollBox.style.maxHeight = prevMaxH;
-          scrollBox.style.overflow = prevOverflow;
-        }
       }
     }
 
     async function downloadWasteAllBarChartImage() {
       const card = document.getElementById('waste-all-daily-chart-card');
-      if (!card || typeof html2canvas === 'undefined') return;
+      if (!card) return;
       try {
-        const canvas = await html2canvas(card, {
-          scale: 2.5,
-          useCORS: true,
-          backgroundColor: '#ffffff',
-          logging: false,
-          ignoreElements: el => el.getAttribute('data-html2canvas-ignore') === 'true'
-        });
-        const link = document.createElement('a');
-        link.download = `Waste_ALL_Bar_${wasteAllActiveMachine}_${currentWasteAllGranularity}.png`;
-        link.href = canvas.toDataURL('image/png', 1.0);
-        link.click();
+        await window.captureElementUltraHd(
+          card,
+          `Waste_ALL_Bar_${wasteAllActiveMachine}_${currentWasteAllGranularity}.png`,
+          { backgroundColor: '#ffffff', preferredScale: 6.0 }
+        );
       } catch (e) {
         console.error('Error downloading waste all bar chart:', e);
       }
@@ -6983,19 +6943,13 @@
 
     async function downloadWasteAllTrendLineChartImage() {
       const card = document.getElementById('waste-all-trend-line-card');
-      if (!card || typeof html2canvas === 'undefined') return;
+      if (!card) return;
       try {
-        const canvas = await html2canvas(card, {
-          scale: 2.5,
-          useCORS: true,
-          backgroundColor: '#ffffff',
-          logging: false,
-          ignoreElements: el => el.getAttribute('data-html2canvas-ignore') === 'true'
-        });
-        const link = document.createElement('a');
-        link.download = `Waste_ALL_Trend_Line_${wasteAllActiveMachine}_${currentWasteAllGranularity}.png`;
-        link.href = canvas.toDataURL('image/png', 1.0);
-        link.click();
+        await window.captureElementUltraHd(
+          card,
+          `Waste_ALL_Trend_Line_${wasteAllActiveMachine}_${currentWasteAllGranularity}.png`,
+          { backgroundColor: '#ffffff', preferredScale: 6.0 }
+        );
       } catch (e) {
         console.error('Error downloading waste all trend line chart:', e);
       }
@@ -7003,24 +6957,17 @@
 
     async function downloadWasteAllChartImage() {
       const section = document.getElementById('waste-all-section');
-      if (!section || typeof html2canvas === 'undefined') return;
-
-      if (document.fonts) {
-        await document.fonts.ready;
-      }
-
-      const canvas = await html2canvas(section, {
-        scale: 2.2,
-        useCORS: true,
-        allowTaint: true,
-        backgroundColor: '#ffffff'
-      });
-
+      if (!section) return;
       const curMo = document.getElementById('selectedMonth')?.value || String(getRealtimeMonth());
-      const link = document.createElement('a');
-      link.download = `Waste_ALL_${wasteAllActiveMachine}_Month${curMo}.png`;
-      link.href = canvas.toDataURL('image/png', 0.95);
-      link.click();
+      try {
+        await window.captureElementUltraHd(
+          section,
+          `Waste_ALL_${wasteAllActiveMachine}_Month${curMo}.png`,
+          { backgroundColor: '#ffffff', preferredScale: 6.0 }
+        );
+      } catch (e) {
+        console.error('Error downloading waste all section:', e);
+      }
     }
 
     // ========================================================
@@ -8275,133 +8222,67 @@
       return raw.replace(/[^a-zA-Z0-9ก-๙_-]+/g, '_').replace(/^_+|_+$/g, '');
     }
 
-    // บันทึกภาพเฉพาะตารางสรุปเทียบ 7 แผนก
+    // บันทึกภาพเฉพาะตารางสรุปเทียบ 7 แผนก (Ultra-HD 6x)
     async function downloadDeptCompTableImage() {
       const card = document.getElementById('dept-comp-table-card');
-      if (!card || typeof html2canvas === 'undefined') return;
+      if (!card) return;
+      const machine = (document.getElementById('selectedMachine')?.value || 'BHS').toUpperCase();
       try {
-        const canvas = await html2canvas(card, {
-          scale: 2.5,
-          useCORS: true,
-          backgroundColor: '#ffffff',
-          logging: false,
-          ignoreElements: el => el.getAttribute('data-html2canvas-ignore') === 'true'
-        });
-        const machine = (document.getElementById('selectedMachine')?.value || 'BHS').toUpperCase();
-        const link = document.createElement('a');
-        link.download = `Dept_Summary_Table_${machine}_${getDeptRangeFileSlug()}.png`;
-        link.href = canvas.toDataURL('image/png', 1.0);
-        link.click();
+        await window.captureElementUltraHd(card, `Dept_Summary_Table_${machine}_${getDeptRangeFileSlug()}.png`, { backgroundColor: '#ffffff', preferredScale: 6.0 });
       } catch (e) {
         console.error('Error downloading dept comp table:', e);
       }
     }
 
-    // บันทึกภาพเฉพาะกราฟสรุปเทียบ 7 แผนก
+    // บันทึกภาพเฉพาะกราฟสรุปเทียบ 7 แผนก (Ultra-HD 6x)
     async function downloadDeptCompChartImage() {
       const card = document.getElementById('dept-comp-chart-card');
-      if (!card || typeof html2canvas === 'undefined') return;
+      if (!card) return;
+      const machine = (document.getElementById('selectedMachine')?.value || 'BHS').toUpperCase();
       try {
-        const canvas = await html2canvas(card, {
-          scale: 2.5,
-          useCORS: true,
-          backgroundColor: '#ffffff',
-          logging: false,
-          ignoreElements: el => el.getAttribute('data-html2canvas-ignore') === 'true'
-        });
-        const machine = (document.getElementById('selectedMachine')?.value || 'BHS').toUpperCase();
-        const link = document.createElement('a');
-        link.download = `Dept_Summary_Chart_${machine}_${getDeptRangeFileSlug()}.png`;
-        link.href = canvas.toDataURL('image/png', 1.0);
-        link.click();
+        await window.captureElementUltraHd(card, `Dept_Summary_Chart_${machine}_${getDeptRangeFileSlug()}.png`, { backgroundColor: '#ffffff', preferredScale: 6.0 });
       } catch (e) {
         console.error('Error downloading dept comp chart:', e);
       }
     }
 
-    // บันทึกภาพคู่ ตารางสรุป + กราฟสรุป
+    // บันทึกภาพคู่ ตารางสรุป + กราฟสรุป (Ultra-HD 6x)
     async function downloadDeptSummaryPairImage() {
       const container = document.getElementById('dept-summary-pair-container');
-      if (!container || typeof html2canvas === 'undefined') return;
+      if (!container) return;
+      const machine = (document.getElementById('selectedMachine')?.value || 'BHS').toUpperCase();
       try {
-        const canvas = await html2canvas(container, {
-          scale: 2.5,
-          useCORS: true,
-          backgroundColor: '#ffffff',
-          logging: false,
-          ignoreElements: el => el.getAttribute('data-html2canvas-ignore') === 'true'
-        });
-        const machine = (document.getElementById('selectedMachine')?.value || 'BHS').toUpperCase();
-        const link = document.createElement('a');
-        link.download = `Dept_Summary_Table_And_Chart_${machine}_${getDeptRangeFileSlug()}.png`;
-        link.href = canvas.toDataURL('image/png', 1.0);
-        link.click();
+        await window.captureElementUltraHd(container, `Dept_Summary_Table_And_Chart_${machine}_${getDeptRangeFileSlug()}.png`, { backgroundColor: '#ffffff', preferredScale: 6.0 });
       } catch (e) {
         console.error('Error downloading dept summary pair:', e);
       }
     }
 
-    // บันทึกภาพเฉพาะตารางติดตามของเสียรายแผนก (กางตารางออกให้เห็นครบทุกแถวและคอลัมน์ในช่วงข้อมูลที่เลือก)
+    // บันทึกภาพเฉพาะตารางติดตามของเสียรายแผนก (Ultra-HD 6x กางตารางครบทุกคอลัมน์)
     async function downloadDeptDetailTableImage() {
       const card = document.getElementById('dept-detail-table-card');
       const scrollBox = document.getElementById('dept-detail-table-scroll');
-      if (!card || typeof html2canvas === 'undefined') return;
-
-      const prevMaxH = scrollBox ? scrollBox.style.maxHeight : '';
-      const prevOverflow = scrollBox ? scrollBox.style.overflow : '';
-      const prevCardWidth = card.style.width;
-      const prevCardMinWidth = card.style.minWidth;
-
+      if (!card) return;
+      const machine = (document.getElementById('selectedMachine')?.value || 'BHS').toUpperCase();
       try {
-        if (scrollBox) {
-          scrollBox.style.maxHeight = 'none';
-          scrollBox.style.overflow = 'visible';
-        }
-        card.style.width = 'max-content';
-        card.style.minWidth = '100%';
-
-        const canvas = await html2canvas(card, {
-          scale: 2.2,
-          useCORS: true,
+        await window.captureElementUltraHd(card, `Dept_Detail_Table_${activeDeptTab}_${machine}_${getDeptRangeFileSlug()}.png`, {
           backgroundColor: '#ffffff',
-          logging: false,
-          windowWidth: Math.max(card.scrollWidth + 80, 1400),
-          ignoreElements: el => el.getAttribute('data-html2canvas-ignore') === 'true'
+          preferredScale: 6.0,
+          expandElements: scrollBox ? [scrollBox] : [],
+          expandTargetWidth: true
         });
-        const machine = (document.getElementById('selectedMachine')?.value || 'BHS').toUpperCase();
-        const link = document.createElement('a');
-        link.download = `Dept_Detail_Table_${activeDeptTab}_${machine}_${getDeptRangeFileSlug()}.png`;
-        link.href = canvas.toDataURL('image/png', 1.0);
-        link.click();
       } catch (e) {
         console.error('Error downloading dept detail table:', e);
-      } finally {
-        if (scrollBox) {
-          scrollBox.style.maxHeight = prevMaxH;
-          scrollBox.style.overflow = prevOverflow;
-        }
-        card.style.width = prevCardWidth;
-        card.style.minWidth = prevCardMinWidth;
       }
     }
 
-    // บันทึกภาพเฉพาะกราฟติดตามของเสียรายแผนก
+    // บันทึกภาพเฉพาะกราฟติดตามของเสียรายแผนก (Ultra-HD 6x)
     async function downloadDeptDailyChartImage() {
       const card = document.getElementById('dept-daily-chart-card');
-      if (!card || typeof html2canvas === 'undefined') return;
+      if (!card) return;
+      const machine = (document.getElementById('selectedMachine')?.value || 'BHS').toUpperCase();
       try {
-        const canvas = await html2canvas(card, {
-          scale: 2.5,
-          useCORS: true,
-          backgroundColor: '#ffffff',
-          logging: false,
-          ignoreElements: el => el.getAttribute('data-html2canvas-ignore') === 'true'
-        });
-        const machine = (document.getElementById('selectedMachine')?.value || 'BHS').toUpperCase();
-        const link = document.createElement('a');
-        link.download = `Dept_Detail_Chart_${activeDeptTab}_${machine}_${getDeptRangeFileSlug()}.png`;
-        link.href = canvas.toDataURL('image/png', 1.0);
-        link.click();
+        await window.captureElementUltraHd(card, `Dept_Detail_Chart_${activeDeptTab}_${machine}_${getDeptRangeFileSlug()}.png`, { backgroundColor: '#ffffff', preferredScale: 6.0 });
       } catch (e) {
         console.error('Error downloading dept daily chart:', e);
       }
@@ -8409,20 +8290,10 @@
 
     async function downloadDeptWasteSectionImage() {
       const section = document.getElementById('dept-waste-section');
-      if (!section || typeof html2canvas === 'undefined') return;
+      if (!section) return;
+      const machine = (document.getElementById('selectedMachine')?.value || 'BHS').toUpperCase();
       try {
-        const canvas = await html2canvas(section, {
-          scale: 2.2,
-          useCORS: true,
-          backgroundColor: '#ffffff',
-          logging: false,
-          ignoreElements: el => el.getAttribute('data-html2canvas-ignore') === 'true'
-        });
-        const machine = (document.getElementById('selectedMachine')?.value || 'BHS').toUpperCase();
-        const link = document.createElement('a');
-        link.download = `Summary_Dept_Waste_${machine}_${activeDeptTab}_${getDeptRangeFileSlug()}.png`;
-        link.href = canvas.toDataURL('image/png', 1.0);
-        link.click();
+        await window.captureElementUltraHd(section, `Summary_Dept_Waste_${machine}_${activeDeptTab}_${getDeptRangeFileSlug()}.png`, { backgroundColor: '#ffffff', preferredScale: 6.0 });
       } catch (e) {
         console.error('Error downloading dept waste section:', e);
       }
