@@ -1004,6 +1004,54 @@
     let doughnutChart = null;
     let selectedEmpIds = new Set();
 
+    function normalizeEmpDateStr(val) {
+      if (!val) return '';
+      const s = String(val).trim();
+      const m = s.match(/^(\d{4}-\d{2}-\d{2})/);
+      if (!m) return '';
+      const yr = parseInt(m[1].slice(0, 4), 10);
+      if (yr > 2400) return `${yr - 543}${m[1].slice(4)}`;
+      return m[1];
+    }
+
+    function isDateBeforeEmployeeStart(emp, dateStr) {
+      if (!emp || !dateStr) return false;
+      const startStr = normalizeEmpDateStr(emp.start_date);
+      return Boolean(startStr && dateStr < startStr);
+    }
+
+    function isDateOutsideEmployeeEmployment(emp, dateStr) {
+      if (!emp || !dateStr) return false;
+      if (isDateBeforeEmployeeStart(emp, dateStr)) return true;
+      const resignedStr = normalizeEmpDateStr(emp.resigned_date);
+      return Boolean(resignedStr && dateStr > resignedStr);
+    }
+
+    function hasEmployeeStartedByMonth(emp, year, month) {
+      const startStr = normalizeEmpDateStr(emp && emp.start_date);
+      if (!startStr) return true;
+      const daysInMonth = new Date(year, month, 0).getDate();
+      const monthEndStr = `${year}-${String(month).padStart(2, '0')}-${String(daysInMonth).padStart(2, '0')}`;
+      return startStr <= monthEndStr;
+    }
+
+    function formatThaiShortDate(dateStr) {
+      const norm = normalizeEmpDateStr(dateStr);
+      if (!norm) return '-';
+      const p = norm.split('-');
+      const mIdx = parseInt(p[1], 10);
+      return `${parseInt(p[2], 10)} ${THAI_MONTHS[mIdx] || ''} ${parseInt(p[0], 10) + 543}`;
+    }
+
+    function showBeforeStartNotice(empName, startDateStr) {
+      const msg = `เริ่มงานวันที่ ${formatThaiShortDate(startDateStr)} (ไม่สามารถลงข้อมูลก่อนวันเริ่มงานได้)`;
+      if (window.ActionToast) {
+        window.ActionToast.warning(`${empName} ยังไม่เริ่มงานในวันนี้`, msg);
+      } else {
+        Swal.fire('ยังไม่เริ่มงานในวันนี้', `${empName} ${msg}`, 'info');
+      }
+    }
+
     // 3. Initialize & Normalize Data (รองรับทั้งรูปแบบ Array จาก DATAMANBHS_INITIAL/API และ Object Map)
     function normalizeAttendanceAppData(raw) {
       const src = window.DATAMANBHS_INITIAL || { employees: [], attendance: [], daily_shifts: [] };
@@ -1023,12 +1071,18 @@
         attendance: {},
         dailyShifts: {}
       };
+      const empById = {};
+      out.employees.forEach(e => {
+        if (e && e.id !== undefined && e.id !== null) empById[String(e.id)] = e;
+      });
 
       const mergeAttendanceSource = (attSrc) => {
         if (!attSrc) return;
         if (Array.isArray(attSrc)) {
           attSrc.forEach(r => {
             if (!r || !r.employee_id || !r.work_date) return;
+            const emp = empById[String(r.employee_id)];
+            if (emp && isDateOutsideEmployeeEmployment(emp, r.work_date)) return;
             const key = `${r.employee_id}_${r.work_date}`;
             out.attendance[key] = {
               id: r.id,
@@ -1042,6 +1096,8 @@
         } else if (typeof attSrc === 'object') {
           Object.entries(attSrc).forEach(([k, v]) => {
             if (v && typeof v === 'object' && v.work_date) {
+              const emp = empById[String(v.employee_id)];
+              if (emp && isDateOutsideEmployeeEmployment(emp, v.work_date)) return;
               out.attendance[k] = {
                 id: v.id,
                 employee_id: v.employee_id,
@@ -1359,9 +1415,10 @@
         return !['resigned', 'terminated', 'dismissed', 'suspended', 'ลาออก', 'ไล่ออก', 'พ้นสภาพ', 'พักงาน'].includes(st);
       };
 
-      // Filter Employees (เฉพาะคนที่ปฏิบัติงานอยู่)
+      // Filter Employees (เฉพาะคนที่ปฏิบัติงานอยู่ และเริ่มงานแล้วภายในเดือนที่เลือก)
       let filteredEmps = appData.employees.filter(e => {
         if (!isWorkingEmployee(e)) return false;
+        if (!hasEmployeeStartedByMonth(e, year, month)) return false;
         if (machine !== 'ALL' && e.machine !== machine) return false;
         if (shift !== '' && e.shift !== shift) return false;
         return true;
@@ -1487,6 +1544,7 @@
           const dateObj = new Date(year, month - 1, d);
           const isSunday = dateObj.getDay() === 0;
           const dateStr = `${year}-${pad(month)}-${pad(d)}`;
+          const beforeStart = isDateBeforeEmployeeStart(emp, dateStr);
           const recKey = `${eid}_${dateStr}`;
           const rec = appData.attendance[recKey];
 
@@ -1494,6 +1552,18 @@
           let daysCount = rec ? rec.days_count : 1.0;
           let cellStyle = '';
           let cellLabel = '';
+
+          if (beforeStart) {
+            const startLabel = formatThaiShortDate(emp.start_date);
+            cellsHtml += `
+              <td class="col-day" style="background:#f1f5f9; color:#94a3b8; cursor:not-allowed;" 
+                  title="ยังไม่เริ่มงาน (เริ่มงาน ${startLabel})"
+                  onclick="showBeforeStartNotice('${escapeHtml(emp.first_name)}', '${normalizeEmpDateStr(emp.start_date)}')">
+                <span class="cell-badge-full" style="opacity:0.55; font-weight:700;">—</span>
+              </td>
+            `;
+            continue;
+          }
 
           if (st && STATUS_MAP[st]) {
             const info = STATUS_MAP[st];
@@ -1997,6 +2067,11 @@
 
     // 7. Modals: Edit Cell Status
     function openCellModal(empId, dateStr, currentStatus, empName, station) {
+      const empObj = appData.employees.find(e => String(e.id) === String(empId));
+      if (empObj && isDateBeforeEmployeeStart(empObj, dateStr)) {
+        showBeforeStartNotice(empObj.first_name || empName, empObj.start_date);
+        return;
+      }
       document.getElementById('edit-emp-id').value = empId;
       document.getElementById('edit-date-str').value = dateStr;
       document.getElementById('modal-emp-name').textContent = empName;
@@ -2041,6 +2116,11 @@
       const emp = appData.employees.find(e => String(e.id) === String(rawEmpId));
       const empId = emp ? emp.id : (isNaN(parseInt(rawEmpId, 10)) ? rawEmpId : parseInt(rawEmpId, 10));
       const dateStr = document.getElementById('edit-date-str').value;
+      if (emp && isDateBeforeEmployeeStart(emp, dateStr)) {
+        closeCellModal();
+        showBeforeStartNotice(emp.first_name || '', emp.start_date);
+        return;
+      }
       const st = document.getElementById('edit-selected-status').value;
       const daysCount = parseFloat(document.getElementById('edit-days-count').value) || 1.0;
       const remarks = document.getElementById('edit-remarks').value.trim();
@@ -2187,9 +2267,14 @@
 
       const machine = document.getElementById('bulk-machine-select')?.value || document.getElementById('filter-machine').value;
       const shift = document.getElementById('bulk-shift-select')?.value ?? document.getElementById('filter-shift').value;
+      const bulkEndVal = document.getElementById('bulk-date-end-input')?.value || document.getElementById('bulk-date-input')?.value || getDefaultFilterDateStr();
+      const bParts = bulkEndVal.split('-');
+      const bYear = parseInt(bParts[0] || document.getElementById('filter-year').value, 10);
+      const bMonth = parseInt(bParts[1] || document.getElementById('filter-month').value, 10);
 
       const emps = appData.employees.filter(e => {
         if (!isEmployeeActiveForAttendance(e)) return false;
+        if (!hasEmployeeStartedByMonth(e, bYear, bMonth)) return false;
         if (machine !== 'ALL' && e.machine !== machine) return false;
         if (shift !== '' && e.shift !== shift) return false;
         return true;
@@ -2223,6 +2308,52 @@
       document.querySelectorAll('.bulk-item-check').forEach(cb => cb.checked = flag);
     }
 
+    function commitBulkAttendanceRecords(dateList, empIds, st, remarks) {
+      const bulkRecords = [];
+      let skippedBeforeStart = 0;
+      dateList.forEach(dateStr => {
+        empIds.forEach(eid => {
+          const emp = appData.employees.find(e => String(e.id) === String(eid));
+          if (emp && isDateBeforeEmployeeStart(emp, dateStr)) {
+            skippedBeforeStart++;
+            return;
+          }
+          const key = `${eid}_${dateStr}`;
+          appData.attendance[key] = {
+            employee_id: eid,
+            work_date: dateStr,
+            status: st,
+            days_count: 1.0,
+            remarks
+          };
+          bulkRecords.push({
+            work_date: dateStr,
+            employee_code: emp ? emp.employee_code : String(eid),
+            full_name: emp ? `${emp.first_name || ''} ${emp.last_name || ''}`.trim() : '',
+            nickname: emp ? emp.nickname || '' : '',
+            machine: emp ? emp.machine || '' : '',
+            shift: emp ? emp.shift || '' : '',
+            station: emp ? emp.station || '' : '',
+            status: st,
+            status_label: STATUS_MAP[st]?.label || st,
+            days_count: 1.0,
+            remarks
+          });
+        });
+      });
+
+      if (bulkRecords.length === 0) {
+        return { bulkRecords, skippedBeforeStart };
+      }
+
+      saveData();
+      if (typeof GoogleSheetSync !== 'undefined' && GoogleSheetSync.hasWebhook()) {
+        if (GoogleSheetSync.markLocalWrite) GoogleSheetSync.markLocalWrite();
+        GoogleSheetSync.syncBulkAttendance(bulkRecords);
+      }
+      return { bulkRecords, skippedBeforeStart };
+    }
+
     function applyBulkAttendance() {
       const startStr = document.getElementById('bulk-date-input').value;
       const endStr = document.getElementById('bulk-date-end-input')?.value || startStr;
@@ -2239,47 +2370,19 @@
         return;
       }
 
-      const bulkRecords = [];
-      dateList.forEach(dateStr => {
-        checkedIds.forEach(eid => {
-          const key = `${eid}_${dateStr}`;
-          appData.attendance[key] = {
-            employee_id: eid,
-            work_date: dateStr,
-            status: st,
-            days_count: 1.0,
-            remarks: 'บันทึกแบบกลุ่ม'
-          };
-          const emp = appData.employees.find(e => String(e.id) === String(eid));
-          bulkRecords.push({
-            work_date: dateStr,
-            employee_code: emp ? emp.employee_code : String(eid),
-            full_name: emp ? `${emp.first_name || ''} ${emp.last_name || ''}`.trim() : '',
-            nickname: emp ? emp.nickname || '' : '',
-            machine: emp ? emp.machine || '' : '',
-            shift: emp ? emp.shift || '' : '',
-            station: emp ? emp.station || '' : '',
-            status: st,
-            status_label: STATUS_MAP[st]?.label || st,
-            days_count: 1.0,
-            remarks: 'บันทึกแบบกลุ่ม'
-          });
-        });
-      });
-
-      saveData();
-      closeBulkModal();
-
-      if (typeof GoogleSheetSync !== 'undefined' && GoogleSheetSync.hasWebhook() && bulkRecords.length > 0) {
-        if (GoogleSheetSync.markLocalWrite) GoogleSheetSync.markLocalWrite();
-        GoogleSheetSync.syncBulkAttendance(bulkRecords);
+      const { bulkRecords, skippedBeforeStart } = commitBulkAttendanceRecords(dateList, checkedIds, st, 'บันทึกแบบกลุ่ม');
+      if (bulkRecords.length === 0) {
+        Swal.fire('ไม่สามารถบันทึกได้', 'วันที่ที่เลือกทั้งหมดอยู่ก่อนวันเริ่มงานของพนักงานที่เลือก', 'warning');
+        return;
       }
 
+      closeBulkModal();
       clearBulkSelectionAndHideBar();
       renderDashboard();
 
       const rangeLabel = dateList.length > 1 ? `${startStr} ถึง ${endStr} (${dateList.length} วัน)` : startStr;
-      Swal.fire('สำเร็จ', `บันทึกสถานะให้พนักงาน ${checkedIds.length} คน สำหรับวันที่ ${rangeLabel} เรียบร้อยแล้ว`, 'success');
+      const skipNote = skippedBeforeStart > 0 ? ` (ข้ามอัตโนมัติ ${skippedBeforeStart} ช่องที่ก่อนวันเริ่มงาน)` : '';
+      Swal.fire('สำเร็จ', `บันทึกสถานะให้พนักงาน ${checkedIds.length} คน สำหรับวันที่ ${rangeLabel} เรียบร้อยแล้ว${skipNote}`, 'success');
     }
 
     // 9. Floating Bulk Bar & Selection Logic
@@ -2291,8 +2394,11 @@
 
     function toggleSelectShiftGroup(shiftKey, isChecked) {
       const machine = document.getElementById('filter-machine').value;
+      const month = parseInt(document.getElementById('filter-month').value, 10);
+      const year = parseInt(document.getElementById('filter-year').value, 10);
       const emps = appData.employees.filter(e => {
         if (!isEmployeeActiveForAttendance(e)) return false;
+        if (!hasEmployeeStartedByMonth(e, year, month)) return false;
         if (machine !== 'ALL' && e.machine !== machine) return false;
         return e.shift === shiftKey;
       });
@@ -2403,42 +2509,16 @@
           if (fSt) fSt.value = status;
 
           const dateList = enumerateDateRange(startStr, endStr || startStr);
-          const bulkRecords = [];
-          dateList.forEach(dateStr => {
-            selectedEmpIds.forEach(eid => {
-              const key = `${eid}_${dateStr}`;
-              appData.attendance[key] = {
-                employee_id: eid,
-                work_date: dateStr,
-                status: status,
-                days_count: 1.0,
-                remarks: 'เช็คชื่อด่วน'
-              };
-              const emp = appData.employees.find(e => String(e.id) === String(eid));
-              bulkRecords.push({
-                work_date: dateStr,
-                employee_code: emp ? emp.employee_code : String(eid),
-                full_name: emp ? `${emp.first_name || ''} ${emp.last_name || ''}`.trim() : '',
-                nickname: emp ? emp.nickname || '' : '',
-                machine: emp ? emp.machine || '' : '',
-                shift: emp ? emp.shift || '' : '',
-                station: emp ? emp.station || '' : '',
-                status: status,
-                status_label: STATUS_MAP[status]?.label || status,
-                days_count: 1.0,
-                remarks: 'เช็คชื่อด่วน'
-              });
-            });
-          });
-          saveData();
-          if (typeof GoogleSheetSync !== 'undefined' && GoogleSheetSync.hasWebhook() && bulkRecords.length > 0) {
-            if (GoogleSheetSync.markLocalWrite) GoogleSheetSync.markLocalWrite();
-            GoogleSheetSync.syncBulkAttendance(bulkRecords);
+          const { bulkRecords, skippedBeforeStart } = commitBulkAttendanceRecords(dateList, Array.from(selectedEmpIds), status, 'เช็คชื่อด่วน');
+          if (bulkRecords.length === 0) {
+            Swal.fire('ไม่สามารถบันทึกได้', 'วันที่ที่เลือกทั้งหมดอยู่ก่อนวันเริ่มงานของพนักงานที่เลือก', 'warning');
+            return;
           }
           clearBulkSelectionAndHideBar();
           renderDashboard();
           const rangeText = dateList.length > 1 ? `${startStr} ถึง ${endStr} (${dateList.length} วัน)` : startStr;
-          Swal.fire('สำเร็จ', `บันทึกข้อมูลวันที่ ${rangeText} เรียบร้อยแล้ว`, 'success');
+          const skipNote = skippedBeforeStart > 0 ? ` (ข้ามอัตโนมัติ ${skippedBeforeStart} ช่องที่ก่อนวันเริ่มงาน)` : '';
+          Swal.fire('สำเร็จ', `บันทึกข้อมูลวันที่ ${rangeText} เรียบร้อยแล้ว${skipNote}`, 'success');
         }
       });
     }
@@ -2569,6 +2649,7 @@
         const dateObj = new Date(year, month - 1, d);
         const isSun = dateObj.getDay() === 0;
         const dateStr = `${year}-${pad(month)}-${pad(d)}`;
+        if (isDateBeforeEmployeeStart(emp, dateStr)) continue;
         const rec = appData.attendance[`${emp.id}_${dateStr}`];
         if (rec && rec.status) {
           const cnt = parseFloat(rec.days_count || 1.0);
@@ -2730,6 +2811,7 @@
         };
         for (let d = 1; d <= daysInMonth; d++) {
           const dateStr = `${year}-${pad(month)}-${pad(d)}`;
+          if (isDateBeforeEmployeeStart(emp, dateStr)) continue;
           const rec = appData.attendance[`${emp.id}_${dateStr}`];
           if (rec) {
             const st = rec.status;
@@ -2935,66 +3017,20 @@
       }
       const fallbackName = (imgEl.getAttribute('data-emp-name') || '').trim();
 
+      if (typeof window.resolveLiveAvatarDataUrl === 'function') {
+        const resolved = await window.resolveLiveAvatarDataUrl(curSrc, {
+          code,
+          fallbackName,
+          cropSquare: true,
+          size: 160
+        });
+        if (resolved) return resolved;
+      }
+
       if (curSrc.startsWith('data:image/')) {
         const cropped = await cropImageToSquareDataUrl(curSrc);
         return cropped || curSrc;
       }
-
-      // 1. Try local same-origin file in assets/uploads/employees/{code}.jpg or .png first
-      if (code) {
-        const isPng = (code === '24680046' || code === '24680048' || curSrc.toLowerCase().endsWith('.png'));
-        const exts = isPng ? ['png', 'jpg'] : ['jpg', 'png'];
-        for (const ext of exts) {
-          const localUrl = `assets/uploads/employees/${code}.${ext}`;
-          try {
-            const r = await fetch(localUrl);
-            if (r.ok) {
-              const blob = await r.blob();
-              const b64 = await new Promise((res) => {
-                const fr = new FileReader();
-                fr.onloadend = () => res(fr.result);
-                fr.onerror = () => res(null);
-                fr.readAsDataURL(blob);
-              });
-              if (b64) {
-                const cropped = await cropImageToSquareDataUrl(b64);
-                return cropped || b64;
-              }
-            }
-          } catch (e) {}
-        }
-      }
-
-      // 2. Try employees_api.php?action=avatar_base64 (server-side proxy when running on PHP)
-      try {
-        const apiRes = await fetch(`employees_api.php?action=avatar_base64&code=${encodeURIComponent(code)}&url=${encodeURIComponent(curSrc)}`);
-        if (apiRes.ok) {
-          const j = await apiRes.json();
-          if (j && j.success && j.data_url) {
-            const cropped = await cropImageToSquareDataUrl(j.data_url);
-            return cropped || j.data_url;
-          }
-        }
-      } catch (e) {}
-
-      // 3. Try wsrv.nl CORS image proxy for external Google Drive thumbnail URLs
-      if (curSrc.startsWith('http://') || curSrc.startsWith('https://')) {
-        try {
-          const proxyUrl = `https://wsrv.nl/?url=${encodeURIComponent(curSrc)}&w=200&h=200&fit=cover&output=png`;
-          const r = await fetch(proxyUrl);
-          if (r.ok) {
-            const blob = await r.blob();
-            const b64 = await new Promise((res) => {
-              const fr = new FileReader();
-              fr.onloadend = () => res(fr.result);
-              fr.onerror = () => res(null);
-              fr.readAsDataURL(blob);
-            });
-            if (b64) return b64;
-          }
-        } catch (e) {}
-      }
-
       return createFallbackInitialsDataUrl(fallbackName || code || '?');
     }
 

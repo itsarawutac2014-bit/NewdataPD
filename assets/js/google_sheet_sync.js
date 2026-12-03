@@ -1692,6 +1692,172 @@ const GoogleSheetSync = (function() {
     }).join('');
   };
 
+  // Shared Live-Avatar DataURL resolver for html2canvas captures across pages
+  // Always resolves the live curSrc (Drive / remote URL) FIRST before static local uploads fallback
+  const liveAvatarCaptureCache = new Map();
+
+  function extractDriveFileIdForAvatar(url) {
+    const s = String(url || '').trim();
+    if (!s) return '';
+    const m = s.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|thumbnail\?id=|uc\?(?:[^&]*&)*id=)([a-zA-Z0-9_-]+)/i)
+      || s.match(/lh3\.googleusercontent\.com\/d\/([a-zA-Z0-9_-]+)/i);
+    return m ? m[1] : '';
+  }
+
+  function blobToDataUrlSimple(blob) {
+    return new Promise((resolve) => {
+      try {
+        const fr = new FileReader();
+        fr.onloadend = () => resolve(typeof fr.result === 'string' ? fr.result : null);
+        fr.onerror = () => resolve(null);
+        fr.readAsDataURL(blob);
+      } catch (e) {
+        resolve(null);
+      }
+    });
+  }
+
+  function cropDataUrlSquareSimple(imgSourceUrl, size = 160) {
+    return new Promise((resolve) => {
+      try {
+        const im = new Image();
+        im.crossOrigin = 'anonymous';
+        im.onload = () => {
+          try {
+            const c = document.createElement('canvas');
+            c.width = size;
+            c.height = size;
+            const ctx = c.getContext('2d');
+            const w = im.naturalWidth || im.width || size;
+            const h = im.naturalHeight || im.height || size;
+            const minDim = Math.min(w, h);
+            const sx = (w - minDim) / 2;
+            const sy = (h - minDim) / 2;
+            ctx.drawImage(im, sx, sy, minDim, minDim, 0, 0, size, size);
+            resolve(c.toDataURL('image/png'));
+          } catch (e) {
+            resolve(null);
+          }
+        };
+        im.onerror = () => resolve(null);
+        im.src = imgSourceUrl;
+      } catch (e) {
+        resolve(null);
+      }
+    });
+  }
+
+  async function fetchImageAsDataUrl(url, fetchOpts = {}) {
+    try {
+      const res = await fetch(url, fetchOpts);
+      if (!res.ok) return null;
+      const blob = await res.blob();
+      if (!blob || !blob.size) return null;
+      if (blob.type && !blob.type.startsWith('image/')) return null;
+      return await blobToDataUrlSimple(blob);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  window.resolveLiveAvatarDataUrl = async function (curSrc, opts = {}) {
+    const src = String(curSrc || '').trim();
+    const code = String(opts.code || '').trim();
+    const cropSquare = opts.cropSquare !== false;
+    const size = Number(opts.size || 160);
+    const fallbackUrl = String(opts.fallbackUrl || '').trim();
+
+    const finalize = async (rawDataUrl) => {
+      if (!rawDataUrl) return null;
+      if (!cropSquare) return rawDataUrl;
+      return (await cropDataUrlSquareSimple(rawDataUrl, size)) || rawDataUrl;
+    };
+
+    // 1. Already a Data URL (e.g. newly picked file before reload)
+    if (src.startsWith('data:image/')) {
+      return await finalize(src);
+    }
+
+    const cacheKey = src ? `${src}|${cropSquare ? size : 'raw'}` : '';
+    if (cacheKey && liveAvatarCaptureCache.has(cacheKey)) {
+      return liveAvatarCaptureCache.get(cacheKey);
+    }
+
+    let resolved = null;
+
+    // 2. Live HTTP/HTTPS URL FIRST (never let stale local files override a newly updated Drive image)
+    if (src.startsWith('http://') || src.startsWith('https://')) {
+      const driveId = extractDriveFileIdForAvatar(src);
+      if (driveId) {
+        // 2a. Direct CORS-enabled Google CDN thumbnail URL for the live fileId
+        resolved = await fetchImageAsDataUrl(
+          `https://lh3.googleusercontent.com/d/${encodeURIComponent(driveId)}=w400`,
+          { mode: 'cors', cache: 'no-store', referrerPolicy: 'no-referrer' }
+        );
+      } else {
+        // 2b. Direct CORS fetch (e.g. ui-avatars or CORS image host)
+        resolved = await fetchImageAsDataUrl(src, {
+          mode: 'cors',
+          cache: 'no-store',
+          referrerPolicy: 'no-referrer'
+        });
+      }
+
+      // 2c. Server-side PHP proxy (accept remote fetch ONLY here so stale local file isn't forced)
+      if (!resolved) {
+        try {
+          const apiRes = await fetch(
+            `employees_api.php?action=avatar_base64&url=${encodeURIComponent(src)}&code=${encodeURIComponent(code)}`,
+            { cache: 'no-store' }
+          );
+          if (apiRes.ok) {
+            const j = await apiRes.json();
+            if (j && j.success && j.source === 'remote' && j.data_url) {
+              resolved = j.data_url;
+            }
+          }
+        } catch (e) {}
+      }
+
+      // 2d. External CORS proxy fallback (also works on GitHub Pages)
+      if (!resolved) {
+        resolved = await fetchImageAsDataUrl(
+          `https://wsrv.nl/?url=${encodeURIComponent(src)}&w=240&h=240&fit=cover&output=png`,
+          { mode: 'cors', cache: 'no-store' }
+        );
+      }
+    } else if (src && !src.startsWith('blob:')) {
+      // 3. Relative local path specified directly
+      resolved = await fetchImageAsDataUrl(src, { cache: 'no-cache' });
+    } else if (src.startsWith('blob:')) {
+      resolved = await fetchImageAsDataUrl(src);
+    }
+
+    // 4. Offline / static local file fallback ONLY IF live URL could not be fetched
+    if (!resolved && code) {
+      const isPng = (code === '24680046' || code === '24680048' || src.toLowerCase().endsWith('.png'));
+      const exts = isPng ? ['png', 'jpg'] : ['jpg', 'png'];
+      for (const ext of exts) {
+        resolved = await fetchImageAsDataUrl(`assets/uploads/employees/${code}.${ext}`, { cache: 'no-cache' });
+        if (resolved) break;
+      }
+    }
+
+    // 5. Fallback avatar URL (e.g. ui-avatars) if still unresolved
+    if (!resolved && fallbackUrl) {
+      resolved = await fetchImageAsDataUrl(fallbackUrl, { mode: 'cors', cache: 'no-store' });
+    }
+
+    if (resolved) {
+      const finalDataUrl = await finalize(resolved);
+      if (cacheKey && finalDataUrl) {
+        liveAvatarCaptureCache.set(cacheKey, finalDataUrl);
+      }
+      return finalDataUrl;
+    }
+    return null;
+  };
+
   // Auto-open edit modal on employees.html if URL has ?edit=<id>
   document.addEventListener('DOMContentLoaded', () => {
     try {

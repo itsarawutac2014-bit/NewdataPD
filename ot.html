@@ -2845,63 +2845,26 @@
       };
 
       // ==========================================
-      // Ultra-Sharp 4K Image Capture Suite (CORS-safe Avatar Inlining)
+      // Ultra-Sharp 4K Image Capture Suite (CORS-safe Live Avatar Inlining)
       // ==========================================
-      const avatarBase64Cache = new Map();
-
       async function resolveImageDataUrlForCapture(img) {
         const origSrc = img.getAttribute('src') || '';
         if (!origSrc || origSrc.startsWith('data:image/')) return null;
 
         const code = (img.getAttribute('data-emp-code') || '').trim();
-        const cacheKey = code || origSrc;
-        if (avatarBase64Cache.has(cacheKey)) {
-          return avatarBase64Cache.get(cacheKey);
+        const fallbackUrl = img.getAttribute('data-fallback-src') || '';
+        const fallbackName = (img.getAttribute('alt') || code || '').trim();
+
+        if (typeof window.resolveLiveAvatarDataUrl === 'function') {
+          return await window.resolveLiveAvatarDataUrl(origSrc, {
+            code,
+            fallbackName,
+            fallbackUrl,
+            cropSquare: true,
+            size: 160
+          });
         }
-
-        const blobToDataUrl = (blob) => new Promise((res) => {
-          const fr = new FileReader();
-          fr.onloadend = () => res(fr.result);
-          fr.onerror = () => res(null);
-          fr.readAsDataURL(blob);
-        });
-
-        let dataUrl = null;
-
-        // 1. Try local assets/uploads/employees/{code}.{ext} first (zero CORS on local & GitHub Pages!)
-        if (code) {
-          const exts = (code === '24680046' || code === '24680048') ? ['png', 'jpg'] : ['jpg', 'png'];
-          for (const ext of exts) {
-            try {
-              const r = await fetch(`assets/uploads/employees/${code}.${ext}`);
-              if (r.ok) {
-                const b = await r.blob();
-                dataUrl = await blobToDataUrl(b);
-                if (dataUrl) break;
-              }
-            } catch (e) {}
-          }
-        }
-
-        // 2. Fallback to same-origin relative URL or fallback ui-avatars if external Drive image
-        if (!dataUrl && !origSrc.includes('drive.google.com')) {
-          try {
-            const r = await fetch(origSrc);
-            if (r.ok) dataUrl = await blobToDataUrl(await r.blob());
-          } catch (e) {}
-        }
-        if (!dataUrl) {
-          const fbSrc = img.getAttribute('data-fallback-src') || '';
-          if (fbSrc) {
-            try {
-              const r = await fetch(fbSrc);
-              if (r.ok) dataUrl = await blobToDataUrl(await r.blob());
-            } catch (e) {}
-          }
-        }
-
-        if (dataUrl) avatarBase64Cache.set(cacheKey, dataUrl);
-        return dataUrl;
+        return null;
       }
 
       window.captureElementUltraSharp = async function (elementId, filenamePrefix, options = {}) {
