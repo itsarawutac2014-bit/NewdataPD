@@ -2861,7 +2861,7 @@
             fallbackName,
             fallbackUrl,
             cropSquare: true,
-            size: 160
+            size: 512
           });
         }
         return null;
@@ -2871,7 +2871,11 @@
         const target = document.getElementById(elementId);
         if (!target || typeof html2canvas === 'undefined') return;
 
-        window.ActionToast?.info('กำลังประมวลผลภาพ 4K คมชัดสูงสุด...', 'กรุณารอสักครู่', 2600);
+        window.ActionToast?.info('กำลังประมวลผลภาพ Ultra-HD (5+ MB) คมชัดสูงสุด...', 'กรุณารอสักครู่', 3000);
+
+        if (document.fonts && document.fonts.ready) {
+          try { await document.fonts.ready; } catch (e) {}
+        }
 
         // Temporarily expand scroll boxes if requested
         const expandedEls = [];
@@ -2896,22 +2900,34 @@
         }));
 
         try {
-          const maxDim = Math.max(target.scrollWidth || target.offsetWidth, target.scrollHeight || target.offsetHeight, 100);
-          const safeScale = Math.max(2, Math.min(4, Math.floor(15000 / maxDim)));
+          const w = target.scrollWidth || target.offsetWidth || 1200;
+          const h = target.scrollHeight || target.offsetHeight || 600;
+          const safeScale = typeof window.computeUltraHdScale === 'function'
+            ? window.computeUltraHdScale(w, h, 6.0)
+            : Math.max(2, Math.min(6, Math.floor(14000 / Math.max(w, h))));
 
           const canvas = await html2canvas(target, {
             scale: safeScale,
             useCORS: true,
             allowTaint: false,
             backgroundColor: '#f1f5f9',
+            imageTimeout: 20000,
             logging: false
           });
 
           const safePrefix = String(filenamePrefix || 'OT_Capture').replace(/\{MACHINE\}/g, currentOtMachine);
-          const link = document.createElement('a');
-          link.download = `${safePrefix}_${new Date().toISOString().slice(0, 10)}.png`;
-          link.href = canvas.toDataURL('image/png', 1.0);
-          link.click();
+          const filename = `${safePrefix}_${new Date().toISOString().slice(0, 10)}.png`;
+          let info = null;
+          if (typeof window.downloadCanvasAsPngBlob === 'function') {
+            info = await window.downloadCanvasAsPngBlob(canvas, filename);
+          } else {
+            const link = document.createElement('a');
+            link.download = filename;
+            link.href = canvas.toDataURL('image/png', 1.0);
+            link.click();
+            info = { width: canvas.width, height: canvas.height, sizeMB: '-' };
+          }
+          window.ActionToast?.success('บันทึกภาพ Ultra-HD สำเร็จ', `${info.width}×${info.height} px • ${info.sizeMB} MB (${safeScale}x)`, 3800);
         } catch (e) {
           window.ActionToast?.error('ไม่สามารถบันทึกภาพได้', e.message || '');
         } finally {
@@ -3009,10 +3025,16 @@
         ctx.drawImage(chartCanvas, 60, HEADER_H);
         tempChart.destroy();
 
-        const link = document.createElement('a');
-        link.download = `OT_${currentOtMachine}_Chart_${side}_4K_${new Date().toISOString().slice(0, 10)}.png`;
-        link.href = finalCanvas.toDataURL('image/png', 1.0);
-        link.click();
+        const filename = `OT_${currentOtMachine}_Chart_${side}_4K_${new Date().toISOString().slice(0, 10)}.png`;
+        if (typeof window.downloadCanvasAsPngBlob === 'function') {
+          const info = await window.downloadCanvasAsPngBlob(finalCanvas, filename);
+          window.ActionToast?.success('บันทึกกราฟ 4K สำเร็จ', `${info.width}×${info.height} px • ${info.sizeMB} MB`, 3500);
+        } else {
+          const link = document.createElement('a');
+          link.download = filename;
+          link.href = finalCanvas.toDataURL('image/png', 1.0);
+          link.click();
+        }
       };
 
       window.captureSingleBoard4K = async function (mode) {

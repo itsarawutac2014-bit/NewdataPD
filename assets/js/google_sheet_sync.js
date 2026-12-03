@@ -1717,7 +1717,7 @@ const GoogleSheetSync = (function() {
     });
   }
 
-  function cropDataUrlSquareSimple(imgSourceUrl, size = 160) {
+  function cropDataUrlSquareSimple(imgSourceUrl, size = 512) {
     return new Promise((resolve) => {
       try {
         const im = new Image();
@@ -1728,6 +1728,8 @@ const GoogleSheetSync = (function() {
             c.width = size;
             c.height = size;
             const ctx = c.getContext('2d');
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
             const w = im.naturalWidth || im.width || size;
             const h = im.naturalHeight || im.height || size;
             const minDim = Math.min(w, h);
@@ -1764,7 +1766,7 @@ const GoogleSheetSync = (function() {
     const src = String(curSrc || '').trim();
     const code = String(opts.code || '').trim();
     const cropSquare = opts.cropSquare !== false;
-    const size = Number(opts.size || 160);
+    const size = Number(opts.size || 512);
     const fallbackUrl = String(opts.fallbackUrl || '').trim();
 
     const finalize = async (rawDataUrl) => {
@@ -1789,9 +1791,9 @@ const GoogleSheetSync = (function() {
     if (src.startsWith('http://') || src.startsWith('https://')) {
       const driveId = extractDriveFileIdForAvatar(src);
       if (driveId) {
-        // 2a. Direct CORS-enabled Google CDN thumbnail URL for the live fileId
+        // 2a. Direct CORS-enabled Google CDN high-res thumbnail URL for the live fileId
         resolved = await fetchImageAsDataUrl(
-          `https://lh3.googleusercontent.com/d/${encodeURIComponent(driveId)}=w400`,
+          `https://lh3.googleusercontent.com/d/${encodeURIComponent(driveId)}=w800`,
           { mode: 'cors', cache: 'no-store', referrerPolicy: 'no-referrer' }
         );
       } else {
@@ -1822,7 +1824,7 @@ const GoogleSheetSync = (function() {
       // 2d. External CORS proxy fallback (also works on GitHub Pages)
       if (!resolved) {
         resolved = await fetchImageAsDataUrl(
-          `https://wsrv.nl/?url=${encodeURIComponent(src)}&w=240&h=240&fit=cover&output=png`,
+          `https://wsrv.nl/?url=${encodeURIComponent(src)}&w=640&h=640&fit=cover&output=png`,
           { mode: 'cors', cache: 'no-store' }
         );
       }
@@ -1856,6 +1858,68 @@ const GoogleSheetSync = (function() {
       return finalDataUrl;
     }
     return null;
+  };
+
+  // Compute maximum safe Chromium canvas scale (up to preferredScale, typically 6x for 5+ MB Ultra-HD PNGs)
+  window.computeUltraHdScale = function (width, height, preferredScale = 6.0) {
+    const w = Math.max(100, Number(width) || 100);
+    const h = Math.max(100, Number(height) || 100);
+    const maxSide = 14000;
+    const maxArea = 135000000;
+    const limitBySide = Math.min(maxSide / w, maxSide / h);
+    const limitByArea = Math.sqrt(maxArea / (w * h));
+    const safeMax = Math.min(Number(preferredScale) || 6.0, limitBySide, limitByArea);
+    return Math.max(2.0, Math.floor(safeMax * 100) / 100);
+  };
+
+  // Download HTMLCanvasElement as full-size lossless PNG Blob (avoids Chrome toDataURL truncation on 5+ MB images)
+  window.downloadCanvasAsPngBlob = function (canvas, filename) {
+    return new Promise((resolve, reject) => {
+      if (!canvas) {
+        reject(new Error('Missing canvas'));
+        return;
+      }
+      const triggerDownload = (href, sizeBytes) => {
+        const link = document.createElement('a');
+        link.download = filename;
+        link.href = href;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        resolve({
+          width: canvas.width,
+          height: canvas.height,
+          sizeBytes,
+          sizeMB: (sizeBytes / (1024 * 1024)).toFixed(2)
+        });
+      };
+
+      if (typeof canvas.toBlob === 'function') {
+        canvas.toBlob((blob) => {
+          if (blob && blob.size > 0) {
+            const url = URL.createObjectURL(blob);
+            triggerDownload(url, blob.size);
+            setTimeout(() => URL.revokeObjectURL(url), 15000);
+          } else {
+            try {
+              const dataUrl = canvas.toDataURL('image/png', 1.0);
+              const approxBytes = Math.round((dataUrl.length * 3) / 4);
+              triggerDownload(dataUrl, approxBytes);
+            } catch (e) {
+              reject(e);
+            }
+          }
+        }, 'image/png', 1.0);
+      } else {
+        try {
+          const dataUrl = canvas.toDataURL('image/png', 1.0);
+          const approxBytes = Math.round((dataUrl.length * 3) / 4);
+          triggerDownload(dataUrl, approxBytes);
+        } catch (e) {
+          reject(e);
+        }
+      }
+    });
   };
 
   // Auto-open edit modal on employees.html if URL has ?edit=<id>

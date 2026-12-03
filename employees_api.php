@@ -77,10 +77,10 @@ function normalizeRemoteAvatarUrl($url) {
     $url = trim((string)$url);
     if (!$url || !preg_match('/^https?:\/\//i', $url)) return '';
     if (preg_match('/drive\.google\.com\/(?:file\/d\/|open\?id=|thumbnail\?id=|uc\?(?:[^&]*&)*id=)([a-zA-Z0-9_-]+)/i', $url, $m)) {
-        return 'https://lh3.googleusercontent.com/d/' . $m[1] . '=w400';
+        return 'https://lh3.googleusercontent.com/d/' . $m[1] . '=w800';
     }
     if (preg_match('/lh3\.googleusercontent\.com\/d\/([a-zA-Z0-9_-]+)/i', $url, $m)) {
-        return 'https://lh3.googleusercontent.com/d/' . $m[1] . '=w400';
+        return 'https://lh3.googleusercontent.com/d/' . $m[1] . '=w800';
     }
     return $url;
 }

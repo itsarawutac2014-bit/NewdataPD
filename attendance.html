@@ -2960,33 +2960,35 @@
       });
     }
 
-    // 12. HD Image Export Functions (พร้อมแปลงรูปพนักงานทุกภาพเป็น Base64 Square เพื่อไม่ให้รูปหายตอนแคปภาพ)
+    // 12. Ultra-HD Image Export Functions (พร้อมแปลงรูปพนักงานทุกภาพเป็น Base64 Square 512px คมชัด 5+ MB)
     function createFallbackInitialsDataUrl(text) {
+      const size = 512;
       const c = document.createElement('canvas');
-      c.width = 160;
-      c.height = 160;
+      c.width = size;
+      c.height = size;
       const ctx = c.getContext('2d');
       ctx.fillStyle = '#ffedd5';
-      ctx.fillRect(0, 0, 160, 160);
+      ctx.fillRect(0, 0, size, size);
       ctx.fillStyle = '#9a3412';
-      ctx.font = 'bold 54px Prompt, sans-serif';
+      ctx.font = 'bold 172px Prompt, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(String(text || '?').slice(0, 4), 80, 82);
+      ctx.fillText(String(text || '?').slice(0, 4), size / 2, size / 2 + 8);
       return c.toDataURL('image/png');
     }
 
-    function cropImageToSquareDataUrl(imgSourceUrl) {
+    function cropImageToSquareDataUrl(imgSourceUrl, size = 512) {
       return new Promise((resolve) => {
         const im = new Image();
         im.crossOrigin = 'anonymous';
         im.onload = () => {
           try {
-            const size = 160;
             const c = document.createElement('canvas');
             c.width = size;
             c.height = size;
             const ctx = c.getContext('2d');
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
             const w = im.naturalWidth || im.width || size;
             const h = im.naturalHeight || im.height || size;
             const minDim = Math.min(w, h);
@@ -3022,13 +3024,13 @@
           code,
           fallbackName,
           cropSquare: true,
-          size: 160
+          size: 512
         });
         if (resolved) return resolved;
       }
 
       if (curSrc.startsWith('data:image/')) {
-        const cropped = await cropImageToSquareDataUrl(curSrc);
+        const cropped = await cropImageToSquareDataUrl(curSrc, 512);
         return cropped || curSrc;
       }
       return createFallbackInitialsDataUrl(fallbackName || code || '?');
@@ -3130,80 +3132,73 @@
       };
     }
 
-    async function downloadSingleTableImage(cardId, shiftName) {
-      const el = document.getElementById(cardId);
+    async function captureAttendanceElementUltraHd(el, filename, backgroundColor, loadingTitle) {
       if (!el) return;
 
       Swal.fire({
-        title: `กำลังสร้างรูปภาพ HD แบบเต็มตาราง (${shiftName})...`,
-        text: 'กรุณารอสักครู่ ระบบกำลังเรนเดอร์ตารางครบทุกวันและช่องผลรวมขวาสุด',
+        title: loadingTitle,
+        text: 'กรุณารอสักครู่ ระบบกำลังเรนเดอร์ความละเอียดสูง Ultra-HD (5+ MB) ครบทุกวันและช่องผลรวมขวาสุด',
         allowOutsideClick: false,
         didOpen: () => { Swal.showLoading(); }
       });
 
       let prep = null;
       try {
+        if (document.fonts && document.fonts.ready) {
+          try { await document.fonts.ready; } catch (e) {}
+        }
         prep = await prepareContainerForHtml2Canvas(el);
+        const scale = typeof window.computeUltraHdScale === 'function'
+          ? window.computeUltraHdScale(prep.fullWidth, prep.fullHeight, 6.0)
+          : 4.5;
+
         const canvas = await html2canvas(el, {
-          scale: 2.0,
+          scale,
           useCORS: true,
-          allowTaint: true,
-          backgroundColor: '#ffffff',
+          allowTaint: false,
+          backgroundColor,
           width: prep.fullWidth,
           height: prep.fullHeight,
           windowWidth: prep.fullWidth + 80,
           windowHeight: prep.fullHeight + 80,
           scrollX: 0,
-          scrollY: 0
+          scrollY: 0,
+          imageTimeout: 20000,
+          logging: false
         });
         prep.restore();
-        const link = document.createElement('a');
-        link.download = `ตารางบันทึกเวลาทำงาน_${shiftName}_${new Date().toISOString().slice(0,10)}.png`;
-        link.href = canvas.toDataURL('image/png');
-        link.click();
+        prep = null;
+
+        let info = null;
+        if (typeof window.downloadCanvasAsPngBlob === 'function') {
+          info = await window.downloadCanvasAsPngBlob(canvas, filename);
+        } else {
+          const link = document.createElement('a');
+          link.download = filename;
+          link.href = canvas.toDataURL('image/png', 1.0);
+          link.click();
+          info = { width: canvas.width, height: canvas.height, sizeMB: '-' };
+        }
         Swal.close();
+        if (window.ActionToast) {
+          window.ActionToast.success('บันทึกภาพ Ultra-HD สำเร็จ', `${info.width}×${info.height} px • ${info.sizeMB} MB (${scale}x)`, 4000);
+        }
       } catch (err) {
         if (prep) prep.restore();
         Swal.fire('เกิดข้อผิดพลาด', 'ไม่สามารถบันทึกภาพได้: ' + err.message, 'error');
       }
     }
 
+    async function downloadSingleTableImage(cardId, shiftName) {
+      const el = document.getElementById(cardId);
+      const filename = `ตารางบันทึกเวลาทำงาน_${shiftName}_${new Date().toISOString().slice(0,10)}.png`;
+      await captureAttendanceElementUltraHd(el, filename, '#ffffff', `กำลังสร้างรูปภาพ Ultra-HD (${shiftName})...`);
+    }
+
     async function downloadAllTablesImage() {
       const el = document.getElementById('attendance-tables-container');
-      if (!el) return;
-
-      Swal.fire({
-        title: 'กำลังสร้างรูปภาพรายงาน HD รวมแบบเต็มตาราง...',
-        text: 'กรุณารอสักครู่ ระบบกำลังเรนเดอร์ตารางครบทุกวันและช่องผลรวมขวาสุด',
-        allowOutsideClick: false,
-        didOpen: () => { Swal.showLoading(); }
-      });
-
-      let prep = null;
-      try {
-        prep = await prepareContainerForHtml2Canvas(el);
-        const canvas = await html2canvas(el, {
-          scale: 2.0,
-          useCORS: true,
-          allowTaint: true,
-          backgroundColor: '#f8fafc',
-          width: prep.fullWidth,
-          height: prep.fullHeight,
-          windowWidth: prep.fullWidth + 80,
-          windowHeight: prep.fullHeight + 80,
-          scrollX: 0,
-          scrollY: 0
-        });
-        prep.restore();
-        const link = document.createElement('a');
-        link.download = `รายงานบันทึกเวลาทำงานฝ่ายผลิต_TOTAL_${new Date().toISOString().slice(0,10)}.png`;
-        link.href = canvas.toDataURL('image/png');
-        link.click();
-        Swal.close();
-      } catch (err) {
-        if (prep) prep.restore();
-        Swal.fire('เกิดข้อผิดพลาด', 'ไม่สามารถบันทึกภาพได้: ' + err.message, 'error');
-      }
+      const filename = `รายงานบันทึกเวลาทำงานฝ่ายผลิต_TOTAL_${new Date().toISOString().slice(0,10)}.png`;
+      await captureAttendanceElementUltraHd(el, filename, '#f8fafc', 'กำลังสร้างรูปภาพรายงาน Ultra-HD รวมทุกกะ...');
     }
 
     function openShiftOtForm(machine, shiftKey) {

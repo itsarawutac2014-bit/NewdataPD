@@ -1759,7 +1759,7 @@
             code,
             fallbackName: matchedEmp ? (matchedEmp.nickname || matchedEmp.first_name) : code,
             cropSquare: true,
-            size: 160
+            size: 512
           });
         }
         if (b64) {
@@ -1770,18 +1770,36 @@
       }));
 
       try {
+        if (document.fonts && document.fonts.ready) {
+          try { await document.fonts.ready; } catch (e) {}
+        }
+        const scale = typeof window.computeUltraHdScale === 'function'
+          ? window.computeUltraHdScale(el.scrollWidth || el.offsetWidth, el.scrollHeight || el.offsetHeight, 6.0)
+          : 4.5;
         const canvas = await html2canvas(el, {
-          scale: 2.2,
+          scale,
           useCORS: true,
-          allowTaint: true,
-          backgroundColor: '#f1f5f9'
+          allowTaint: false,
+          backgroundColor: '#f1f5f9',
+          imageTimeout: 20000,
+          logging: false
         });
         restoreList.forEach(({ img, origSrc }) => img.setAttribute('src', origSrc));
-        const link = document.createElement('a');
-        link.download = `ผังประจำจุดเครื่องจักร_${document.getElementById('filter-chart-machine').value}_${new Date().toISOString().slice(0,10)}.png`;
-        link.href = canvas.toDataURL('image/png');
-        link.click();
+        const filename = `ผังประจำจุดเครื่องจักร_${document.getElementById('filter-chart-machine').value}_${new Date().toISOString().slice(0,10)}.png`;
+        let info = null;
+        if (typeof window.downloadCanvasAsPngBlob === 'function') {
+          info = await window.downloadCanvasAsPngBlob(canvas, filename);
+        } else {
+          const link = document.createElement('a');
+          link.download = filename;
+          link.href = canvas.toDataURL('image/png', 1.0);
+          link.click();
+          info = { width: canvas.width, height: canvas.height, sizeMB: '-' };
+        }
         Swal.close();
+        if (window.ActionToast) {
+          window.ActionToast.success('บันทึกผังบุคลากร Ultra-HD สำเร็จ', `${info.width}×${info.height} px • ${info.sizeMB} MB (${scale}x)`, 4000);
+        }
       } catch (err) {
         restoreList.forEach(({ img, origSrc }) => img.setAttribute('src', origSrc));
         Swal.fire('ข้อผิดพลาด', err.message, 'error');
