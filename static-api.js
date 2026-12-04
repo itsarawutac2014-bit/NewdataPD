@@ -2201,69 +2201,106 @@
   };
 
   // ==========================================================
-  // Universal Ultra-HD Image Capture Engine (สูงสุด 6x • 5+ MB Lossless PNG Blob ทุกหน้า)
+  // Universal Ultra-HD LINE-Ready Image Capture Engine (คมชัดสูงสุด + ส่ง LINE เป็นรูปปกติ <= 7600px / <= 8.8 MB ทุกหน้า)
   // ==========================================================
   if (typeof window.computeUltraHdScale !== 'function') {
-    window.computeUltraHdScale = function (width, height, preferredScale = 6.0) {
+    window.computeUltraHdScale = function (width, height, preferredScale = 5.0) {
       const w = Math.max(100, Number(width) || 100);
       const h = Math.max(100, Number(height) || 100);
-      const maxSide = 14000;
-      const maxArea = 135000000;
+      const maxSide = 7600;
+      const maxArea = 42000000;
       const limitBySide = Math.min(maxSide / w, maxSide / h);
       const limitByArea = Math.sqrt(maxArea / (w * h));
-      const safeMax = Math.min(Number(preferredScale) || 6.0, limitBySide, limitByArea);
-      return Math.max(2.0, Math.floor(safeMax * 100) / 100);
+      const safeMax = Math.min(Number(preferredScale) || 5.0, limitBySide, limitByArea);
+      return Math.max(1.0, Math.floor(safeMax * 100) / 100);
     };
   }
 
   if (typeof window.downloadCanvasAsPngBlob !== 'function') {
-    window.downloadCanvasAsPngBlob = function (canvas, filename) {
-      return new Promise((resolve, reject) => {
-        if (!canvas) {
-          reject(new Error('Missing canvas'));
+    window.downloadCanvasAsPngBlob = async function (canvas, filename) {
+      if (!canvas) {
+        throw new Error('Missing canvas');
+      }
+
+      const MAX_LINE_SIDE = 7600;
+      const TARGET_MAX_BYTES = Math.round(8.8 * 1024 * 1024);
+      const HARD_MAX_BYTES = Math.round(9.5 * 1024 * 1024);
+
+      const resizeCanvasSmooth = (srcCanvas, targetW, targetH) => {
+        const dst = document.createElement('canvas');
+        dst.width = Math.max(1, Math.round(targetW));
+        dst.height = Math.max(1, Math.round(targetH));
+        const ctx = dst.getContext('2d');
+        if (ctx) {
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(srcCanvas, 0, 0, dst.width, dst.height);
+        }
+        return dst;
+      };
+
+      const canvasToBlobAsync = (c, mime, quality) => new Promise((resolve) => {
+        if (typeof c.toBlob !== 'function') {
+          resolve(null);
           return;
         }
-        const triggerDownload = (href, sizeBytes) => {
-          const link = document.createElement('a');
-          link.download = filename;
-          link.href = href;
-          document.body.appendChild(link);
-          link.click();
-          link.remove();
-          resolve({
-            width: canvas.width,
-            height: canvas.height,
-            sizeBytes,
-            sizeMB: (sizeBytes / (1024 * 1024)).toFixed(2)
-          });
-        };
-
-        if (typeof canvas.toBlob === 'function') {
-          canvas.toBlob((blob) => {
-            if (blob && blob.size > 0) {
-              const url = URL.createObjectURL(blob);
-              triggerDownload(url, blob.size);
-              setTimeout(() => URL.revokeObjectURL(url), 15000);
-            } else {
-              try {
-                const dataUrl = canvas.toDataURL('image/png', 1.0);
-                const approxBytes = Math.round((dataUrl.length * 3) / 4);
-                triggerDownload(dataUrl, approxBytes);
-              } catch (e) {
-                reject(e);
-              }
-            }
-          }, 'image/png', 1.0);
-        } else {
-          try {
-            const dataUrl = canvas.toDataURL('image/png', 1.0);
-            const approxBytes = Math.round((dataUrl.length * 3) / 4);
-            triggerDownload(dataUrl, approxBytes);
-          } catch (e) {
-            reject(e);
-          }
+        try {
+          c.toBlob((b) => resolve(b), mime, quality);
+        } catch (e) {
+          resolve(null);
         }
       });
+
+      const triggerDownloadHref = (href, finalFilename, outCanvas, sizeBytes) => {
+        const link = document.createElement('a');
+        link.download = finalFilename;
+        link.href = href;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        return {
+          width: outCanvas.width,
+          height: outCanvas.height,
+          sizeBytes,
+          sizeMB: (sizeBytes / (1024 * 1024)).toFixed(2),
+          filename: finalFilename
+        };
+      };
+
+      let workCanvas = canvas;
+      if (workCanvas.width > MAX_LINE_SIDE || workCanvas.height > MAX_LINE_SIDE) {
+        const fitRatio = Math.min(MAX_LINE_SIDE / workCanvas.width, MAX_LINE_SIDE / workCanvas.height);
+        workCanvas = resizeCanvasSmooth(workCanvas, workCanvas.width * fitRatio, workCanvas.height * fitRatio);
+      }
+
+      let finalFilename = String(filename || `capture_${Date.now()}.png`);
+      let blob = await canvasToBlobAsync(workCanvas, 'image/png', 1.0);
+
+      for (let pass = 0; pass < 4 && blob && blob.size > TARGET_MAX_BYTES; pass++) {
+        const targetRatio = Math.min(0.86, Math.max(0.62, Math.sqrt((8.0 * 1024 * 1024) / blob.size)));
+        workCanvas = resizeCanvasSmooth(workCanvas, workCanvas.width * targetRatio, workCanvas.height * targetRatio);
+        blob = await canvasToBlobAsync(workCanvas, 'image/png', 1.0);
+      }
+
+      if (blob && blob.size > HARD_MAX_BYTES) {
+        const jpgBlob = await canvasToBlobAsync(workCanvas, 'image/jpeg', 0.95);
+        if (jpgBlob && jpgBlob.size > 0) {
+          blob = jpgBlob;
+          finalFilename = finalFilename.replace(/\.png$/i, '.jpg');
+          if (!/\.jpe?g$/i.test(finalFilename)) finalFilename += '.jpg';
+        }
+      }
+
+      if (blob && blob.size > 0) {
+        const url = URL.createObjectURL(blob);
+        const info = triggerDownloadHref(url, finalFilename, workCanvas, blob.size);
+        setTimeout(() => URL.revokeObjectURL(url), 15000);
+        return info;
+      }
+
+      const dataUrl = workCanvas.toDataURL('image/png', 1.0);
+      const approxBytes = Math.round((dataUrl.length * 3) / 4);
+      return triggerDownloadHref(dataUrl, finalFilename, workCanvas, approxBytes);
     };
   }
 
