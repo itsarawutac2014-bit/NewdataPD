@@ -1423,7 +1423,7 @@
       const tbody = document.getElementById('monthly-summary-body');
       const loading = document.getElementById('monthly-loading');
 
-      const cacheKey = `budget_monthly_v6_${currentMachine}`;
+      const cacheKey = `budget_monthly_v7_${currentMachine}`;
       if (!force) {
                 const cached = lsGet(cacheKey);
         if (cached && cached.costs && cached.costs['ถ่านหิน'] && cached.costs['ถ่านหิน']['m1'] && cached.costs['ถ่านหิน']['m1']['target_bahtkg'] !== null) {
@@ -1597,7 +1597,7 @@
       const tbody = document.getElementById('cost-detail-body');
       const tbody2 = document.getElementById('cost-detail-body2');
 
-      const cacheKey = `budget_cost_detail_v9_${currentMachine}`;
+      const cacheKey = `budget_cost_detail_v10_${currentMachine}`;
       if (!force) {
                 const cached = lsGet(cacheKey);
         if (cached && cached.costs && cached.costs['ถ่านหิน'] && cached.costs['ถ่านหิน']['m1'] && cached.costs['ถ่านหิน']['m1']['target_bahtkg'] !== null) {

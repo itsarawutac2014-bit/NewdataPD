@@ -1280,6 +1280,7 @@
     if (machData && machData.cost_target) {
       const cTarget = machData.cost_target;
       const cActual = machData.cost_actual || {};
+      const prod = machData.production || {};
       const catNames = {
         coal: 'ถ่านหิน', glue: 'กาว', water: 'ค่าน้ำประปา', air: 'ค่าลม',
         elec: 'ค่าไฟฟ้า', repair: 'ค่าซ่อมแซมเครื่องจักร', ot: 'ค่าล่วงเวลา',
@@ -1288,7 +1289,8 @@
       const costs = {};
       Object.entries(catNames).forEach(([catKey, catLabel]) => {
         costs[catLabel] = {};
-        let allTv = 0, allAv = 0, allTq = 0, allAq = 0;
+        let allTv = 0, allAv = 0, allTOut = 0, allAOut = 0;
+        let sumTbk = 0, cntTbk = 0, sumAbk = 0, cntAbk = 0;
         for (let m = 1; m <= 12; m++) {
           const t = cTarget[m]?.[catKey] || { val: 0, qty: 0, bkg: 0 };
           const a = cActual[m]?.[catKey] || { val: 0, qty: 0, bkg: 0 };
@@ -1303,13 +1305,19 @@
             pct_actual: pct
           };
           allTv += tv; allAv += av;
-          allTq += (t.qty || 0); allAq += (a.qty || 0);
+          const mProd = prod['m' + m] || {};
+          if (tv > 0 && (mProd.output_target || 0) > 0) allTOut += mProd.output_target;
+          if (av > 0 && (mProd.output_actual || 0) > 0) allAOut += mProd.output_actual;
+          if (tbk > 0) { sumTbk += tbk; cntTbk++; }
+          if (abk > 0) { sumAbk += abk; cntAbk++; }
         }
+        const allTbk = (allTv > 0 && allTOut > 0) ? round(allTv / allTOut, 3) : (cntTbk > 0 ? round(sumTbk / cntTbk, 3) : null);
+        const allAbk = (allAv > 0 && allAOut > 0) ? round(allAv / allAOut, 3) : (cntAbk > 0 ? round(sumAbk / cntAbk, 3) : null);
         costs[catLabel].ALL = {
           target_value: allTv > 0 ? round(allTv) : null,
-          target_bahtkg: allTq > 0 ? round(allTv / allTq, 3) : null,
+          target_bahtkg: allTbk,
           actual_value: allAv > 0 ? round(allAv) : null,
-          actual_bahtkg: allAq > 0 ? round(allAv / allAq, 3) : null,
+          actual_bahtkg: allAbk,
           pct_actual: (allTv > 0 && allAv > 0) ? round((allAv / allTv) * 100, 1) : null
         };
       });

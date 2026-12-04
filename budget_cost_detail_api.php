@@ -12,20 +12,6 @@ if (!in_array($reqMachine, ['TOTAL', 'BHS', 'ISOWA', 'YUELI'])) {
     $reqMachine = 'TOTAL';
 }
 
-$costDetailFile = __DIR__ . '/data/budget_cost_detail.json';
-if (file_exists($costDetailFile)) {
-    $costData = json_decode(@file_get_contents($costDetailFile), true);
-    if (!empty($costData['costs'])) {
-        echo json_encode([
-            'success'    => true,
-            'machine'    => $reqMachine,
-            'costs'      => $costData['costs'],
-            'updated_at' => $costData['updated_at'] ?? date('Y-m-d H:i:s'),
-        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
-        exit;
-    }
-}
-
 $v2File = __DIR__ . '/data/budget_database_v2.json';
 if (file_exists($v2File)) {
     $db = json_decode(@file_get_contents($v2File), true);
@@ -33,6 +19,7 @@ if (file_exists($v2File)) {
     if (!empty($machData['cost_target'])) {
         $cTarget = $machData['cost_target'];
         $cActual = $machData['cost_actual'] ?? [];
+        $prod    = $machData['production'] ?? [];
 
         $catNames = [
             'coal'   => 'ถ่านหิน',
@@ -49,12 +36,13 @@ if (file_exists($v2File)) {
         $costs = [];
         foreach ($catNames as $catKey => $catLabel) {
             $costs[$catLabel] = [];
-            $allTv = 0; $allAv = 0; $allTq = 0; $allAq = 0;
+            $allTv = 0; $allAv = 0; $allTOut = 0; $allAOut = 0;
+            $sumTbk = 0; $cntTbk = 0; $sumAbk = 0; $cntAbk = 0;
             for ($m = 1; $m <= 12; $m++) {
-                $t = $cTarget[$m][$catKey] ?? ['val' => 0, 'qty' => 0, 'bkg' => 0];
-                $a = $cActual[$m][$catKey] ?? ['val' => 0, 'qty' => 0, 'bkg' => 0];
-                $tv = $t['val']; $av = $a['val'];
-                $tbk = $t['bkg']; $abk = $a['bkg'];
+                $t = $cTarget[$m][$catKey] ?? ($cTarget[(string)$m][$catKey] ?? ['val' => 0, 'qty' => 0, 'bkg' => 0]);
+                $a = $cActual[$m][$catKey] ?? ($cActual[(string)$m][$catKey] ?? ['val' => 0, 'qty' => 0, 'bkg' => 0]);
+                $tv = $t['val'] ?? 0; $av = $a['val'] ?? 0;
+                $tbk = $t['bkg'] ?? 0; $abk = $a['bkg'] ?? 0;
                 $pct = ($tv > 0 && $av > 0) ? round(($av / $tv) * 100, 1) : null;
 
                 $costs[$catLabel]['m' . $m] = [
@@ -66,15 +54,25 @@ if (file_exists($v2File)) {
                 ];
 
                 $allTv += $tv; $allAv += $av;
-                $allTq += $t['qty']; $allAq += $a['qty'];
+                $mProd = $prod['m' . $m] ?? [];
+                if ($tv > 0 && ($mProd['output_target'] ?? 0) > 0) {
+                    $allTOut += $mProd['output_target'];
+                }
+                if ($av > 0 && ($mProd['output_actual'] ?? 0) > 0) {
+                    $allAOut += $mProd['output_actual'];
+                }
+                if ($tbk > 0) { $sumTbk += $tbk; $cntTbk++; }
+                if ($abk > 0) { $sumAbk += $abk; $cntAbk++; }
             }
 
             $allPct = ($allTv > 0 && $allAv > 0) ? round(($allAv / $allTv) * 100, 1) : null;
+            $allTbk = ($allTv > 0 && $allTOut > 0) ? round($allTv / $allTOut, 3) : ($cntTbk > 0 ? round($sumTbk / $cntTbk, 3) : null);
+            $allAbk = ($allAv > 0 && $allAOut > 0) ? round($allAv / $allAOut, 3) : ($cntAbk > 0 ? round($sumAbk / $cntAbk, 3) : null);
             $costs[$catLabel]['ALL'] = [
                 'target_value'  => $allTv > 0 ? round($allTv) : null,
-                'target_bahtkg' => $allTq > 0 ? round($allTv / $allTq, 3) : null,
+                'target_bahtkg' => $allTbk,
                 'actual_value'  => $allAv > 0 ? round($allAv) : null,
-                'actual_bahtkg' => $allAq > 0 ? round($allAv / $allAq, 3) : null,
+                'actual_bahtkg' => $allAbk,
                 'pct_actual'    => $allPct,
             ];
         }
@@ -84,6 +82,20 @@ if (file_exists($v2File)) {
             'machine'    => $reqMachine,
             'costs'      => $costs,
             'updated_at' => $db['updated_at'] ?? date('Y-m-d H:i:s'),
+        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+}
+
+$costDetailFile = __DIR__ . '/data/budget_cost_detail.json';
+if (file_exists($costDetailFile)) {
+    $costData = json_decode(@file_get_contents($costDetailFile), true);
+    if (!empty($costData['costs'])) {
+        echo json_encode([
+            'success'    => true,
+            'machine'    => $reqMachine,
+            'costs'      => $costData['costs'],
+            'updated_at' => $costData['updated_at'] ?? date('Y-m-d H:i:s'),
         ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
         exit;
     }

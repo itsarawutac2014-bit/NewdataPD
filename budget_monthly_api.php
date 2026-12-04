@@ -194,6 +194,109 @@ foreach ($finKeys as $key) {
     }
 }
 
+// 4. Cost Target & Cost Actual (8 categories + Total VC+FC) from Budget control sheets
+$costColMap = [
+    'coal'   => 1,
+    'glue'   => 5,
+    'water'  => 9,
+    'air'    => 13,
+    'elec'   => 17,
+    'repair' => 21,
+    'ot'     => 25,
+    'labor'  => 29,
+];
+$costCats = array_keys($costColMap);
+$costTarget = ['TOTAL' => [], 'BHS' => [], 'ISOWA' => [], 'YUELI' => []];
+$costActual = ['TOTAL' => [], 'BHS' => [], 'ISOWA' => [], 'YUELI' => []];
+
+$findCostMonthRow = function ($rows, $startIdx, $endIdx, $monthNum) {
+    for ($i = $startIdx; $i <= $endIdx; $i++) {
+        if (!isset($rows[$i])) continue;
+        if (trim((string)($rows[$i][0] ?? '')) === (string)$monthNum) {
+            return $rows[$i];
+        }
+    }
+    return [];
+};
+
+foreach (['BHS', 'ISOWA', 'YUELI'] as $mach) {
+    $rows = $finSheets[$mach];
+    for ($m = 1; $m <= 12; $m++) {
+        $tRow = $findCostMonthRow($rows, 10, 24, $m);
+        $aRow = $findCostMonthRow($rows, 26, 40, $m);
+        $costTarget[$mach][$m] = [];
+        $costActual[$mach][$m] = [];
+
+        $tSumVal = 0; $tSumBkg = 0;
+        $aSumVal = 0; $aSumBkg = 0;
+
+        foreach ($costColMap as $cat => $col) {
+            $tv = cleanNum($tRow[$col] ?? 0);
+            $tq = cleanNum($tRow[$col + 1] ?? 0);
+            $tb = cleanNum($tRow[$col + 2] ?? 0);
+            $costTarget[$mach][$m][$cat] = ['val' => $tv, 'qty' => $tq, 'bkg' => $tb];
+            $tSumVal += $tv;
+            $tSumBkg += $tb;
+
+            $av = cleanNum($aRow[$col] ?? 0);
+            $aq = cleanNum($aRow[$col + 1] ?? 0);
+            $ab = cleanNum($aRow[$col + 2] ?? 0);
+            $costActual[$mach][$m][$cat] = ['val' => $av, 'qty' => $aq, 'bkg' => $ab];
+            $aSumVal += $av;
+            $aSumBkg += $ab;
+        }
+
+        $costTarget[$mach][$m]['total'] = ['val' => round($tSumVal, 2), 'qty' => 0, 'bkg' => round($tSumBkg, 4)];
+        $costActual[$mach][$m]['total'] = ['val' => round($aSumVal, 2), 'qty' => 0, 'bkg' => round($aSumBkg, 4)];
+    }
+}
+
+for ($m = 1; $m <= 12; $m++) {
+    $costTarget['TOTAL'][$m] = [];
+    $costActual['TOTAL'][$m] = [];
+
+    foreach (array_merge($costCats, ['total']) as $cat) {
+        $tv = 0; $tq = 0; $tOutSum = 0; $tBkgSum = 0; $tBkgCnt = 0;
+        $av = 0; $aq = 0; $aOutSum = 0; $aBkgSum = 0; $aBkgCnt = 0;
+
+        foreach (['BHS', 'ISOWA', 'YUELI'] as $mach) {
+            $ct = $costTarget[$mach][$m][$cat] ?? ['val' => 0, 'qty' => 0, 'bkg' => 0];
+            $tv += $ct['val'];
+            $tq += $ct['qty'];
+            if ($ct['val'] > 0) {
+                $mOutT = $targets[$mach][$m]['output'] ?? 0;
+                if ($mOutT > 0) {
+                    $tOutSum += $mOutT;
+                }
+            }
+            if ($ct['bkg'] > 0) {
+                $tBkgSum += $ct['bkg'];
+                $tBkgCnt++;
+            }
+
+            $ca = $costActual[$mach][$m][$cat] ?? ['val' => 0, 'qty' => 0, 'bkg' => 0];
+            $av += $ca['val'];
+            $aq += $ca['qty'];
+            if ($ca['val'] > 0) {
+                $mOutA = $actuals[$mach][$m]['output'] ?? 0;
+                if ($mOutA > 0) {
+                    $aOutSum += $mOutA;
+                }
+            }
+            if ($ca['bkg'] > 0) {
+                $aBkgSum += $ca['bkg'];
+                $aBkgCnt++;
+            }
+        }
+
+        $tb = ($tv > 0 && $tOutSum > 0) ? round($tv / $tOutSum, 4) : ($tBkgCnt > 0 ? round($tBkgSum / $tBkgCnt, 4) : 0);
+        $ab = ($av > 0 && $aOutSum > 0) ? round($av / $aOutSum, 4) : ($aBkgCnt > 0 ? round($aBkgSum / $aBkgCnt, 4) : 0);
+
+        $costTarget['TOTAL'][$m][$cat] = ['val' => round($tv, 2), 'qty' => round($tq, 2), 'bkg' => $tb];
+        $costActual['TOTAL'][$m][$cat] = ['val' => round($av, 2), 'qty' => round($aq, 2), 'bkg' => $ab];
+    }
+}
+
 // Build database
 $fullDatabase = [
     'updated_at' => date('Y-m-d H:i:s'),
@@ -255,9 +358,11 @@ foreach (['TOTAL', 'BHS', 'ISOWA', 'YUELI'] as $mach) {
     ];
 
     $fullDatabase['machines'][$mach] = [
-        'machine'    => $mach,
-        'production' => $prod,
-        'financials' => $financials[$mach] ?? [],
+        'machine'     => $mach,
+        'production'  => $prod,
+        'financials'  => $financials[$mach] ?? [],
+        'cost_target' => $costTarget[$mach] ?? [],
+        'cost_actual' => $costActual[$mach] ?? [],
     ];
 }
 
