@@ -2312,23 +2312,403 @@
     };
   }
 
+  let msLoadPromise = null;
+  window.ensureModernScreenshotLoaded = function () {
+    if (window.modernScreenshot && typeof window.modernScreenshot.domToCanvas === 'function') {
+      return Promise.resolve(window.modernScreenshot);
+    }
+    if (msLoadPromise) return msLoadPromise;
+    msLoadPromise = new Promise((resolve, reject) => {
+      const loadScript = (src, onFail) => {
+        const s = document.createElement('script');
+        s.src = src;
+        s.onload = () => {
+          if (window.modernScreenshot && typeof window.modernScreenshot.domToCanvas === 'function') {
+            resolve(window.modernScreenshot);
+          } else {
+            onFail(new Error('modernScreenshot loaded but domToCanvas missing'));
+          }
+        };
+        s.onerror = () => onFail(new Error('Failed to load ' + src));
+        document.head.appendChild(s);
+      };
+      loadScript('assets/js/modern-screenshot.min.js', () => {
+        loadScript('https://cdn.jsdelivr.net/npm/modern-screenshot@4.6.0/dist/index.js', (err) => {
+          msLoadPromise = null;
+          reject(err);
+        });
+      });
+    });
+    return msLoadPromise;
+  };
+
+  let legacyHtml2CanvasFn = (typeof window.html2canvas === 'function' && !window.html2canvas.__pdNativeWrapper)
+    ? window.html2canvas
+    : null;
   let h2cLoadPromise = null;
-  window.ensureHtml2CanvasLoaded = function () {
-    if (typeof window.html2canvas === 'function') {
-      return Promise.resolve(window.html2canvas);
+
+  function loadLegacyHtml2CanvasOnly() {
+    if (typeof legacyHtml2CanvasFn === 'function') {
+      return Promise.resolve(legacyHtml2CanvasFn);
     }
     if (h2cLoadPromise) return h2cLoadPromise;
     h2cLoadPromise = new Promise((resolve, reject) => {
       const s = document.createElement('script');
       s.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
       s.onload = () => {
-        if (typeof window.html2canvas === 'function') resolve(window.html2canvas);
+        if (typeof legacyHtml2CanvasFn === 'function') resolve(legacyHtml2CanvasFn);
         else reject(new Error('html2canvas loaded but undefined'));
       };
-      s.onerror = () => reject(new Error('ไม่สามารถโหลด html2canvas ได้'));
+      s.onerror = () => {
+        h2cLoadPromise = null;
+        reject(new Error('ไม่สามารถโหลด html2canvas ได้'));
+      };
       document.head.appendChild(s);
     });
     return h2cLoadPromise;
+  }
+
+  function createHtml2CanvasWrapper() {
+    const wrapper = async function pdNativeHtml2Canvas(target, opts = {}) {
+      if (opts && opts.__forceLegacyH2c) {
+        const legacy = await loadLegacyHtml2CanvasOnly();
+        return legacy(target, opts);
+      }
+      return window.renderDomToCanvas(target, opts, legacyHtml2CanvasFn);
+    };
+    wrapper.__pdNativeWrapper = true;
+    return wrapper;
+  }
+
+  (function installNativeHtml2CanvasUpgrade() {
+    try {
+      const desc = Object.getOwnPropertyDescriptor(window, 'html2canvas');
+      if (desc && desc.configurable === false) return;
+      const wrapper = createHtml2CanvasWrapper();
+      Object.defineProperty(window, 'html2canvas', {
+        configurable: true,
+        enumerable: true,
+        get() {
+          return wrapper;
+        },
+        set(fn) {
+          if (typeof fn === 'function' && !fn.__pdNativeWrapper) {
+            legacyHtml2CanvasFn = fn;
+          }
+        }
+      });
+    } catch (e) {}
+  })();
+
+  window.ensureHtml2CanvasLoaded = async function () {
+    try {
+      await window.ensureModernScreenshotLoaded();
+      return window.html2canvas;
+    } catch (e) {
+      return loadLegacyHtml2CanvasOnly();
+    }
+  };
+
+  function buildClonedNodeDocAdapter(clonedNode) {
+    const rewriteSelector = (sel) => {
+      if (!sel || !clonedNode || !clonedNode.id) return sel;
+      const idPrefix = '#' + clonedNode.id;
+      return String(sel)
+        .split(',')
+        .map(part => {
+          const p = part.trim();
+          if (p === idPrefix) return ':scope';
+          if (p.startsWith(idPrefix + ' ')) return p.slice(idPrefix.length).trim();
+          if (p.startsWith(idPrefix + '>')) return ':scope ' + p.slice(idPrefix.length);
+          return p;
+        })
+        .join(', ');
+    };
+    return {
+      head: clonedNode,
+      body: clonedNode,
+      documentElement: clonedNode,
+      createElement: (tag) => document.createElement(tag),
+      getElementById: (id) => {
+        if (!id || !clonedNode) return null;
+        if (clonedNode.id === id) return clonedNode;
+        try { return clonedNode.querySelector('#' + CSS.escape(id)); } catch (e) { return null; }
+      },
+      querySelector: (sel) => {
+        try { return clonedNode.querySelector(rewriteSelector(sel)); } catch (e) { return null; }
+      },
+      querySelectorAll: (sel) => {
+        try { return Array.from(clonedNode.querySelectorAll(rewriteSelector(sel))); } catch (e) { return []; }
+      }
+    };
+  }
+
+  const embeddedFontCssCache = new Map();
+  const embeddedFontDataCache = new Map();
+
+  function blobToDataUrl(blob) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+      reader.onerror = () => reject(new Error('FileReader error'));
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  async function fetchFontAsDataUrl(fontUrl) {
+    if (embeddedFontDataCache.has(fontUrl)) {
+      return embeddedFontDataCache.get(fontUrl);
+    }
+    const p = (async () => {
+      try {
+        const resp = await fetch(fontUrl, { mode: 'cors', credentials: 'omit' });
+        if (!resp.ok) return '';
+        const blob = await resp.blob();
+        let dataUrl = await blobToDataUrl(blob);
+        if (!dataUrl) return '';
+        // Ensure explicit font MIME type (CDNs like cdnjs serve .woff2 as application/octet-stream)
+        let fontMime = '';
+        if (/\.woff2(?:\?|#|$)/i.test(fontUrl)) fontMime = 'font/woff2';
+        else if (/\.woff(?:\?|#|$)/i.test(fontUrl)) fontMime = 'font/woff';
+        else if (/\.ttf(?:\?|#|$)/i.test(fontUrl)) fontMime = 'font/ttf';
+        else if (/\.otf(?:\?|#|$)/i.test(fontUrl)) fontMime = 'font/otf';
+        if (fontMime) {
+          dataUrl = dataUrl.replace(/^data:[^,]*;base64,/i, `data:${fontMime};base64,`);
+        }
+        return dataUrl;
+      } catch (e) {
+        return '';
+      }
+    })();
+    embeddedFontDataCache.set(fontUrl, p);
+    return p;
+  }
+
+  async function buildEmbeddedFontFaceCssForUrl(sheetUrl) {
+    if (!sheetUrl) return '';
+    if (embeddedFontCssCache.has(sheetUrl)) {
+      return embeddedFontCssCache.get(sheetUrl);
+    }
+    const p = (async () => {
+      try {
+        const resp = await fetch(sheetUrl, { mode: 'cors', credentials: 'omit' });
+        if (!resp.ok) return '';
+        const cssText = await resp.text();
+        const blocks = cssText.match(/@font-face\s*\{[^}]*\}/gi) || [];
+        if (!blocks.length) return '';
+
+        const isFontAwesome = /font-awesome|fontawesome/i.test(sheetUrl);
+        const outBlocks = await Promise.all(blocks.map(async (blk) => {
+          // Prefer WOFF2 when multiple formats are listed so we don't download bulky .ttf fallbacks
+          let cleanBlk = blk;
+          if (isFontAwesome) {
+            const woff2Match = blk.match(/url\((['"]?)([^)'"]+\.woff2(?:\?[^)'"]*)?)\1\)/i);
+            if (woff2Match) {
+              const absUrl = new URL(woff2Match[2], sheetUrl).href;
+              const dataUri = await fetchFontAsDataUrl(absUrl);
+              if (dataUri) {
+                cleanBlk = blk.replace(/src\s*:[^;}]+(?:;|\s*(?=\}))/i, `src: url("${dataUri}") format("woff2");`);
+                return cleanBlk;
+              }
+            }
+          }
+
+          const urlMatches = [...cleanBlk.matchAll(/url\((['"]?)([^)'"]+)\1\)/gi)];
+          let replaced = cleanBlk;
+          for (const m of urlMatches) {
+            const rawUrl = (m[2] || '').trim();
+            if (!rawUrl || rawUrl.startsWith('data:')) continue;
+            let absUrl = '';
+            try { absUrl = new URL(rawUrl, sheetUrl).href; } catch (e) { continue; }
+            const dataUri = await fetchFontAsDataUrl(absUrl);
+            if (dataUri) {
+              replaced = replaced.replace(m[0], `url("${dataUri}")`);
+            }
+          }
+          return replaced;
+        }));
+
+        return outBlocks.join('\n');
+      } catch (e) {
+        return '';
+      }
+    })();
+    embeddedFontCssCache.set(sheetUrl, p);
+    return p;
+  }
+
+  async function collectDocumentEmbeddedFontCss() {
+    const urls = new Set();
+    try {
+      document.querySelectorAll('link[rel="stylesheet"][href]').forEach((lnk) => {
+        const href = lnk.href || '';
+        if (!href) return;
+        if (/fonts\.googleapis\.com|font-awesome|fontawesome/i.test(href)) {
+          urls.add(href);
+        } else {
+          try {
+            const sheet = lnk.sheet;
+            if (sheet) void sheet.cssRules.length;
+          } catch (e) {
+            urls.add(href);
+          }
+        }
+      });
+    } catch (e) {}
+
+    if (!urls.size) return '';
+    const chunks = await Promise.all(Array.from(urls).map(u => buildEmbeddedFontFaceCssForUrl(u)));
+    return chunks.filter(Boolean).join('\n');
+  }
+
+  window.renderDomToCanvas = async function (target, opts = {}, legacyFn = null) {
+    if (!target) {
+      throw new Error('ไม่พบองค์ประกอบสำหรับบันทึกภาพ');
+    }
+    if (document.fonts && document.fonts.ready) {
+      try { await document.fonts.ready; } catch (e) {}
+    }
+
+    const w = opts.width || target.scrollWidth || target.offsetWidth || 1200;
+    const h = opts.height || target.scrollHeight || target.offsetHeight || 600;
+    const reqScale = (typeof opts.scale === 'number' && isFinite(opts.scale) && opts.scale > 0)
+      ? opts.scale
+      : 3.5;
+    const msScale = typeof window.computeUltraHdScale === 'function'
+      ? window.computeUltraHdScale(w, h, Math.min(reqScale, 3.5))
+      : Math.min(reqScale, 3.5);
+
+    // Strip html2canvas-specific baseline-shift workaround class during Browser-Native capture
+    const strippedH2cNodes = [];
+    const checkAndStripH2c = (el) => {
+      if (el && el.classList && el.classList.contains('h2c-capturing')) {
+        el.classList.remove('h2c-capturing');
+        strippedH2cNodes.push(el);
+      }
+    };
+    let ancestor = target;
+    while (ancestor && ancestor.nodeType === 1) {
+      checkAndStripH2c(ancestor);
+      ancestor = ancestor.parentElement;
+    }
+    if (target.querySelectorAll) {
+      target.querySelectorAll('.h2c-capturing').forEach(checkAndStripH2c);
+    }
+
+    const restoreH2cClasses = () => {
+      while (strippedH2cNodes.length > 0) {
+        const el = strippedH2cNodes.pop();
+        try { el.classList.add('h2c-capturing'); } catch (e) {}
+      }
+    };
+
+    try {
+      const [ms, embeddedFontCss] = await Promise.all([
+        window.ensureModernScreenshotLoaded(),
+        collectDocumentEmbeddedFontCss()
+      ]);
+      const origControls = target.querySelectorAll ? Array.from(target.querySelectorAll('input, textarea, select')) : [];
+      const bg = opts.backgroundColor === null
+        ? null
+        : (opts.backgroundColor !== undefined ? opts.backgroundColor : '#ffffff');
+
+      const canvas = await ms.domToCanvas(target, {
+        scale: msScale,
+        backgroundColor: bg,
+        width: opts.width || undefined,
+        height: opts.height || undefined,
+        features: { removeControlCharacter: false },
+        fetch: { requestInit: { mode: 'cors', credentials: 'omit' } },
+        font: embeddedFontCss ? { cssText: embeddedFontCss, minify: false } : { minify: false },
+        filter: (node) => {
+          if (!node || node.nodeType !== 1) return true;
+          if (node.getAttribute && node.getAttribute('data-html2canvas-ignore') === 'true') return false;
+          if (node.classList && node.classList.contains('no-capture')) return false;
+          if (typeof opts.ignoreElements === 'function') {
+            try {
+              if (opts.ignoreElements(node)) return false;
+            } catch (e) {}
+          }
+          return true;
+        },
+        onCloneNode: (clonedNode) => {
+          if (!clonedNode || clonedNode.nodeType !== 1) return;
+          try {
+            clonedNode.classList && clonedNode.classList.remove('h2c-capturing');
+            if (clonedNode.classList && clonedNode.classList.contains('v55-reveal')) {
+              clonedNode.style.opacity = '1';
+              clonedNode.style.transform = 'none';
+            }
+            clonedNode.querySelectorAll && clonedNode.querySelectorAll('.v55-reveal').forEach(el => {
+              el.style.opacity = '1';
+              el.style.transform = 'none';
+            });
+            clonedNode.querySelectorAll && clonedNode.querySelectorAll('[data-html2canvas-ignore="true"], .no-capture').forEach(el => {
+              el.style.display = 'none';
+            });
+          } catch (e) {}
+
+          // Sync live input/textarea/select values
+          try {
+            if (origControls.length > 0 && clonedNode.querySelectorAll) {
+              const clonedControls = Array.from(clonedNode.querySelectorAll('input, textarea, select'));
+              origControls.forEach((orig, i) => {
+                const cl = clonedControls[i];
+                if (!cl) return;
+                if (orig.tagName === 'INPUT') {
+                  if (orig.type === 'checkbox' || orig.type === 'radio') {
+                    cl.checked = orig.checked;
+                    if (orig.checked) cl.setAttribute('checked', 'checked');
+                    else cl.removeAttribute('checked');
+                  } else {
+                    cl.value = orig.value;
+                    cl.setAttribute('value', orig.value);
+                  }
+                } else if (orig.tagName === 'TEXTAREA') {
+                  cl.value = orig.value;
+                  cl.textContent = orig.value;
+                } else if (orig.tagName === 'SELECT') {
+                  cl.value = orig.value;
+                  Array.from(cl.options || []).forEach(opt => {
+                    if (opt.value === orig.value) opt.setAttribute('selected', 'selected');
+                    else opt.removeAttribute('selected');
+                  });
+                }
+              });
+            }
+          } catch (e) {}
+
+          if (typeof opts.onclone === 'function') {
+            try {
+              opts.onclone(buildClonedNodeDocAdapter(clonedNode), target);
+            } catch (e) {}
+          }
+
+          // Protect FontAwesome icon families from page-level `* { font-family: 'Prompt' !important }` overrides
+          try {
+            const faFix = document.createElement('style');
+            faFix.textContent = `
+              .fa, .fas, .fa-solid { font-family: "Font Awesome 6 Free", "Font Awesome 5 Free" !important; font-weight: 900 !important; }
+              .far, .fa-regular { font-family: "Font Awesome 6 Free", "Font Awesome 5 Free" !important; font-weight: 400 !important; }
+              .fab, .fa-brands { font-family: "Font Awesome 6 Brands", "Font Awesome 5 Brands" !important; font-weight: 400 !important; }
+            `;
+            clonedNode.appendChild(faFix);
+          } catch (e) {}
+        }
+      });
+
+      if (canvas && canvas.width >= 10 && canvas.height >= 10) {
+        return canvas;
+      }
+      throw new Error('modern-screenshot returned empty canvas');
+    } catch (msErr) {
+      console.warn('[PD Capture] modern-screenshot fallback to html2canvas:', msErr);
+      restoreH2cClasses();
+      const legacy = (typeof legacyFn === 'function') ? legacyFn : await loadLegacyHtml2CanvasOnly();
+      return legacy(target, opts);
+    } finally {
+      restoreH2cClasses();
+    }
   };
 
   window.captureElementUltraHd = async function (elOrSelector, filename, opts = {}) {
@@ -2404,7 +2784,7 @@
       const h = opts.height || target.scrollHeight || target.offsetHeight || 600;
       const scale = window.computeUltraHdScale(w, h, opts.preferredScale || 6.0);
 
-      const canvas = await window.html2canvas(target, {
+      const canvas = await window.renderDomToCanvas(target, {
         scale,
         useCORS: true,
         allowTaint: false,
@@ -2422,30 +2802,8 @@
           if (node.classList && node.classList.contains('no-capture')) return true;
           return false;
         },
-        onclone: (clonedDoc) => {
-          clonedDoc.querySelectorAll('[data-html2canvas-ignore="true"], .no-capture').forEach(node => {
-            node.style.display = 'none';
-          });
-          // Copy live Chart.js canvas pixels by index so retina charts stay sharp in the clone
-          const origCanvases = Array.from(target.querySelectorAll('canvas'));
-          const clonedRoot = target.id ? clonedDoc.getElementById(target.id) : null;
-          const clonedCanvases = clonedRoot
-            ? Array.from(clonedRoot.querySelectorAll('canvas'))
-            : Array.from(clonedDoc.querySelectorAll('canvas'));
-          origCanvases.forEach((origC, idx) => {
-            const clonedC = (origC.id && clonedDoc.getElementById(origC.id)) || clonedCanvases[idx];
-            if (clonedC && origC.width > 0 && origC.height > 0) {
-              clonedC.width = origC.width;
-              clonedC.height = origC.height;
-              const ctx = clonedC.getContext('2d');
-              if (ctx) { try { ctx.drawImage(origC, 0, 0); } catch (e) {} }
-            }
-          });
-          if (typeof opts.onclone === 'function') {
-            opts.onclone(clonedDoc, target);
-          }
-        }
-      });
+        onclone: opts.onclone
+      }, legacyHtml2CanvasFn);
 
       const info = await window.downloadCanvasAsPngBlob(canvas, filename);
       if (window.ActionToast) {

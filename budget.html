@@ -1732,14 +1732,21 @@
       });
 
       try {
-        // คำนวณความกว้างที่ต้องการตามขนาดของตารางทั้งหมด
+        // ขยาย scroll containers ก่อนวัดความกว้างตารางจริง
+        scrollContainers.forEach(sc => {
+          sc.style.overflow = "visible";
+          sc.style.width = "max-content";
+          sc.style.minWidth = "100%";
+        });
+
+        // คำนวณความกว้างที่ต้องการตามขนาดของตารางทั้งหมด (เผื่อ padding/border ซ้ายขวา)
         let maxScrollWidth = 1680;
         area.querySelectorAll("table").forEach(tbl => {
           if (tbl.scrollWidth > maxScrollWidth) {
             maxScrollWidth = tbl.scrollWidth;
           }
         });
-        const targetWidth = maxScrollWidth + 40;
+        const targetWidth = maxScrollWidth + 100;
 
         // 2. ขยาย LIVE DOM ให้กว้างเต็มความกว้างของตารางทันที ไม่ให้ตารางโดนตัดขอบ
         area.style.width = targetWidth + "px";
