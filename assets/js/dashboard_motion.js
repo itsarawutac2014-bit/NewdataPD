@@ -38,6 +38,7 @@
 
   let revealTriggered = false;
   let revealObserver = null;
+  let visibilityHandlerInstalled = false;
   const activeRafMap = new WeakMap();
 
   function injectMotionStyles() {
@@ -158,26 +159,146 @@
 
   function getChartAnimationConfig(chartType) {
     const base = {
-      duration: 780,
-      easing: 'easeOutQuart',
-      delay: function (ctx) {
-        if (!ctx || ctx.type !== 'data' || ctx.mode !== 'default' || ctx.dropped) return 0;
-        return Math.min((ctx.dataIndex || 0) * 22, 420);
-      }
+      duration: 240,
+      easing: 'easeOutCubic'
     };
     if (chartType === 'doughnut' || chartType === 'pie') {
       base.animateRotate = true;
-      base.animateScale = true;
+      base.animateScale = false;
     }
     return base;
   }
 
+  function resolveChartCanvasElement(item) {
+    if (!item) return null;
+    if (typeof HTMLCanvasElement !== 'undefined' && item instanceof HTMLCanvasElement) return item;
+    if (item.canvas && typeof HTMLCanvasElement !== 'undefined' && item.canvas instanceof HTMLCanvasElement) return item.canvas;
+    if (typeof item === 'string') return document.getElementById(item);
+    return null;
+  }
+
+  function installChartJsStabilityGuard() {
+    if (typeof global.Chart !== 'function' || global.Chart.__pdStabilityGuarded) return;
+    const OrigChart = global.Chart;
+
+    if (!visibilityHandlerInstalled && typeof document !== 'undefined') {
+      visibilityHandlerInstalled = true;
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState !== 'visible') return;
+        const instances = OrigChart.instances ? Object.values(OrigChart.instances) : [];
+        instances.forEach(ch => {
+          try {
+            if (!ch || ch._destroyed || !ch.canvas || !ch.canvas.isConnected) return;
+            if ((ch.width || 0) < 10 || (ch.height || 0) < 10 || (ch.canvas.width || 0) < 10 || (ch.canvas.height || 0) < 10) {
+              ch.resize();
+              ch.update('none');
+            } else {
+              ch.draw();
+            }
+          } catch (e) {}
+        });
+      });
+    }
+
+    const guardedChart = new Proxy(OrigChart, {
+      construct(Target, args) {
+        const item = args[0];
+        const config = args[1];
+        const canvasEl = resolveChartCanvasElement(item);
+        const isLiveCanvas = Boolean(canvasEl && canvasEl.isConnected);
+
+        if (isLiveCanvas) {
+          try {
+            const prev = typeof Target.getChart === 'function' ? Target.getChart(canvasEl) : null;
+            if (prev) {
+              try { if (typeof prev.stop === 'function') prev.stop(); } catch (e) {}
+              try { if (typeof prev.destroy === 'function') prev.destroy(); } catch (e) {}
+            }
+          } catch (e) {}
+
+          try {
+            canvasEl.width = 0;
+            canvasEl.height = 0;
+            canvasEl.removeAttribute('width');
+            canvasEl.removeAttribute('height');
+            if (canvasEl.style.width === '100%') canvasEl.style.width = '';
+            if (canvasEl.style.height === '100%') canvasEl.style.height = '';
+            canvasEl.style.display = 'block';
+          } catch (e) {}
+
+          if (config && config.options && config.options.transitions) {
+            config.options.transitions.resize = { animation: { duration: 0 } };
+          }
+        }
+
+        const chart = Reflect.construct(Target, args, Target);
+
+        if (isLiveCanvas && typeof requestAnimationFrame === 'function') {
+          requestAnimationFrame(() => {
+            try {
+              if (!chart || chart._destroyed || !chart.canvas || !chart.canvas.isConnected) return;
+              const badSize = (chart.width || 0) < 10 || (chart.height || 0) < 10 || (canvasEl.width || 0) < 10 || (canvasEl.height || 0) < 10;
+              if (!badSize) return;
+
+              const parent = canvasEl.parentElement;
+              if (parent && parent.clientWidth >= 10 && parent.clientHeight >= 10) {
+                chart.resize();
+                chart.update('none');
+              } else if (parent && typeof ResizeObserver !== 'undefined') {
+                let healed = false;
+                const ro = new ResizeObserver(() => {
+                  if (healed) return;
+                  if (parent.clientWidth >= 10 && parent.clientHeight >= 10) {
+                    healed = true;
+                    ro.disconnect();
+                    try {
+                      if (chart && !chart._destroyed && chart.canvas && chart.canvas.isConnected) {
+                        chart.resize();
+                        chart.update('none');
+                      }
+                    } catch (e) {}
+                  }
+                });
+                ro.observe(parent);
+                setTimeout(() => { try { ro.disconnect(); } catch (e) {} }, 5000);
+              }
+            } catch (e) {}
+          });
+        }
+
+        return chart;
+      }
+    });
+
+    try { guardedChart.__pdStabilityGuarded = true; } catch (e) {}
+    global.Chart = guardedChart;
+  }
+
   function configureChartJsDefaults() {
     if (typeof global.Chart === 'undefined' || !global.Chart.defaults) return;
-    global.Chart.defaults.animation = getChartAnimationConfig('bar');
-    if (global.Chart.defaults.transitions && global.Chart.defaults.transitions.active) {
-      global.Chart.defaults.transitions.active.animation = { duration: 150 };
+    installChartJsStabilityGuard();
+    // Preserve all Chart.defaults.animation keys (delay, duration, easing, fn, from, loop, to, type)
+    if (global.Chart.defaults.animation && typeof global.Chart.defaults.animation === 'object') {
+      Object.assign(global.Chart.defaults.animation, {
+        duration: 240,
+        easing: 'easeOutCubic',
+        delay: undefined
+      });
+    } else {
+      global.Chart.defaults.animation = {
+        delay: undefined,
+        duration: 240,
+        easing: 'easeOutCubic',
+        fn: undefined,
+        from: undefined,
+        loop: undefined,
+        to: undefined,
+        type: undefined
+      };
     }
+    if (!global.Chart.defaults.transitions) global.Chart.defaults.transitions = {};
+    global.Chart.defaults.transitions.active = { animation: { duration: 120 } };
+    global.Chart.defaults.transitions.resize = { animation: { duration: 0 } };
   }
 
   function parseNumericDisplay(text) {
@@ -412,11 +533,16 @@
     setTimeout(refresh, 120);
   });
 
+  try {
+    installChartJsStabilityGuard();
+  } catch (e) {}
+
   global.DashboardMotion = {
     triggerEntrance,
     refresh,
     animateCountUp,
     replayAllCountUps,
-    getChartAnimationConfig
+    getChartAnimationConfig,
+    installChartJsStabilityGuard
   };
 })(window);

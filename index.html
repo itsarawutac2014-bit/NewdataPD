@@ -2302,47 +2302,62 @@
       let canvasEl = canvasId ? document.getElementById(canvasId) : canvasOrId;
       if (!canvasEl) return null;
 
-      // เปิดแอนิเมชันสไตล์ Dashboard V55 (กราฟค่อยๆ ไล่ระดับสมูท ไม่ค้าง/หายเมื่อสลับเร็ว)
+      // ใช้แอนิเมชันสั้นแบบไม่มี delay สะสม เพื่อไม่ให้กราฟหายหรือค้างตอนกดกรอง
       if (!config.options) config.options = {};
       if (typeof window.DashboardMotion !== 'undefined' && typeof window.DashboardMotion.getChartAnimationConfig === 'function') {
         config.options.animation = window.DashboardMotion.getChartAnimationConfig(config.type);
       } else {
         config.options.animation = {
-          duration: 780,
-          easing: 'easeOutQuart',
-          delay: (ctx) => (ctx && ctx.type === 'data' && ctx.mode === 'default' && !ctx.dropped)
-            ? Math.min((ctx.dataIndex || 0) * 20, 380)
-            : 0
+          duration: 220,
+          easing: 'easeOutCubic'
         };
         if (config.type === 'doughnut' || config.type === 'pie') {
           config.options.animation.animateRotate = true;
-          config.options.animation.animateScale = true;
+          config.options.animation.animateScale = false;
         }
       }
-      config.options.transitions = { active: { animation: { duration: 150 } }, resize: { animation: { duration: 0 } } };
+      config.options.transitions = {
+        active: { animation: { duration: 120 } },
+        resize: { animation: { duration: 0 } }
+      };
 
       // 1. สั่งหยุดแอนิเมชันและทำลายกราฟเดิมก่อน
       safeDestroyChart(currentInstance, canvasEl);
 
-      // 2. สร้าง DOM <canvas> ใหม่ที่สะอาด 100% เพื่อล้าง inline width/height=0 หรือ ResizeObserver ที่ค้างจาก Chart.js
-      if (canvasEl.parentNode) {
-        const freshCanvas = document.createElement('canvas');
-        if (canvasEl.id) freshCanvas.id = canvasEl.id;
-        if (canvasEl.className) freshCanvas.className = canvasEl.className;
-        freshCanvas.style.width = '100%';
-        freshCanvas.style.height = '100%';
-        freshCanvas.style.display = 'block';
-        canvasEl.parentNode.replaceChild(freshCanvas, canvasEl);
-        canvasEl = freshCanvas;
+      // 2. คืนหน่วยความจำ GPU และล้างค่าขนาดบน <canvas> โดยไม่บังคับ style.width/height='100%'
+      try {
+        canvasEl.width = 0;
+        canvasEl.height = 0;
+        canvasEl.removeAttribute('width');
+        canvasEl.removeAttribute('height');
+        canvasEl.style.width = '';
+        canvasEl.style.height = '';
+        canvasEl.style.display = 'block';
+      } catch (e) {}
+
+      // สร้าง DOM <canvas> ใหม่เฉพาะกรณี Chart Registry ยังค้างติดอยู่
+      if (typeof Chart.getChart === 'function') {
+        try {
+          if (Chart.getChart(canvasEl) && canvasEl.parentNode) {
+            const freshCanvas = document.createElement('canvas');
+            if (canvasEl.id) freshCanvas.id = canvasEl.id;
+            if (canvasEl.className) freshCanvas.className = canvasEl.className;
+            freshCanvas.style.display = 'block';
+            canvasEl.parentNode.replaceChild(freshCanvas, canvasEl);
+            canvasEl = freshCanvas;
+          }
+        } catch (e) {}
       }
 
-      // 3. สร้างอินสแตนซ์กราฟใหม่ทันที
+      // 3. สร้างอินสแตนซ์กราฟใหม่ และซ่อมขนาดเฉพาะกรณีขนาดเป็น 0 เท่านั้น (ไม่แทรกแอนิเมชันปกติ)
       try {
         const ctx = canvasEl.getContext('2d');
         const chart = new Chart(ctx, config);
         requestAnimationFrame(() => {
           try {
-            if (chart && chart.canvas && chart.canvas.isConnected) {
+            if (!chart || chart._destroyed || !chart.canvas || !chart.canvas.isConnected) return;
+            const badSize = (chart.width || 0) < 10 || (chart.height || 0) < 10 || (canvasEl.width || 0) < 10 || (canvasEl.height || 0) < 10;
+            if (badSize) {
               chart.resize();
               chart.update('none');
             }
@@ -2845,12 +2860,22 @@
     }
 
     // ดึงข้อมูลจาก Google Sheet (รองรับทั้ง Instant Memory Cache, localhost API, JSONP Direct และ CSV)
+    let activeWasteFetchSeq = 0;
+    function makeWasteDataSig(r) {
+      try {
+        return JSON.stringify([r?.summary, r?.data?.length, r?.data?.[r.data.length - 1], r?.yearlyTrend, r?.deptWaste?.summary]);
+      } catch (e) {
+        return '';
+      }
+    }
+
     function fetchGoogleSheetData(rawUrl, machine = null, month = null, forceRefresh = false) {
       if (!rawUrl) return;
       if (!machine) machine = document.getElementById('selectedMachine')?.value || 'BHS';
       if (!month) month = document.getElementById('selectedMonth')?.value || String(getRealtimeMonth());
       machine = machine.toUpperCase();
       const monthNum = parseInt(month, 10) || getRealtimeMonth();
+      const reqSeq = ++activeWasteFetchSeq;
 
       const monthNames = {
         '1': 'มกราคม', '2': 'กุมภาพันธ์', '3': 'มีนาคม', '4': 'เมษายน',
@@ -2859,6 +2884,7 @@
       };
       const monthName = monthNames[monthNum] || `เดือน ${monthNum}`;
       const cacheKey = `${machine}_${monthNum}`;
+      const cachedSig = fullDashboardApiCache[cacheKey] ? makeWasteDataSig(fullDashboardApiCache[cacheKey]) : '';
 
       // 1. ถ้ามีข้อมูลแคชในหน่วยความจำ ให้แสดงผลทันที (0ms) เพื่อให้หน้าเว็บพร้อมใช้งานทันที ไม่ค้าง ไม่หมุนติ้ว
       if (fullDashboardApiCache[cacheKey]) {
@@ -2901,6 +2927,17 @@
             .then(res => res.json())
             .then(res => {
               finishLoading();
+              if (reqSeq !== activeWasteFetchSeq) return;
+              if (!isInitialAutoMonthPending && !forceRefresh && cachedSig && res && res.success && res.data && res.data.length > 0 && makeWasteDataSig(res) === cachedSig) {
+                fullDashboardApiCache[cacheKey] = res;
+                updateStatusBadge(`ข้อมูลเครื่อง ${machine} (${monthName}) จาก Google Sheet ล่าสุด (อัปเดตอัตโนมัติ)`, 'emerald');
+                if (window.LiveSyncSplash) window.LiveSyncSplash.complete();
+                if (notifyWasteUserActionPending) {
+                  notifyWasteUserActionPending = false;
+                  if (window.ActionToast) window.ActionToast.success('อัปเดตข้อมูล Waste ล่าสุดเรียบร้อยแล้ว', `เครื่อง ${machine} • เดือน${monthName}`);
+                }
+                return;
+              }
               if (applyApiResponseToDashboard(res, machine, monthNum, monthName)) {
                 updateStatusBadge(`ข้อมูลเครื่อง ${machine} (${monthName}) จาก Google Sheet ล่าสุด (อัปเดตอัตโนมัติ)`, 'emerald');
                 if (!lastApplyRedirectedMonth) {
@@ -2924,6 +2961,8 @@
               }
             })
             .catch(() => {
+              finishLoading();
+              if (reqSeq !== activeWasteFetchSeq) return;
               fetchViaJsonp(sheetId, gid, finishLoading);
             });
           return;
@@ -4093,9 +4132,15 @@
       renderFilterWasteChart();
     }
 
-    // ตั้งค่าแอนิเมชัน Chart.js ให้ไล่ระดับนุ่มนวลสไตล์ V55
+    // ตั้งค่าแอนิเมชัน Chart.js ให้ตอบสนองเร็วไม่ค้างเวลาสลับตัวกรอง (คง key มาตรฐาน type/fn ไว้ครบ)
     if (typeof Chart !== 'undefined' && Chart.defaults) {
-      Chart.defaults.animation = { duration: 760, easing: 'easeOutQuart' };
+      if (Chart.defaults.animation && typeof Chart.defaults.animation === 'object') {
+        Object.assign(Chart.defaults.animation, {
+          duration: 220,
+          easing: 'easeOutCubic',
+          delay: undefined
+        });
+      }
     }
 
     function onFilterChartMonthChange(val) {
@@ -4580,17 +4625,6 @@
       if (!chartEl || typeof Chart === 'undefined') return;
 
       const chosenColor = params.color || currentTrendLineColor || '#2563eb';
-      const ctx = chartEl.getContext('2d');
-
-      let grad = null;
-      try {
-        grad = ctx.createLinearGradient(0, 0, 0, 480);
-        grad.addColorStop(0, hexToRgba(chosenColor, 0.45));
-        grad.addColorStop(0.5, hexToRgba(chosenColor, 0.15));
-        grad.addColorStop(1, hexToRgba(chosenColor, 0.00));
-      } catch (e) {
-        grad = hexToRgba(chosenColor, 0.15);
-      }
 
       const validPoints = (params.points || []).map(p => {
         const pNum = Number(p.pct);
@@ -4612,7 +4646,17 @@
           data: yValues,
           weightKgList: kgList,
           borderColor: chosenColor,
-          backgroundColor: grad,
+          backgroundColor: (context) => {
+            const chart = context && context.chart;
+            const c = chart && chart.ctx;
+            const area = chart && chart.chartArea;
+            if (!c || !area) return hexToRgba(chosenColor, 0.2);
+            const g = c.createLinearGradient(0, area.top, 0, area.bottom);
+            g.addColorStop(0, hexToRgba(chosenColor, 0.45));
+            g.addColorStop(0.5, hexToRgba(chosenColor, 0.15));
+            g.addColorStop(1, hexToRgba(chosenColor, 0.00));
+            return g;
+          },
           borderWidth: 3.5,
           pointRadius: 5.5,
           pointHoverRadius: 9,
@@ -6655,18 +6699,6 @@
       if (!chartEl || typeof Chart === 'undefined') return;
 
       const chosenColor = currentWasteAllTrendColor || '#e11d48';
-      const ctx = chartEl.getContext('2d');
-
-      // Gradient Fill
-      let grad = null;
-      try {
-        grad = ctx.createLinearGradient(0, 0, 0, 480);
-        grad.addColorStop(0, hexToRgba(chosenColor, 0.45));
-        grad.addColorStop(0.5, hexToRgba(chosenColor, 0.15));
-        grad.addColorStop(1, hexToRgba(chosenColor, 0.00));
-      } catch (e) {
-        grad = hexToRgba(chosenColor, 0.15);
-      }
 
       const safePoints = (points || []).map(p => ({
         label: p.label || '',
@@ -6684,7 +6716,17 @@
           data: yValues,
           weightKgList: kgList,
           borderColor: chosenColor,
-          backgroundColor: grad,
+          backgroundColor: (context) => {
+            const chart = context && context.chart;
+            const c = chart && chart.ctx;
+            const area = chart && chart.chartArea;
+            if (!c || !area) return hexToRgba(chosenColor, 0.2);
+            const g = c.createLinearGradient(0, area.top, 0, area.bottom);
+            g.addColorStop(0, hexToRgba(chosenColor, 0.45));
+            g.addColorStop(0.5, hexToRgba(chosenColor, 0.15));
+            g.addColorStop(1, hexToRgba(chosenColor, 0.00));
+            return g;
+          },
           borderWidth: 3.5,
           pointRadius: 5.5,
           pointHoverRadius: 9,
