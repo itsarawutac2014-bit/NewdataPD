@@ -327,9 +327,12 @@
               </p>
             </div>
           </div>
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
             <span id="netprofit-month-stat" class="text-xs font-bold px-3 py-1.5 bg-slate-100 text-slate-700 rounded-lg border border-slate-200 shadow-2xs">
               เดือน 11: 0 บาท
+            </span>
+            <span id="netprofit-year-stat" class="text-xs font-black px-3 py-1.5 bg-indigo-50 text-indigo-800 rounded-lg border border-indigo-200 shadow-2xs">
+              รวมทั้งปี: 0 บาท
             </span>
             <button data-html2canvas-ignore="true" onclick="exportSingleChart('chart-net-profit', 'กราฟกำไรสุทธิ_12เดือน')" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold rounded-xl shadow-xs transition cursor-pointer">
               <i class="fa-solid fa-camera"></i>
@@ -519,20 +522,23 @@
             </span>
             <div>
               <h2 class="text-base sm:text-lg font-extrabold tracking-wide flex items-center gap-2">
-                <span>กราฟวิเคราะห์แนวโน้มต้นทุน 8 หมวดหลัก (บาท/kg) เครื่อง <span id="title-machine-cost8charts">TOTAL</span></span>
-                <span class="text-xs px-2.5 py-0.5 rounded-md bg-blue-500/20 text-blue-300 border border-blue-400/30 font-semibold">12 เดือน (ม.ค. - ธ.ค.)</span>
+                <span>กราฟวิเคราะห์แนวโน้มต้นทุน 8 หมวดหลัก <span id="cost-section-unit-label">(บาท/kg)</span> เครื่อง <span id="title-machine-cost8charts">TOTAL</span></span>
+                <span class="text-xs px-2.5 py-0.5 rounded-md bg-blue-500/20 text-blue-300 border border-blue-400/30 font-semibold">12 เดือน + สรุปทั้งปี</span>
               </h2>
               <p class="text-xs text-slate-300 mt-1">
                 <span class="inline-flex items-center gap-1 text-blue-300 font-bold"><i class="fa-solid fa-chart-line"></i> เส้นสีน้ำเงิน = Target เป้าหมาย</span> &bull; 
                 <span class="inline-flex items-center gap-1 text-emerald-400 font-bold"><i class="fa-solid fa-square"></i> แท่งสีเขียว = Actual ได้เป้า</span> &bull; 
-                <span class="inline-flex items-center gap-1 text-red-400 font-bold"><i class="fa-solid fa-square"></i> แท่งสีแดง = Actual เกินเป้า</span>
+                <span class="inline-flex items-center gap-1 text-red-400 font-bold"><i class="fa-solid fa-square"></i> แท่งสีแดง = Actual เกินเป้า</span> &bull;
+                <span class="inline-flex items-center gap-1 text-amber-300 font-bold"><i class="fa-solid fa-square"></i> กรอบทอง = <span id="cost-summary-legend-text">เฉลี่ยทั้งปี</span></span>
               </p>
             </div>
           </div>
-          <div class="flex items-center gap-2">
-            <span class="px-3.5 py-1.5 rounded-full text-xs font-black bg-blue-500/30 text-blue-200 border border-blue-400/40 shadow-xs">
-              หน่วย: บาท/kg
-            </span>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex items-center bg-slate-800/90 border border-slate-700 rounded-xl p-1 text-xs font-bold shadow-inner" role="group" aria-label="เลือกหน่วยกราฟต้นทุน 8 หมวด">
+              <button type="button" id="btn-cost-unit-bahtkg" onclick="setCostTrendUnitMode('bahtkg')" class="px-3 py-1 rounded-lg bg-blue-600 text-white font-black shadow-xs transition cursor-pointer">บาท/kg (เฉลี่ยปี)</button>
+              <button type="button" id="btn-cost-unit-value" onclick="setCostTrendUnitMode('value')" class="px-3 py-1 rounded-lg text-slate-300 hover:text-white transition cursor-pointer">มูลค่า บาท (รวมปี)</button>
+              <button type="button" id="btn-cost-unit-pct" onclick="setCostTrendUnitMode('pct')" class="px-3 py-1 rounded-lg text-slate-300 hover:text-white transition cursor-pointer">% Actual (เฉลี่ยปี)</button>
+            </div>
             <span id="trend-month-badge" class="px-3.5 py-1.5 rounded-full text-xs font-black bg-amber-500/30 text-amber-200 border border-amber-400/40 shadow-xs">
               เดือน: 11
             </span>
@@ -550,7 +556,7 @@
                 <i class="fa-solid fa-fire"></i>
               </span>
               <div>
-                <h3 class="text-base font-extrabold text-slate-900">1. ถ่านหิน (บาท/kg) เครื่อง <span class="title-machine-item">TOTAL</span></h3>
+                <h3 class="text-base font-extrabold text-slate-900">1. ถ่านหิน <span class="cost-chart-unit-label">(บาท/kg)</span> เครื่อง <span class="title-machine-item">TOTAL</span></h3>
                 <span class="text-xs text-slate-500 font-medium">&bull; เส้นสีน้ำเงิน = Target เป้าหมาย &bull; แท่งเขียว = ได้เป้า &bull; แท่งแดง = เกินเป้าหมาย</span>
               </div>
             </div>
@@ -574,7 +580,7 @@
                 <i class="fa-solid fa-flask"></i>
               </span>
               <div>
-                <h3 class="text-base font-extrabold text-slate-900">2. กาว (บาท/kg) เครื่อง <span class="title-machine-item">TOTAL</span></h3>
+                <h3 class="text-base font-extrabold text-slate-900">2. กาว <span class="cost-chart-unit-label">(บาท/kg)</span> เครื่อง <span class="title-machine-item">TOTAL</span></h3>
                 <span class="text-xs text-slate-500 font-medium">&bull; เส้นสีน้ำเงิน = Target เป้าหมาย &bull; แท่งเขียว = ได้เป้า &bull; แท่งแดง = เกินเป้าหมาย</span>
               </div>
             </div>
@@ -598,7 +604,7 @@
                 <i class="fa-solid fa-droplet"></i>
               </span>
               <div>
-                <h3 class="text-base font-extrabold text-slate-900">3. ค่าน้ำประปา (บาท/kg) เครื่อง <span class="title-machine-item">TOTAL</span></h3>
+                <h3 class="text-base font-extrabold text-slate-900">3. ค่าน้ำประปา <span class="cost-chart-unit-label">(บาท/kg)</span> เครื่อง <span class="title-machine-item">TOTAL</span></h3>
                 <span class="text-xs text-slate-500 font-medium">&bull; เส้นสีน้ำเงิน = Target เป้าหมาย &bull; แท่งเขียว = ได้เป้า &bull; แท่งแดง = เกินเป้าหมาย</span>
               </div>
             </div>
@@ -622,7 +628,7 @@
                 <i class="fa-solid fa-wind"></i>
               </span>
               <div>
-                <h3 class="text-base font-extrabold text-slate-900">4. ค่าลม (บาท/kg) เครื่อง <span class="title-machine-item">TOTAL</span></h3>
+                <h3 class="text-base font-extrabold text-slate-900">4. ค่าลม <span class="cost-chart-unit-label">(บาท/kg)</span> เครื่อง <span class="title-machine-item">TOTAL</span></h3>
                 <span class="text-xs text-slate-500 font-medium">&bull; เส้นสีน้ำเงิน = Target เป้าหมาย &bull; แท่งเขียว = ได้เป้า &bull; แท่งแดง = เกินเป้าหมาย</span>
               </div>
             </div>
@@ -646,7 +652,7 @@
                 <i class="fa-solid fa-bolt"></i>
               </span>
               <div>
-                <h3 class="text-base font-extrabold text-slate-900">5. ค่าไฟฟ้า (บาท/kg) เครื่อง <span class="title-machine-item">TOTAL</span></h3>
+                <h3 class="text-base font-extrabold text-slate-900">5. ค่าไฟฟ้า <span class="cost-chart-unit-label">(บาท/kg)</span> เครื่อง <span class="title-machine-item">TOTAL</span></h3>
                 <span class="text-xs text-slate-500 font-medium">&bull; เส้นสีน้ำเงิน = Target เป้าหมาย &bull; แท่งเขียว = ได้เป้า &bull; แท่งแดง = เกินเป้าหมาย</span>
               </div>
             </div>
@@ -670,7 +676,7 @@
                 <i class="fa-solid fa-wrench"></i>
               </span>
               <div>
-                <h3 class="text-base font-extrabold text-slate-900">6. ค่าซ่อมแซมเครื่องจักร (บาท/kg) เครื่อง <span class="title-machine-item">TOTAL</span></h3>
+                <h3 class="text-base font-extrabold text-slate-900">6. ค่าซ่อมแซมเครื่องจักร <span class="cost-chart-unit-label">(บาท/kg)</span> เครื่อง <span class="title-machine-item">TOTAL</span></h3>
                 <span class="text-xs text-slate-500 font-medium">&bull; เส้นสีน้ำเงิน = Target เป้าหมาย &bull; แท่งเขียว = ได้เป้า &bull; แท่งแดง = เกินเป้าหมาย</span>
               </div>
             </div>
@@ -694,7 +700,7 @@
                 <i class="fa-solid fa-clock"></i>
               </span>
               <div>
-                <h3 class="text-base font-extrabold text-slate-900">7. ค่าล่วงเวลา (บาท/kg) เครื่อง <span class="title-machine-item">TOTAL</span></h3>
+                <h3 class="text-base font-extrabold text-slate-900">7. ค่าล่วงเวลา <span class="cost-chart-unit-label">(บาท/kg)</span> เครื่อง <span class="title-machine-item">TOTAL</span></h3>
                 <span class="text-xs text-slate-500 font-medium">&bull; เส้นสีน้ำเงิน = Target เป้าหมาย &bull; แท่งเขียว = ได้เป้า &bull; แท่งแดง = เกินเป้าหมาย</span>
               </div>
             </div>
@@ -718,7 +724,7 @@
                 <i class="fa-solid fa-users"></i>
               </span>
               <div>
-                <h3 class="text-base font-extrabold text-slate-900">8. ค่าแรง (บาท/kg) เครื่อง <span class="title-machine-item">TOTAL</span></h3>
+                <h3 class="text-base font-extrabold text-slate-900">8. ค่าแรง <span class="cost-chart-unit-label">(บาท/kg)</span> เครื่อง <span class="title-machine-item">TOTAL</span></h3>
                 <span class="text-xs text-slate-500 font-medium">&bull; เส้นสีน้ำเงิน = Target เป้าหมาย &bull; แท่งเขียว = ได้เป้า &bull; แท่งแดง = เกินเป้าหมาย</span>
               </div>
             </div>
@@ -2024,20 +2030,20 @@
         const fin = monthlyData?.financials || (typeof INITIAL_BUDGET_DATA !== "undefined" ? INITIAL_BUDGET_DATA[currentMachine]?.financials : {});
         const netProfitData = fin?.profit_net || {};
 
-        const monthLabels = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"];
+        const monthLabels = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "รวมทั้งปี"];
         const curIdx = (currentMonth || (new Date().getMonth() + 1)) - 1;
 
         const selMonthBadge = document.getElementById("netprofit-selected-month");
         if (selMonthBadge) selMonthBadge.textContent = currentMonth;
 
-        const values = [];
+        const monthVals = [];
         const bgColors = [];
         const borderColors = [];
         const borderWidths = [];
 
         for (let m = 1; m <= 12; m++) {
           const v = netProfitData.actual?.[m] ?? netProfitData["m" + m]?.actual ?? 0;
-          values.push(v);
+          monthVals.push(v);
 
           const isCurrentMonth = (m === currentMonth);
 
@@ -2056,58 +2062,115 @@
           }
         }
 
+        const totalNetProfit = monthVals.reduce((s, v) => s + (Number(v) || 0), 0);
+
         // Update month stat badge
-        const curVal = values[curIdx] || 0;
+        const curVal = monthVals[curIdx] || 0;
         const statEl = document.getElementById("netprofit-month-stat");
         if (statEl) {
           const sign = curVal > 0 ? "+" : "";
-          const formatted = sign + Number(curVal).toLocaleString("th-TH") + " บาท";
+          const formatted = sign + Number(Math.round(curVal)).toLocaleString("th-TH") + " บาท";
           const badgeCls = curVal > 0 ? "bg-emerald-100 text-emerald-800 border-emerald-200" : (curVal < 0 ? "bg-rose-100 text-rose-800 border-rose-200" : "bg-slate-100 text-slate-700 border-slate-200");
           statEl.className = "text-xs font-bold px-3 py-1.5 rounded-lg border shadow-2xs " + badgeCls;
           statEl.innerHTML = `เดือน ${currentMonth}: ${formatted} (${curVal >= 0 ? "กำไร" : "ขาดทุน"})`;
         }
 
+        const yearStatEl = document.getElementById("netprofit-year-stat");
+        if (yearStatEl) {
+          const ySign = totalNetProfit > 0 ? "+" : "";
+          const yFormatted = ySign + Number(Math.round(totalNetProfit)).toLocaleString("th-TH") + " บาท";
+          const yBadgeCls = totalNetProfit > 0 ? "bg-emerald-100 text-emerald-900 border-emerald-300" : (totalNetProfit < 0 ? "bg-rose-100 text-rose-900 border-rose-300" : "bg-indigo-50 text-indigo-800 border-indigo-200");
+          yearStatEl.className = "text-xs font-black px-3 py-1.5 rounded-lg border shadow-2xs " + yBadgeCls;
+          yearStatEl.textContent = `รวมทั้งปี: ${yFormatted} (${totalNetProfit >= 0 ? "กำไร" : "ขาดทุน"})`;
+        }
+
+        // Compute zero-aligned Dual Y-axis bounds so y=0 and yTotal=0 sit on the exact same line
+        const mMax = Math.max(...monthVals, 0);
+        const mMin = Math.min(...monthVals, 0);
+        const absSpan = Math.max(mMax, Math.abs(mMin), 100000);
+        const yMax = Math.max(mMax * 1.28, totalNetProfit > 0 ? absSpan * 0.35 : absSpan * 0.18);
+        const yMin = -Math.max(Math.abs(mMin) * 1.28, totalNetProfit < 0 ? absSpan * 0.35 : absSpan * 0.18);
+        const k = totalNetProfit >= 0
+          ? Math.max(1, (totalNetProfit * 1.28) / yMax)
+          : Math.max(1, (Math.abs(totalNetProfit) * 1.28) / Math.abs(yMin));
+        const yTotalMax = yMax * k;
+        const yTotalMin = yMin * k;
+
         if (netProfitChartInstance) {
           netProfitChartInstance.destroy();
         }
+
+        const formatMoneyShort = (v) => {
+          if (v === 0 || v === null || v === undefined) return "0";
+          const abs = Math.abs(v);
+          const sign = v < 0 ? "-" : "+";
+          if (abs >= 1000000) return sign + (abs / 1000000).toFixed(2) + "M";
+          if (abs >= 1000) return sign + (abs / 1000).toFixed(1) + "k";
+          return sign + Number(Math.round(abs)).toLocaleString("th-TH");
+        };
 
         const ctx = canvas.getContext("2d");
         netProfitChartInstance = new Chart(ctx, {
           type: "bar",
           data: {
             labels: monthLabels,
-            datasets: [{
-              label: "กำไรสุทธิ (บาท)",
-              data: values,
-              backgroundColor: bgColors,
-              borderColor: borderColors,
-              borderWidth: borderWidths,
-              borderRadius: 6,
-              maxBarThickness: 44,
-              datalabels: {
-                align: (ctx) => ctx.dataset.data[ctx.dataIndex] >= 0 ? "top" : "bottom",
-                anchor: (ctx) => ctx.dataset.data[ctx.dataIndex] >= 0 ? "end" : "end",
-                offset: 4,
-                color: (ctx) => {
-                  const v = ctx.dataset.data[ctx.dataIndex];
-                  return v > 0 ? "#047857" : (v < 0 ? "#b91c1c" : "#64748b");
-                },
-                font: { family: "Prompt", weight: "bold", size: 11 },
-                formatter: (v) => {
-                  if (v === 0 || v === null || v === undefined) return "0";
-                  const abs = Math.abs(v);
-                  const sign = v < 0 ? "-" : "+";
-                  if (abs >= 1000000) return sign + (abs / 1000000).toFixed(2) + "M";
-                  if (abs >= 1000) return sign + (abs / 1000).toFixed(1) + "k";
-                  return sign + Number(abs).toLocaleString("th-TH");
+            datasets: [
+              {
+                label: "กำไรสุทธิรายเดือน (บาท)",
+                data: [...monthVals, null],
+                backgroundColor: [...bgColors, null],
+                borderColor: [...borderColors, null],
+                borderWidth: [...borderWidths, 0],
+                borderRadius: 6,
+                maxBarThickness: 44,
+                yAxisID: "y",
+                skipNull: true,
+                datalabels: {
+                  display: (ctx) => ctx.dataset.data[ctx.dataIndex] !== null && ctx.dataset.data[ctx.dataIndex] !== undefined,
+                  align: (ctx) => (ctx.dataset.data[ctx.dataIndex] || 0) >= 0 ? "top" : "bottom",
+                  anchor: (ctx) => (ctx.dataset.data[ctx.dataIndex] || 0) >= 0 ? "end" : "start",
+                  offset: 4,
+                  color: (ctx) => {
+                    const v = ctx.dataset.data[ctx.dataIndex];
+                    return v > 0 ? "#047857" : (v < 0 ? "#b91c1c" : "#64748b");
+                  },
+                  font: { family: "Prompt", weight: "bold", size: 11 },
+                  formatter: formatMoneyShort
+                }
+              },
+              {
+                label: "กำไรสุทธิรวมทั้งปี (บาท)",
+                data: [...Array(12).fill(null), totalNetProfit],
+                backgroundColor: totalNetProfit >= 0 ? "#047857" : "#b91c1c",
+                borderColor: "#f59e0b",
+                borderWidth: 3,
+                borderRadius: 6,
+                maxBarThickness: 50,
+                yAxisID: "yTotal",
+                skipNull: true,
+                datalabels: {
+                  clip: false,
+                  display: (ctx) => ctx.dataset.data[ctx.dataIndex] !== null && ctx.dataset.data[ctx.dataIndex] !== undefined,
+                  align: (ctx) => (ctx.dataset.data[ctx.dataIndex] || 0) >= 0 ? "top" : "bottom",
+                  anchor: (ctx) => (ctx.dataset.data[ctx.dataIndex] || 0) >= 0 ? "end" : "start",
+                  offset: 4,
+                  backgroundColor: totalNetProfit >= 0 ? "#047857" : "#b91c1c",
+                  borderColor: "#f59e0b",
+                  borderWidth: 2,
+                  borderRadius: 6,
+                  padding: { top: 2, bottom: 2, left: 6, right: 6 },
+                  color: "#ffffff",
+                  font: { family: "Prompt", weight: "bold", size: 11 },
+                  formatter: formatMoneyShort
                 }
               }
-            }]
+            ]
           },
           options: {
             devicePixelRatio: Math.max(window.devicePixelRatio || 1, 3),
             responsive: true,
             maintainAspectRatio: false,
+            layout: { padding: { top: 28, right: 10, left: 6, bottom: 20 } },
             plugins: {
               legend: { display: false },
               tooltip: {
@@ -2117,20 +2180,24 @@
                 padding: 10,
                 cornerRadius: 8,
                 callbacks: {
-                  title: (items) => `เดือน ${items[0].label}`,
+                  title: (items) => items[0].dataIndex === 12 ? "รวมทั้งปี (12 เดือน)" : `เดือน ${items[0].label}`,
                   label: (ctx) => {
-                    const v = ctx.raw;
+                    if (ctx.raw === null || ctx.raw === undefined) return null;
+                    const v = Number(ctx.raw) || 0;
                     const sign = v > 0 ? "+" : "";
-                    return ` กำไรสุทธิ: ${sign}${Number(v).toLocaleString("th-TH")} บาท`;
+                    const lbl = ctx.dataIndex === 12 ? "กำไรสุทธิรวมทั้งปี" : "กำไรสุทธิ";
+                    return ` ${lbl}: ${sign}${Number(Math.round(v)).toLocaleString("th-TH")} บาท`;
                   }
                 }
               }
             },
             scales: {
               y: {
+                min: yMin,
+                max: yMax,
                 grid: {
-                  color: (c) => c.tick.value === 0 ? "#1e293b" : "#f1f5f9",
-                  lineWidth: (c) => c.tick.value === 0 ? 2 : 1
+                  color: (c) => Math.abs(c.tick.value) < 1e-6 ? "#1e293b" : "#f1f5f9",
+                  lineWidth: (c) => Math.abs(c.tick.value) < 1e-6 ? 2 : 1
                 },
                 ticks: {
                   callback: (v) => {
@@ -2138,17 +2205,40 @@
                     const sign = v < 0 ? "-" : "";
                     if (abs >= 1000000) return sign + (abs / 1000000).toFixed(1) + "M";
                     if (abs >= 1000) return sign + (abs / 1000).toFixed(0) + "k";
-                    return sign + v;
+                    return sign + Math.round(v);
                   },
                   font: { family: "Prompt", size: 10, weight: "500" },
                   color: "#64748b"
+                }
+              },
+              yTotal: {
+                position: "right",
+                min: yTotalMin,
+                max: yTotalMax,
+                grid: { drawOnChartArea: false },
+                title: {
+                  display: true,
+                  text: "รวมทั้งปี (บาท)",
+                  font: { family: "Prompt", size: 10, weight: "bold" },
+                  color: "#4338ca"
+                },
+                ticks: {
+                  callback: (v) => {
+                    const abs = Math.abs(v);
+                    const sign = v < 0 ? "-" : "";
+                    if (abs >= 1000000) return sign + (abs / 1000000).toFixed(1) + "M";
+                    if (abs >= 1000) return sign + (abs / 1000).toFixed(0) + "k";
+                    return sign + Math.round(v);
+                  },
+                  font: { family: "Prompt", size: 10, weight: "bold" },
+                  color: "#4338ca"
                 }
               },
               x: {
                 grid: { display: false },
                 ticks: {
                   font: { family: "Prompt", size: 11, weight: "bold" },
-                  color: (c) => c.index === curIdx ? "#1d4ed8" : "#334155"
+                  color: (c) => c.index === 12 ? "#4f46e5" : (c.index === curIdx ? "#1d4ed8" : "#334155")
                 }
               }
             }
@@ -2167,6 +2257,31 @@
     // ไม่ทับกัน: Target อยู่บนเส้นในกล่อง Pill, Actual อยู่กลางแท่งสีขาว
     // =====================================================
     let costTrendCharts = {};
+    let costTrendUnitMode = 'bahtkg'; // 'bahtkg' | 'value' | 'pct'
+
+    function setCostTrendUnitMode(mode) {
+      if (!['bahtkg', 'value', 'pct'].includes(mode)) return;
+      costTrendUnitMode = mode;
+
+      ['bahtkg', 'value', 'pct'].forEach(m => {
+        const btn = document.getElementById('btn-cost-unit-' + m);
+        if (!btn) return;
+        btn.className = (m === mode)
+          ? 'px-3 py-1 rounded-lg bg-blue-600 text-white font-black shadow-xs transition cursor-pointer'
+          : 'px-3 py-1 rounded-lg text-slate-300 hover:text-white transition cursor-pointer';
+      });
+
+      const unitTitle = mode === 'value' ? '(มูลค่า: บาท)' : (mode === 'pct' ? '(% Actual)' : '(บาท/kg)');
+      const sectionUnit = document.getElementById('cost-section-unit-label');
+      if (sectionUnit) sectionUnit.textContent = unitTitle;
+      document.querySelectorAll('.cost-chart-unit-label').forEach(el => {
+        el.textContent = unitTitle;
+      });
+      const summaryLegend = document.getElementById('cost-summary-legend-text');
+      if (summaryLegend) summaryLegend.textContent = mode === 'value' ? 'รวมทั้งปี' : 'เฉลี่ยทั้งปี';
+
+      renderMonthlyCostTrendCharts();
+    }
 
     function renderMonthlyCostTrendCharts() {
       try {
@@ -2174,6 +2289,9 @@
 
         const costs = costDetailData?.costs || (typeof INITIAL_COST_DETAIL_DATA !== "undefined" ? INITIAL_COST_DETAIL_DATA.costs : {});
         if (!costs) return;
+
+        const prod = monthlyData?.production || (typeof INITIAL_BUDGET_DATA !== "undefined" ? INITIAL_BUDGET_DATA[currentMachine]?.production : {});
+        const mode = costTrendUnitMode;
 
         const items = [
           { key: "coal",   name: "ถ่านหิน",              canvasId: "chart-cost-coal" },
@@ -2186,11 +2304,20 @@
           { key: "labor",  name: "ค่าแรง",                canvasId: "chart-cost-labor" }
         ];
 
-        const monthLabels = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"];
+        const summaryLabel = (mode === 'value') ? "รวมทั้งปี" : "เฉลี่ยทั้งปี";
+        const monthLabels = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", summaryLabel];
         const curIdx = (currentMonth || (new Date().getMonth() + 1)) - 1;
 
         const badge = document.getElementById("trend-month-badge");
         if (badge) badge.textContent = "เดือน: " + currentMonth;
+
+        const formatMoneyShort = (v) => {
+          if (v === null || v === undefined || isNaN(v) || v === 0) return "";
+          const abs = Math.abs(v);
+          if (abs >= 1000000) return (abs / 1000000).toFixed(2) + "M";
+          if (abs >= 1000) return (abs / 1000).toFixed(0) + "k";
+          return Math.round(abs).toLocaleString("th-TH");
+        };
 
         items.forEach(cfg => {
           const canvas = document.getElementById(cfg.canvasId);
@@ -2198,57 +2325,133 @@
 
           const itemData = costs[cfg.name] || {};
 
-          const targetVals = [];
-          const actualVals = [];
-          const barColors = [];
-          const borderColors = [];
-          const borderWidths = [];
+          const monthTargetVals = [];
+          const monthActualVals = [];
+          const monthBarColors = [];
+          const monthBorderColors = [];
+          const monthBorderWidths = [];
+
+          // Accumulators for robust yearly summary calculations across all 3 unit modes
+          let sumTvAll = 0, sumTvYtd = 0, sumAvAll = 0;
+          let sumTvOut = 0, sumAvOut = 0, sumTOut = 0, sumAOut = 0;
+          const validTbk = [], validAbk = [], validPcts = [];
+          const monthTargetsRaw = [], monthActualsRaw = [];
 
           for (let m = 1; m <= 12; m++) {
             const d = itemData["m" + m] || {};
-            const t = (d.target_bahtkg != null && !isNaN(d.target_bahtkg)) ? parseFloat(d.target_bahtkg) : null;
-            const a = (d.actual_bahtkg != null && !isNaN(d.actual_bahtkg)) ? parseFloat(d.actual_bahtkg) : null;
+            const tv = (d.target_value != null && !isNaN(d.target_value) && Number(d.target_value) > 0) ? parseFloat(d.target_value) : null;
+            const av = (d.actual_value != null && !isNaN(d.actual_value) && Number(d.actual_value) > 0) ? parseFloat(d.actual_value) : null;
+            const tbk = (d.target_bahtkg != null && !isNaN(d.target_bahtkg) && Number(d.target_bahtkg) > 0) ? parseFloat(d.target_bahtkg) : null;
+            const abk = (d.actual_bahtkg != null && !isNaN(d.actual_bahtkg) && Number(d.actual_bahtkg) > 0) ? parseFloat(d.actual_bahtkg) : null;
+            const pctVal = (d.pct_actual != null && !isNaN(d.pct_actual) && Number(d.pct_actual) > 0)
+              ? parseFloat(d.pct_actual)
+              : ((tv && av) ? parseFloat(((av / tv) * 100).toFixed(1)) : null);
 
-            targetVals.push(t);
-            actualVals.push(a);
+            monthTargetsRaw.push({ tv, tbk, pct: tv ? 100 : null });
+            monthActualsRaw.push({ av, abk, pct: pctVal });
+
+            if (tv) sumTvAll += tv;
+            if (av) {
+              sumAvAll += av;
+              if (tv) sumTvYtd += tv;
+            }
+            if (tbk) validTbk.push(tbk);
+            if (abk) validAbk.push(abk);
+            if (pctVal) validPcts.push(pctVal);
+
+            const mProd = prod?.["m" + m] || {};
+            const mOutT = Number(mProd.output_target) || 0;
+            const mOutA = Number(mProd.output_actual || mProd.output_pd_actual) || 0;
+            if (tv && mOutT > 0) { sumTvOut += tv; sumTOut += mOutT; }
+            if (av && mOutA > 0) { sumAvOut += av; sumAOut += mOutA; }
+
+            let t = tbk;
+            let a = abk;
+            if (mode === 'value') {
+              t = tv;
+              a = av;
+            } else if (mode === 'pct') {
+              t = 100;
+              a = pctVal;
+            }
+
+            monthTargetVals.push(t);
+            monthActualVals.push(a);
 
             const isCurrentMonth = (m === currentMonth);
-
             if (a !== null && t !== null) {
               if (a <= t) {
-                barColors.push("rgba(16, 185, 129, 0.85)"); // green
-                borderColors.push(isCurrentMonth ? "#f59e0b" : "#059669");
-                borderWidths.push(isCurrentMonth ? 2.5 : 1);
+                monthBarColors.push("rgba(16, 185, 129, 0.85)");
+                monthBorderColors.push(isCurrentMonth ? "#f59e0b" : "#059669");
+                monthBorderWidths.push(isCurrentMonth ? 2.5 : 1);
               } else {
-                barColors.push("rgba(239, 68, 68, 0.85)"); // red
-                borderColors.push(isCurrentMonth ? "#f59e0b" : "#dc2626");
-                borderWidths.push(isCurrentMonth ? 2.5 : 1);
+                monthBarColors.push("rgba(239, 68, 68, 0.85)");
+                monthBorderColors.push(isCurrentMonth ? "#f59e0b" : "#dc2626");
+                monthBorderWidths.push(isCurrentMonth ? 2.5 : 1);
               }
             } else if (a !== null) {
-              barColors.push("rgba(16, 185, 129, 0.85)");
-              borderColors.push(isCurrentMonth ? "#f59e0b" : "#059669");
-              borderWidths.push(isCurrentMonth ? 2.5 : 1);
+              monthBarColors.push("rgba(16, 185, 129, 0.85)");
+              monthBorderColors.push(isCurrentMonth ? "#f59e0b" : "#059669");
+              monthBorderWidths.push(isCurrentMonth ? 2.5 : 1);
             } else {
-              barColors.push("rgba(203, 213, 225, 0.2)");
-              borderColors.push(isCurrentMonth ? "#f59e0b" : "#cbd5e1");
-              borderWidths.push(isCurrentMonth ? 2 : 0);
+              monthBarColors.push("rgba(203, 213, 225, 0.2)");
+              monthBorderColors.push(isCurrentMonth ? "#f59e0b" : "#cbd5e1");
+              monthBorderWidths.push(isCurrentMonth ? 2 : 0);
             }
           }
 
-          // Stat badge in card header
-          const curT = targetVals[curIdx];
-          const curA = actualVals[curIdx];
+          // Compute 13th summary value cleanly for each unit mode
+          const mean = (arr) => arr.length > 0 ? arr.reduce((s, v) => s + v, 0) / arr.length : null;
+          const isSane = (v, mVal) => v != null && !isNaN(v) && v > 0 && (!mVal || (v >= mVal * 0.2 && v <= mVal * 2.5));
+
+          let yearlyTargetSummary = null;
+          let yearlyActualSummary = null;
+
+          if (mode === 'bahtkg') {
+            const meanT = mean(validTbk);
+            const meanA = mean(validAbk);
+            const allT = itemData.ALL?.target_bahtkg;
+            const allA = itemData.ALL?.actual_bahtkg;
+            const weightedT = (sumTvOut > 0 && sumTOut > 0) ? (sumTvOut / sumTOut) : null;
+            const weightedA = (sumAvOut > 0 && sumAOut > 0) ? (sumAvOut / sumAOut) : null;
+
+            yearlyTargetSummary = isSane(allT, meanT) ? parseFloat(Number(allT).toFixed(3))
+              : (isSane(weightedT, meanT) ? parseFloat(weightedT.toFixed(3)) : (meanT != null ? parseFloat(meanT.toFixed(3)) : null));
+            yearlyActualSummary = isSane(allA, meanA) ? parseFloat(Number(allA).toFixed(3))
+              : (isSane(weightedA, meanA) ? parseFloat(weightedA.toFixed(3)) : (meanA != null ? parseFloat(meanA.toFixed(3)) : null));
+          } else if (mode === 'value') {
+            yearlyTargetSummary = sumTvYtd > 0 ? Math.round(sumTvYtd) : (sumTvAll > 0 ? Math.round(sumTvAll) : null);
+            yearlyActualSummary = sumAvAll > 0 ? Math.round(sumAvAll) : null;
+          } else {
+            const meanPct = mean(validPcts);
+            const weightedPct = (sumTvYtd > 0 && sumAvAll > 0) ? ((sumAvAll / sumTvYtd) * 100) : null;
+            yearlyTargetSummary = 100;
+            yearlyActualSummary = weightedPct != null ? parseFloat(weightedPct.toFixed(1)) : (meanPct != null ? parseFloat(meanPct.toFixed(1)) : null);
+          }
+
+          // Stat badge in card header (selected month + yearly summary)
+          const curT = monthTargetVals[curIdx];
+          const curA = monthActualVals[curIdx];
           const statEl = document.getElementById("stat-" + cfg.key);
           if (statEl) {
+            const fmtStat = (v) => {
+              if (v == null || isNaN(v)) return "-";
+              if (mode === 'value') return Math.round(v).toLocaleString("th-TH") + " ฿";
+              if (mode === 'pct') return Number(v).toFixed(1) + "%";
+              return Number(v).toFixed(3);
+            };
+            const yrTxt = yearlyActualSummary != null
+              ? ` | ${summaryLabel}: ${fmtStat(yearlyActualSummary)}`
+              : "";
             if (curT != null && curA != null) {
               const isPass = curA <= curT;
               const statusText = isPass ? "ได้เป้า" : "เกินเป้า";
               const badgeClass = isPass ? "bg-emerald-100 text-emerald-800 border-emerald-200" : "bg-rose-100 text-rose-800 border-rose-200";
               statEl.className = "text-xs font-bold px-3 py-1.5 rounded-xl border shadow-2xs " + badgeClass;
-              statEl.innerHTML = `เดือน ${currentMonth}: Target ${curT.toFixed(3)} | Actual ${curA.toFixed(3)} (${statusText})`;
+              statEl.innerHTML = `เดือน ${currentMonth}: Target ${fmtStat(curT)} | Actual ${fmtStat(curA)} (${statusText})${yrTxt}`;
             } else if (curT != null) {
               statEl.className = "text-xs font-bold px-3 py-1.5 rounded-xl border shadow-2xs bg-slate-100 text-slate-700 border-slate-200";
-              statEl.innerHTML = `เดือน ${currentMonth}: Target ${curT.toFixed(3)} | Actual -`;
+              statEl.innerHTML = `เดือน ${currentMonth}: Target ${fmtStat(curT)} | Actual -${yrTxt}`;
             }
           }
 
@@ -2256,63 +2459,228 @@
             costTrendCharts[cfg.key].destroy();
           }
 
+          const yrPass = (yearlyActualSummary != null && yearlyTargetSummary != null)
+            ? (yearlyActualSummary <= yearlyTargetSummary)
+            : true;
+          const yrBarColor = yrPass ? "#047857" : "#b91c1c";
+
+          let datasets = [];
+          let scalesCfg = {};
+
+          if (mode === 'value') {
+            datasets = [
+              {
+                type: "line",
+                label: "Target (บาท/เดือน)",
+                data: [...monthTargetVals, null],
+                borderColor: "#2563eb",
+                backgroundColor: "#2563eb",
+                borderWidth: 2.5,
+                pointRadius: 4.5,
+                pointHoverRadius: 7.5,
+                pointBackgroundColor: "#ffffff",
+                pointBorderColor: "#2563eb",
+                pointBorderWidth: 2.5,
+                tension: 0.15,
+                yAxisID: "y",
+                order: 1,
+                datalabels: {
+                  align: "top",
+                  anchor: "end",
+                  offset: 6,
+                  color: "#1e40af",
+                  backgroundColor: "rgba(239, 246, 255, 0.95)",
+                  borderColor: "#93c5fd",
+                  borderWidth: 1,
+                  borderRadius: 4,
+                  padding: { top: 2, bottom: 2, left: 4, right: 4 },
+                  font: { family: "Prompt", weight: "bold", size: 9.5 },
+                  formatter: formatMoneyShort
+                }
+              },
+              {
+                type: "bar",
+                label: "Actual รายเดือน (บาท)",
+                data: [...monthActualVals, null],
+                backgroundColor: [...monthBarColors, null],
+                borderColor: [...monthBorderColors, null],
+                borderWidth: [...monthBorderWidths, 0],
+                borderRadius: 6,
+                maxBarThickness: 46,
+                yAxisID: "y",
+                skipNull: true,
+                order: 2,
+                datalabels: {
+                  display: (ctx) => ctx.dataset.data[ctx.dataIndex] !== null && ctx.dataset.data[ctx.dataIndex] > 0,
+                  align: "center",
+                  anchor: "center",
+                  color: "#ffffff",
+                  font: { family: "Prompt", weight: "bold", size: 10 },
+                  formatter: formatMoneyShort
+                }
+              },
+              {
+                type: "bar",
+                label: "รวมทั้งปี Actual (บาท)",
+                data: [...Array(12).fill(null), yearlyActualSummary],
+                backgroundColor: yrBarColor,
+                borderColor: "#f59e0b",
+                borderWidth: 3,
+                borderRadius: 6,
+                maxBarThickness: 52,
+                yAxisID: "yTotal",
+                skipNull: true,
+                order: 2,
+                datalabels: {
+                  clip: false,
+                  display: (ctx) => ctx.dataset.data[ctx.dataIndex] !== null && ctx.dataset.data[ctx.dataIndex] > 0,
+                  align: "top",
+                  anchor: "end",
+                  offset: 4,
+                  backgroundColor: yrBarColor,
+                  borderColor: "#f59e0b",
+                  borderWidth: 2,
+                  borderRadius: 6,
+                  padding: { top: 2, bottom: 2, left: 6, right: 6 },
+                  color: "#ffffff",
+                  font: { family: "Prompt", weight: "bold", size: 10.5 },
+                  formatter: formatMoneyShort
+                }
+              }
+            ];
+
+            scalesCfg = {
+              y: {
+                beginAtZero: true,
+                grace: "16%",
+                grid: { color: "#f1f5f9", lineWidth: 1 },
+                ticks: {
+                  callback: (v) => formatMoneyShort(v) || "0",
+                  font: { family: "Prompt", size: 10.5, weight: "500" },
+                  color: "#64748b"
+                }
+              },
+              yTotal: {
+                position: "right",
+                beginAtZero: true,
+                grace: "18%",
+                grid: { drawOnChartArea: false },
+                title: { display: true, text: "รวมทั้งปี (บาท)", font: { family: "Prompt", size: 10, weight: "bold" }, color: "#4338ca" },
+                ticks: {
+                  callback: (v) => formatMoneyShort(v) || "0",
+                  font: { family: "Prompt", size: 10.5, weight: "bold" },
+                  color: "#4338ca"
+                }
+              },
+              x: {
+                grid: { display: false },
+                ticks: {
+                  font: { family: "Prompt", size: 11.5, weight: "bold" },
+                  color: (c) => c.index === 12 ? "#4f46e5" : (c.index === curIdx ? "#1d4ed8" : "#334155")
+                }
+              }
+            };
+          } else {
+            // bahtkg or pct mode (same scale for monthly & yearly average)
+            const targetVals13 = [...monthTargetVals, yearlyTargetSummary];
+            const actualVals13 = [...monthActualVals, yearlyActualSummary];
+            const barColors13 = [...monthBarColors, yearlyActualSummary != null ? yrBarColor : "rgba(203, 213, 225, 0.2)"];
+            const borderColors13 = [...monthBorderColors, yearlyActualSummary != null ? "#f59e0b" : "#cbd5e1"];
+            const borderWidths13 = [...monthBorderWidths, yearlyActualSummary != null ? 3 : 0];
+            const isPctMode = (mode === 'pct');
+            const fmtValLabel = (v) => {
+              if (v == null || isNaN(v) || v <= 0) return "";
+              return isPctMode ? Number(v).toFixed(1) + "%" : Number(v).toFixed(3);
+            };
+
+            datasets = [
+              {
+                type: "line",
+                label: isPctMode ? "Target (100%)" : "Target (เป้าหมาย)",
+                data: targetVals13,
+                borderColor: "#2563eb",
+                backgroundColor: "#2563eb",
+                borderWidth: 2.5,
+                pointRadius: (ctx) => ctx.dataIndex === 12 ? 6 : 5,
+                pointHoverRadius: 8,
+                pointBackgroundColor: (ctx) => ctx.dataIndex === 12 ? "#f59e0b" : "#ffffff",
+                pointBorderColor: "#2563eb",
+                pointBorderWidth: 2.5,
+                tension: 0.15,
+                order: 1,
+                datalabels: {
+                  display: () => !isPctMode,
+                  align: "top",
+                  anchor: "end",
+                  offset: 6,
+                  color: "#1e40af",
+                  backgroundColor: "rgba(239, 246, 255, 0.95)",
+                  borderColor: "#93c5fd",
+                  borderWidth: 1,
+                  borderRadius: 4,
+                  padding: { top: 2, bottom: 2, left: 4, right: 4 },
+                  font: { family: "Prompt", weight: "bold", size: 10 },
+                  formatter: fmtValLabel
+                }
+              },
+              {
+                type: "bar",
+                label: isPctMode ? "% Actual (ผลงานจริง)" : "Actual (ผลงานจริง)",
+                data: actualVals13,
+                backgroundColor: barColors13,
+                borderColor: borderColors13,
+                borderWidth: borderWidths13,
+                borderRadius: 6,
+                maxBarThickness: 46,
+                order: 2,
+                datalabels: {
+                  align: (ctx) => ctx.dataIndex === 12 ? "end" : "center",
+                  anchor: (ctx) => ctx.dataIndex === 12 ? "end" : "center",
+                  offset: (ctx) => ctx.dataIndex === 12 ? 4 : 0,
+                  backgroundColor: (ctx) => ctx.dataIndex === 12 ? yrBarColor : null,
+                  borderColor: (ctx) => ctx.dataIndex === 12 ? "#f59e0b" : null,
+                  borderWidth: (ctx) => ctx.dataIndex === 12 ? 2 : 0,
+                  borderRadius: (ctx) => ctx.dataIndex === 12 ? 6 : 0,
+                  padding: (ctx) => ctx.dataIndex === 12 ? { top: 2, bottom: 2, left: 6, right: 6 } : 0,
+                  color: "#ffffff",
+                  font: { family: "Prompt", weight: "bold", size: 11 },
+                  formatter: fmtValLabel
+                }
+              }
+            ];
+
+            scalesCfg = {
+              y: {
+                beginAtZero: true,
+                grace: "18%",
+                grid: { color: "#f1f5f9", lineWidth: 1 },
+                ticks: {
+                  callback: (v) => isPctMode ? Number(v).toFixed(0) + "%" : Number(v).toFixed(3),
+                  font: { family: "Prompt", size: 11, weight: "500" },
+                  color: "#64748b"
+                }
+              },
+              x: {
+                grid: { display: false },
+                ticks: {
+                  font: { family: "Prompt", size: 11.5, weight: "bold" },
+                  color: (c) => c.index === 12 ? "#4f46e5" : (c.index === curIdx ? "#1d4ed8" : "#334155")
+                }
+              }
+            };
+          }
+
           const ctx = canvas.getContext("2d");
           costTrendCharts[cfg.key] = new Chart(ctx, {
             data: {
               labels: monthLabels,
-              datasets: [
-                {
-                  type: "line",
-                  label: "Target (เป้าหมาย)",
-                  data: targetVals,
-                  borderColor: "#2563eb",
-                  backgroundColor: "#2563eb",
-                  borderWidth: 2.5,
-                  pointRadius: 5,
-                  pointHoverRadius: 8,
-                  pointBackgroundColor: "#ffffff",
-                  pointBorderColor: "#2563eb",
-                  pointBorderWidth: 2.5,
-                  tension: 0.15,
-                  order: 1,
-                  datalabels: {
-                    align: "top",
-                    anchor: "end",
-                    offset: 6,
-                    color: "#1e40af",
-                    backgroundColor: "rgba(239, 246, 255, 0.95)",
-                    borderColor: "#93c5fd",
-                    borderWidth: 1,
-                    borderRadius: 4,
-                    padding: { top: 2, bottom: 2, left: 4, right: 4 },
-                    font: { family: "Prompt", weight: "bold", size: 10 },
-                    formatter: (v) => (v != null && !isNaN(v) && v > 0) ? v.toFixed(3) : ""
-                  }
-                },
-                {
-                  type: "bar",
-                  label: "Actual (ผลงานจริง)",
-                  data: actualVals,
-                  backgroundColor: barColors,
-                  borderColor: borderColors,
-                  borderWidth: borderWidths,
-                  borderRadius: 6,
-                  maxBarThickness: 46,
-                  order: 2,
-                  datalabels: {
-                    align: "center",
-                    anchor: "center",
-                    color: "#ffffff",
-                    font: { family: "Prompt", weight: "bold", size: 11 },
-                    formatter: (v) => (v != null && !isNaN(v) && v > 0) ? v.toFixed(3) : ""
-                  }
-                }
-              ]
+              datasets: datasets
             },
             options: {
               devicePixelRatio: Math.max(window.devicePixelRatio || 1, 3),
               responsive: true,
               maintainAspectRatio: false,
+              layout: { padding: { top: 28, right: 10, left: 6, bottom: 4 } },
               interaction: {
                 mode: "index",
                 intersect: false
@@ -2336,20 +2704,46 @@
                   padding: 10,
                   cornerRadius: 8,
                   callbacks: {
-                    title: (items) => `เดือน ${items[0].label}`,
+                    title: (items) => {
+                      const idx = items[0]?.dataIndex;
+                      return idx === 12 ? summaryLabel : `เดือน ${items[0]?.label}`;
+                    },
                     label: function(ctx) {
-                      const val = ctx.raw;
-                      const formatted = (val !== null && val !== undefined) ? Number(val).toFixed(3) : "-";
-                      return ` ${ctx.dataset.label}: ${formatted} บาท/kg`;
+                      if (ctx.raw === null || ctx.raw === undefined) return null;
+                      const val = Number(ctx.raw);
+                      if (mode === 'value') {
+                        return ` ${ctx.dataset.label}: ${Math.round(val).toLocaleString("th-TH")} บาท`;
+                      }
+                      if (mode === 'pct') {
+                        return ` ${ctx.dataset.label}: ${val.toFixed(1)}%`;
+                      }
+                      return ` ${ctx.dataset.label}: ${val.toFixed(3)} บาท/kg`;
                     },
                     afterBody: function(tooltipItems) {
-                      const idx = tooltipItems[0].dataIndex;
-                      const t = targetVals[idx];
-                      const a = actualVals[idx];
+                      const idx = tooltipItems[0]?.dataIndex;
+                      let t = null, a = null;
+                      if (idx === 12) {
+                        t = yearlyTargetSummary;
+                        a = yearlyActualSummary;
+                      } else if (idx != null) {
+                        t = monthTargetVals[idx];
+                        a = monthActualVals[idx];
+                      }
                       if (t != null && a != null) {
                         const diff = a - t;
                         const isPass = a <= t;
                         const status = isPass ? "✅ ได้ตามเป้า" : "❌ เกินเป้าหมาย";
+                        if (mode === 'value') {
+                          const diffText = (diff > 0 ? "+" : "") + Math.round(diff).toLocaleString("th-TH") + " บาท";
+                          const extraTgt = (idx === 12 && sumTvAll > 0 && sumTvYtd > 0 && sumTvAll !== sumTvYtd)
+                            ? [` Target สะสมช่วงมีผลจริง: ${Math.round(t).toLocaleString("th-TH")} บาท`, ` (Target เต็มปี 12 เดือน: ${Math.round(sumTvAll).toLocaleString("th-TH")} บาท)`]
+                            : [];
+                          return [...extraTgt, ` Diff: ${diffText}`, ` สถานะ: ${status}`];
+                        }
+                        if (mode === 'pct') {
+                          const diffText = (diff > 0 ? "+" : "") + diff.toFixed(1) + "%";
+                          return [` Diff: ${diffText}`, ` สถานะ: ${status}`];
+                        }
                         const diffText = (diff > 0 ? "+" : "") + diff.toFixed(3) + " บาท/kg";
                         return [` Diff: ${diffText}`, ` สถานะ: ${status}`];
                       }
@@ -2358,27 +2752,7 @@
                   }
                 }
               },
-              scales: {
-                y: {
-                  beginAtZero: true,
-                  grid: {
-                    color: "#f1f5f9",
-                    lineWidth: 1
-                  },
-                  ticks: {
-                    callback: (v) => Number(v).toFixed(3),
-                    font: { family: "Prompt", size: 11, weight: "500" },
-                    color: "#64748b"
-                  }
-                },
-                x: {
-                  grid: { display: false },
-                  ticks: {
-                    font: { family: "Prompt", size: 12, weight: "bold" },
-                    color: (c) => c.index === curIdx ? "#1d4ed8" : "#334155"
-                  }
-                }
-              }
+              scales: scalesCfg
             },
             plugins: (typeof ChartDataLabels !== "undefined") ? [ChartDataLabels] : []
           });

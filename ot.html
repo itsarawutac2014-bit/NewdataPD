@@ -879,13 +879,14 @@
             for (let d = 0; d < chart.data.datasets.length; d++) {
               const meta = chart.getDatasetMeta(d);
               if (!meta || meta.hidden) continue;
-              const val = Number(chart.data.datasets[d].data[i] || 0);
-              total += val;
+              const rawVal = chart.data.datasets[d].data[i];
+              if (rawVal === null || rawVal === undefined) continue;
+              const val = Number(rawVal) || 0;
               const elem = meta.data[i];
-              if (elem) {
-                xPos = elem.x;
-                if (topY === null || elem.y < topY) topY = elem.y;
-              }
+              if (!elem || elem.skip) continue;
+              total += val;
+              xPos = elem.x;
+              if (topY === null || elem.y < topY) topY = elem.y;
             }
             if (xPos !== null && topY !== null && total > 0) {
               const text = total >= 100
@@ -2006,17 +2007,24 @@
               };
             });
 
+            const tot15 = mData.reduce((s, d) => s + d.ot15, 0);
+            const tot1 = mData.reduce((s, d) => s + d.ot1, 0);
+            const tot30 = mData.reduce((s, d) => s + d.ot30, 0);
+            const totEmpOt = tot15 + tot1 + tot30;
+            const mCount = mData.length;
+
             lastLeftChartConfig = {
               titleText: `แนวโน้ม OT รายเดือน — ${pLabel}`,
-              subtitleText: 'แยกตาม OT 1.5 / OT 1.0 / OT 3.0 ปี 2569',
+              subtitleText: 'แยกตาม OT 1.5 / OT 1.0 / OT 3.0 ปี 2569 พร้อมรวมทั้งปี',
               config: {
                 type: 'bar',
                 data: {
-                  labels: mData.map(d => SHORT_TO_LABEL[d.m]),
+                  labels: [...mData.map(d => SHORT_TO_LABEL[d.m]), 'รวมทั้งปี'],
                   datasets: [
-                    { label: 'OT 1.5 (ชม.)', data: mData.map(d => Number(d.ot15.toFixed(2))), backgroundColor: '#2563eb', stack: 'hrs', borderRadius: 4, datalabels: { display: false } },
-                    { label: 'OT 1.0 (ชม.)', data: mData.map(d => Number(d.ot1.toFixed(2))), backgroundColor: '#10b981', stack: 'hrs', borderRadius: 4, datalabels: { display: false } },
-                    { label: 'OT 3.0 (ชม.)', data: mData.map(d => Number(d.ot30.toFixed(2))), backgroundColor: '#f59e0b', stack: 'hrs', borderRadius: 4, datalabels: { display: false } }
+                    { label: 'OT 1.5 (ชม.)', data: [...mData.map(d => Number(d.ot15.toFixed(2))), null], backgroundColor: '#2563eb', stack: 'hrs', yAxisID: 'y', skipNull: true, borderRadius: 4, datalabels: { display: false } },
+                    { label: 'OT 1.0 (ชม.)', data: [...mData.map(d => Number(d.ot1.toFixed(2))), null], backgroundColor: '#10b981', stack: 'hrs', yAxisID: 'y', skipNull: true, borderRadius: 4, datalabels: { display: false } },
+                    { label: 'OT 3.0 (ชม.)', data: [...mData.map(d => Number(d.ot30.toFixed(2))), null], backgroundColor: '#f59e0b', stack: 'hrs', yAxisID: 'y', skipNull: true, borderRadius: 4, datalabels: { display: false } },
+                    { label: 'รวมทั้งปี (ชม.)', data: [...Array(mCount).fill(null), Number(totEmpOt.toFixed(1))], backgroundColor: '#4f46e5', borderColor: '#f59e0b', borderWidth: 2.5, stack: 'totalYearly', yAxisID: 'yTotal', skipNull: true, borderRadius: 5, datalabels: { display: false } }
                   ]
                 },
                 options: {
@@ -2024,9 +2032,15 @@
                   maintainAspectRatio: false,
                   layout: { padding: { top: 28, right: 8, left: 4, bottom: 2 } },
                   onClick: (_, elements) => {
-                    if (elements && elements.length > 0 && mData[elements[0].index]) {
-                      document.getElementById('ot-filter-month').value = String(mData[elements[0].index].m);
-                      onOtFilterChange();
+                    if (elements && elements.length > 0) {
+                      const idx = elements[0].index;
+                      if (idx === mCount) {
+                        document.getElementById('ot-filter-month').value = '0';
+                        onOtFilterChange();
+                      } else if (mData[idx]) {
+                        document.getElementById('ot-filter-month').value = String(mData[idx].m);
+                        onOtFilterChange();
+                      }
                     }
                   },
                   plugins: {
@@ -2040,6 +2054,11 @@
                       callbacks: {
                         footer: (items) => {
                           const i = items[0]?.dataIndex;
+                          if (i === mCount) {
+                            const sumEarly = mData.reduce((s, d) => s + d.early, 0);
+                            const sumExtra = mData.reduce((s, d) => s + d.extra, 0);
+                            return `รวมทั้งปี — ออกโอ: ${sumEarly} ครั้ง | เข้าทำโอเพิ่ม: ${sumExtra} ครั้ง`;
+                          }
                           if (i === undefined || !mData[i]) return '';
                           return `ออกโอ: ${mData[i].early} ครั้ง | เข้าทำโอเพิ่ม: ${mData[i].extra} ครั้ง`;
                         }
@@ -2047,8 +2066,15 @@
                     }
                   },
                   scales: {
-                    x: { stacked: true, ticks: { font: { family: 'Prompt', weight: '700', size: 11 } } },
-                    y: { stacked: true, beginAtZero: true, grace: '14%' }
+                    x: {
+                      stacked: true,
+                      ticks: {
+                        font: { family: 'Prompt', weight: '700', size: 11 },
+                        color: (c) => c.index === mCount ? '#4f46e5' : '#334155'
+                      }
+                    },
+                    y: { stacked: true, beginAtZero: true, grace: '14%' },
+                    yTotal: { type: 'linear', position: 'right', display: false, beginAtZero: true, grace: '16%' }
                   }
                 }
               }
@@ -2086,27 +2112,33 @@
             };
           });
 
+          const yearlyTotalOt = monthlySeries.reduce((s, d) => s + d.totalOt, 0);
+          const yearlyEarly = monthlySeries.reduce((s, d) => s + d.earlyCount, 0);
+          const yearlyExtra = monthlySeries.reduce((s, d) => s + d.extraCount, 0);
+          const mCountRight = monthlySeries.length;
+
           const rightMachineLabel = filters.machine === 'ALL' ? 'BHS + YUELI' : filters.machine;
           lastRightChartConfig = {
             titleText: 'แนวโน้ม OT รายเดือน (ชั่วโมง OT เทียบ ออกโอ & เข้าทำโอเพิ่ม)',
-            subtitleText: filters.employee === 'ALL' ? `ภาพรวมพนักงาน ${rightMachineLabel} ที่แสดงผล` : stripThaiTitle(filters.employee),
+            subtitleText: (filters.employee === 'ALL' ? `ภาพรวมพนักงาน ${rightMachineLabel} ที่แสดงผล` : stripThaiTitle(filters.employee)) + ' พร้อมแท่งรวมทั้งปี',
             config: {
               type: 'bar',
               data: {
-                labels: monthlySeries.map(d => SHORT_TO_LABEL[d.m]),
+                labels: [...monthlySeries.map(d => SHORT_TO_LABEL[d.m]), 'รวมทั้งปี'],
                 datasets: [
                   {
                     type: 'bar',
                     label: 'ชั่วโมง OT รวม',
-                    data: monthlySeries.map(d => Number(d.totalOt.toFixed(1))),
-                    backgroundColor: monthlySeries.map(d => d.m === filters.month ? '#ea580c' : 'rgba(249, 115, 22, 0.35)'),
+                    data: [...monthlySeries.map(d => Number(d.totalOt.toFixed(1))), null],
+                    backgroundColor: [...monthlySeries.map(d => d.m === filters.month ? '#ea580c' : 'rgba(249, 115, 22, 0.35)'), null],
                     borderColor: '#ea580c',
                     borderWidth: 1.5,
                     borderRadius: 6,
                     yAxisID: 'y',
+                    skipNull: true,
                     order: 2,
                     datalabels: {
-                      display: (ctx) => Number(ctx.dataset.data[ctx.dataIndex] || 0) > 0,
+                      display: (ctx) => ctx.dataset.data[ctx.dataIndex] !== null && Number(ctx.dataset.data[ctx.dataIndex] || 0) > 0,
                       anchor: 'end',
                       align: 'top',
                       offset: 2,
@@ -2116,9 +2148,36 @@
                     }
                   },
                   {
+                    type: 'bar',
+                    label: 'ชั่วโมง OT รวมทั้งปี',
+                    data: [...Array(mCountRight).fill(null), Number(yearlyTotalOt.toFixed(1))],
+                    backgroundColor: '#c2410c',
+                    borderColor: '#f59e0b',
+                    borderWidth: 2.5,
+                    borderRadius: 6,
+                    yAxisID: 'yTotal',
+                    skipNull: true,
+                    order: 2,
+                    datalabels: {
+                      clip: false,
+                      display: (ctx) => ctx.dataset.data[ctx.dataIndex] !== null && Number(ctx.dataset.data[ctx.dataIndex] || 0) > 0,
+                      anchor: 'end',
+                      align: 'top',
+                      offset: 3,
+                      backgroundColor: '#c2410c',
+                      borderColor: '#f59e0b',
+                      borderWidth: 1.5,
+                      borderRadius: 6,
+                      padding: { top: 2, bottom: 2, left: 5, right: 5 },
+                      color: '#ffffff',
+                      font: { family: 'Prompt', weight: '900', size: 10.5 },
+                      formatter: (v) => v >= 1000 ? `${(v / 1000).toFixed(2)}k` : Math.round(v)
+                    }
+                  },
+                  {
                     type: 'line',
                     label: 'ออกโอ (ครั้ง)',
-                    data: monthlySeries.map(d => d.earlyCount),
+                    data: [...monthlySeries.map(d => d.earlyCount), null],
                     borderColor: '#e11d48',
                     backgroundColor: '#e11d48',
                     borderWidth: 2.5,
@@ -2127,7 +2186,7 @@
                     yAxisID: 'y1',
                     order: 1,
                     datalabels: {
-                      display: true,
+                      display: (ctx) => ctx.dataset.data[ctx.dataIndex] !== null,
                       anchor: 'center',
                       align: 'top',
                       offset: 6,
@@ -2143,7 +2202,7 @@
                   {
                     type: 'line',
                     label: 'เข้าทำโอเพิ่ม (ครั้ง)',
-                    data: monthlySeries.map(d => d.extraCount),
+                    data: [...monthlySeries.map(d => d.extraCount), null],
                     borderColor: '#7c3aed',
                     backgroundColor: '#7c3aed',
                     borderWidth: 2.5,
@@ -2152,7 +2211,7 @@
                     yAxisID: 'y1',
                     order: 0,
                     datalabels: {
-                      display: true,
+                      display: (ctx) => ctx.dataset.data[ctx.dataIndex] !== null,
                       anchor: 'center',
                       align: 'bottom',
                       offset: 6,
@@ -2172,17 +2231,39 @@
                 maintainAspectRatio: false,
                 layout: { padding: { top: 30, right: 8, left: 4, bottom: 4 } },
                 onClick: (_, elements) => {
-                  if (elements && elements.length > 0 && monthlySeries[elements[0].index]) {
-                    document.getElementById('ot-filter-month').value = String(monthlySeries[elements[0].index].m);
-                    onOtFilterChange();
+                  if (elements && elements.length > 0) {
+                    const idx = elements[0].index;
+                    if (idx === mCountRight) {
+                      document.getElementById('ot-filter-month').value = '0';
+                      onOtFilterChange();
+                    } else if (monthlySeries[idx]) {
+                      document.getElementById('ot-filter-month').value = String(monthlySeries[idx].m);
+                      onOtFilterChange();
+                    }
                   }
                 },
                 plugins: {
                   otStackedTotalLabels: { enabled: false },
-                  legend: { position: 'top', labels: { font: { family: 'Prompt', weight: '700', size: 11 } } }
+                  legend: { position: 'top', labels: { font: { family: 'Prompt', weight: '700', size: 11 } } },
+                  tooltip: {
+                    callbacks: {
+                      afterBody: (items) => {
+                        const idx = items[0]?.dataIndex;
+                        if (idx === mCountRight) {
+                          return `รวมออกโอทั้งปี: ${yearlyEarly} ครั้ง | รวมเข้าทำโอเพิ่มทั้งปี: ${yearlyExtra} ครั้ง`;
+                        }
+                        return '';
+                      }
+                    }
+                  }
                 },
                 scales: {
-                  x: { ticks: { font: { family: 'Prompt', weight: '700', size: 11 } } },
+                  x: {
+                    ticks: {
+                      font: { family: 'Prompt', weight: '700', size: 11 },
+                      color: (c) => c.index === mCountRight ? '#c2410c' : '#334155'
+                    }
+                  },
                   y: {
                     type: 'linear',
                     position: 'left',
@@ -2197,6 +2278,13 @@
                     grace: '22%',
                     grid: { drawOnChartArea: false },
                     title: { display: true, text: 'จำนวนครั้ง', font: { family: 'Prompt', weight: '700', size: 10 } }
+                  },
+                  yTotal: {
+                    type: 'linear',
+                    position: 'right',
+                    display: false,
+                    beginAtZero: true,
+                    grace: '18%'
                   }
                 }
               }
@@ -2652,14 +2740,17 @@
               ot30: rows.reduce((s, r) => s + r.ot30, 0)
             };
           });
+          const mTotal = mSeries.reduce((s, d) => s + d.ot15 + d.ot1 + d.ot30, 0);
+          const mLen = mSeries.length;
           modalChartInstance = new Chart(mCtx, {
             type: 'bar',
             data: {
-              labels: mSeries.map(d => SHORT_TO_LABEL[d.m]),
+              labels: [...mSeries.map(d => SHORT_TO_LABEL[d.m]), 'รวมทั้งปี'],
               datasets: [
-                { label: 'OT 1.5 (ชม.)', data: mSeries.map(d => Number(d.ot15.toFixed(1))), backgroundColor: '#2563eb', stack: 'm', borderRadius: 4, datalabels: { display: false } },
-                { label: 'OT 1.0 (ชม.)', data: mSeries.map(d => Number(d.ot1.toFixed(1))), backgroundColor: '#10b981', stack: 'm', borderRadius: 4, datalabels: { display: false } },
-                { label: 'OT 3.0 (ชม.)', data: mSeries.map(d => Number(d.ot30.toFixed(1))), backgroundColor: '#f59e0b', stack: 'm', borderRadius: 4, datalabels: { display: false } }
+                { label: 'OT 1.5 (ชม.)', data: [...mSeries.map(d => Number(d.ot15.toFixed(1))), null], backgroundColor: '#2563eb', stack: 'm', yAxisID: 'y', skipNull: true, borderRadius: 4, datalabels: { display: false } },
+                { label: 'OT 1.0 (ชม.)', data: [...mSeries.map(d => Number(d.ot1.toFixed(1))), null], backgroundColor: '#10b981', stack: 'm', yAxisID: 'y', skipNull: true, borderRadius: 4, datalabels: { display: false } },
+                { label: 'OT 3.0 (ชม.)', data: [...mSeries.map(d => Number(d.ot30.toFixed(1))), null], backgroundColor: '#f59e0b', stack: 'm', yAxisID: 'y', skipNull: true, borderRadius: 4, datalabels: { display: false } },
+                { label: 'รวมทั้งปี (ชม.)', data: [...Array(mLen).fill(null), Number(mTotal.toFixed(1))], backgroundColor: '#4f46e5', borderColor: '#f59e0b', borderWidth: 2, stack: 'mTotal', yAxisID: 'yTotal', skipNull: true, borderRadius: 5, datalabels: { display: false } }
               ]
             },
             options: {
@@ -2671,8 +2762,15 @@
                 legend: { position: 'top', labels: { font: { family: 'Prompt', weight: '700', size: 10 } } }
               },
               scales: {
-                x: { stacked: true, ticks: { font: { family: 'Prompt', weight: '700', size: 10 } } },
-                y: { stacked: true, beginAtZero: true, grace: '15%' }
+                x: {
+                  stacked: true,
+                  ticks: {
+                    font: { family: 'Prompt', weight: '700', size: 10 },
+                    color: (c) => c.index === mLen ? '#4f46e5' : '#334155'
+                  }
+                },
+                y: { stacked: true, beginAtZero: true, grace: '15%' },
+                yTotal: { type: 'linear', position: 'right', display: false, beginAtZero: true, grace: '16%' }
               }
             }
           });

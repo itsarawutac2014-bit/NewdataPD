@@ -1597,9 +1597,12 @@
             </span>
             กราฟแนวโน้ม % Waste รายเดือน/รายปี (<span id="yearly-chart-machine-name">BHS</span>)
           </h3>
-          <p class="text-xs text-slate-500 mt-0.5">ภาพรวม % ของเสียสะสมรายเดือน 12 เดือน (ม.ค. - ธ.ค. 2026) เทียบกับ Target 5.00%</p>
+          <p class="text-xs text-slate-500 mt-0.5">ภาพรวม % ของเสียสะสมรายเดือน 12 เดือน พร้อมแท่งเฉลี่ยทั้งปี (ม.ค. - ธ.ค. 2026) เทียบกับ Target 5.00%</p>
         </div>
         <div data-html2canvas-ignore="true" class="flex items-center gap-2.5 flex-wrap">
+          <span id="yearly-chart-avg-badge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-black bg-indigo-50 text-indigo-800 border border-indigo-200">
+            เฉลี่ยทั้งปี: --%
+          </span>
           <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">
             <span class="w-2 h-2 rounded-full bg-amber-500"></span> Target: 5.00%
           </span>
@@ -4348,6 +4351,7 @@
           let hasData = false;
           let p = 0;
           let k = 0;
+          let conVal = 0;
 
           // 1. ตรวจสอบว่าเดือนนี้มีข้อมูลการผลิตจริงหรือไม่
           const yItem = (currentYearlyTrend || []).find(y => Number(y.month) === mNum);
@@ -4366,9 +4370,11 @@
             if (hasData) {
               p = avgPct;
               k = totKg;
+              conVal = Number(summary?.consumption) || Number(yItem?.consumption) || 0;
             }
           } else if (hasCachedProduction) {
             hasData = true;
+            conVal = Number(cachedMonth.summary?.consumption) || Number(yItem?.consumption) || 0;
             if (isAll) {
               p = cachedMonth.summary?.allWaste || 0;
               k = cachedMonth.weightSummary?.totalAll || 0;
@@ -4378,6 +4384,7 @@
             }
           } else if (hasYearlyProduction) {
             hasData = true;
+            conVal = Number(yItem.consumption) || 0;
             if (isAll) {
               p = Number(yItem.wastePct) || 0;
               k = Number(yItem.wasteKg) || 0;
@@ -4391,21 +4398,76 @@
           // ถ้ามีข้อมูลจริงถึงจะนำมาแสดงในกราฟ
           if (hasData) {
             chartLabels.push(lbl);
-            trendPoints.push({ label: `${lbl} 2026`, pct: p, kg: k });
+            trendPoints.push({ label: `${lbl} 2026`, pct: p, kg: k, con: conVal });
           }
         });
 
         const vals = trendPoints.map(t => isPct ? t.pct : t.kg);
         const chosenColor = currentTrendLineColor || (colDef ? colDef.color : '#2563eb');
         const bgColors = vals.map(v => v <= tgtVal ? chosenColor : '#ef4444');
+        const borderColors = vals.map(() => 'transparent');
+        const borderWidths = vals.map(() => 0);
 
-        barDatasets = [{
-          label: isPct ? (isAll ? '% รวมของเสียรายเดือน' : `% ${colDef.label}`) : `${isAll ? 'ของเสียรวม' : colDef.label} (กก.)`,
-          data: vals,
-          backgroundColor: bgColors,
-          borderRadius: 6,
-          maxBarThickness: 48
-        }];
+        if (trendPoints.length > 0) {
+          const sumKg = trendPoints.reduce((s, t) => s + (Number(t.kg) || 0), 0);
+          const sumCon = trendPoints.reduce((s, t) => s + (Number(t.con) || 0), 0);
+          const posPcts = trendPoints.map(t => Number(t.pct) || 0).filter(v => v > 0);
+          const yearlyAvgPct = sumCon > 0
+            ? parseFloat(((sumKg / sumCon) * 100).toFixed(2))
+            : (posPcts.length > 0 ? parseFloat((posPcts.reduce((a, b) => a + b, 0) / posPcts.length).toFixed(2)) : 0);
+
+          if (isPct) {
+            chartLabels.push('เฉลี่ยทั้งปี');
+            vals.push(yearlyAvgPct);
+            bgColors.push(yearlyAvgPct <= tgtVal ? '#047857' : '#b91c1c');
+            borderColors.push('#f59e0b');
+            borderWidths.push(3);
+
+            barDatasets = [{
+              label: isAll ? '% รวมของเสียรายเดือน' : `% ${colDef.label}`,
+              data: vals,
+              backgroundColor: bgColors,
+              borderColor: borderColors,
+              borderWidth: borderWidths,
+              borderRadius: 6,
+              maxBarThickness: 48
+            }];
+          } else {
+            chartLabels.push('รวมทั้งปี');
+            barDatasets = [
+              {
+                label: `${isAll ? 'ของเสียรวม' : colDef.label} (กก.)`,
+                data: [...vals, null],
+                backgroundColor: [...bgColors, null],
+                borderColor: [...borderColors, null],
+                borderWidth: [...borderWidths, 0],
+                borderRadius: 6,
+                maxBarThickness: 48,
+                yAxisID: 'y',
+                skipNull: true
+              },
+              {
+                label: 'รวมทั้งปี (กก.)',
+                data: [...Array(vals.length).fill(null), Math.round(sumKg)],
+                backgroundColor: '#4f46e5',
+                borderColor: '#f59e0b',
+                borderWidth: 3,
+                borderRadius: 6,
+                maxBarThickness: 54,
+                yAxisID: 'yTotal',
+                skipNull: true
+              }
+            ];
+          }
+        } else {
+          barDatasets = [{
+            label: isPct ? (isAll ? '% รวมของเสียรายเดือน' : `% ${colDef.label}`) : `${isAll ? 'ของเสียรวม' : colDef.label} (กก.)`,
+            data: vals,
+            backgroundColor: bgColors,
+            borderRadius: 6,
+            maxBarThickness: 48
+          }];
+        }
       }
 
       // ==========================================
@@ -4414,6 +4476,51 @@
       try {
         const barPlugins = [];
         if (typeof ChartDataLabels !== 'undefined') barPlugins.push(ChartDataLabels);
+        const useStacked = isAll && currentGranularityView !== 'monthly';
+        const hasMonthlyTotalDualAxis = currentGranularityView === 'monthly' && !isPct && barDatasets.length === 2;
+        const barScales = {
+          x: {
+            stacked: useStacked,
+            grid: { display: false },
+            ticks: {
+              font: { family: "'Prompt', sans-serif", size: 10, weight: 'bold' },
+              color: function(ctx) {
+                const lbl = ctx.tick?.label;
+                return (lbl === 'เฉลี่ยทั้งปี' || lbl === 'รวมทั้งปี') ? '#1d4ed8' : '#334155';
+              }
+            }
+          },
+          y: {
+            stacked: useStacked,
+            beginAtZero: true,
+            grid: { color: '#f1f5f9' },
+            ticks: {
+              font: { family: "'Prompt', sans-serif", size: 10 },
+              callback: function(v) {
+                const num = Number(v);
+                if (isNaN(num)) return v;
+                return isPct ? `${num}%` : `${num.toLocaleString()}`;
+              }
+            }
+          }
+        };
+        if (hasMonthlyTotalDualAxis) {
+          barScales.yTotal = {
+            position: 'right',
+            beginAtZero: true,
+            grace: '20%',
+            grid: { drawOnChartArea: false },
+            title: { display: true, text: 'รวมทั้งปี (กก.)', font: { family: "'Prompt', sans-serif", size: 10, weight: 'bold' }, color: '#4338ca' },
+            ticks: {
+              font: { family: "'Prompt', sans-serif", size: 10, weight: 'bold' },
+              color: '#4338ca',
+              callback: function(v) {
+                const num = Number(v);
+                return isNaN(num) ? v : num.toLocaleString();
+              }
+            }
+          };
+        }
 
         filterWasteChartInstance = safeCreateChart(chartEl, {
           type: 'bar',
@@ -4429,7 +4536,7 @@
             layout: { padding: { top: 35, left: 10, right: 25, bottom: 10 } },
             plugins: {
               legend: {
-                display: isAll,
+                display: useStacked || hasMonthlyTotalDualAxis,
                 position: 'top',
                 labels: { font: { family: "'Prompt', sans-serif", size: 10, weight: 'bold' }, boxWidth: 12, padding: 8 }
               },
@@ -4441,6 +4548,7 @@
                 cornerRadius: 8,
                 callbacks: {
                   label: function(ctx) {
+                    if (ctx.raw === null || ctx.raw === undefined) return null;
                     const val = Number(ctx.raw) || 0;
                     const lbl = ctx.dataset.label || '';
                     return isPct ? ` ${lbl}: ${val.toFixed(2)}%` : ` ${lbl}: ${Number(Math.round(val)).toLocaleString()} กก.`;
@@ -4450,19 +4558,22 @@
               datalabels: {
                 clip: false,
                 display: function(ctx) {
-                  if (isAll) return ctx.datasetIndex === barDatasets.length - 1;
-                  return Number(ctx.dataset.data[ctx.dataIndex]) > 0;
+                  if (useStacked) return ctx.datasetIndex === barDatasets.length - 1;
+                  const val = ctx.dataset.data[ctx.dataIndex];
+                  return val !== null && val !== undefined && Number(val) > 0;
                 },
                 anchor: 'end',
                 align: 'top',
                 offset: 3,
                 font: { family: "'Prompt', sans-serif", size: 9.5, weight: 'bold' },
                 color: function(ctx) {
+                  const lbl = ctx.chart?.data?.labels?.[ctx.dataIndex];
+                  if (lbl === 'รวมทั้งปี') return '#4338ca';
                   const val = Number(ctx.dataset.data[ctx.dataIndex]) || 0;
                   return (isPct && val > tgtVal) ? '#b91c1c' : '#1e293b';
                 },
                 formatter: function(val, ctx) {
-                  if (isAll) {
+                  if (useStacked) {
                     let sum = 0;
                     for (let i = 0; i < barDatasets.length; i++) sum += Number(barDatasets[i].data[ctx.dataIndex]) || 0;
                     return isPct ? `${sum.toFixed(2)}%` : `${Number(Math.round(sum)).toLocaleString()}`;
@@ -4472,26 +4583,7 @@
                 }
               }
             },
-            scales: {
-              x: {
-                stacked: isAll,
-                grid: { display: false },
-                ticks: { font: { family: "'Prompt', sans-serif", size: 10, weight: 'bold' } }
-              },
-              y: {
-                stacked: isAll,
-                beginAtZero: true,
-                grid: { color: '#f1f5f9' },
-                ticks: {
-                  font: { family: "'Prompt', sans-serif", size: 10 },
-                  callback: function(v) { 
-                    const num = Number(v);
-                    if (isNaN(num)) return v;
-                    return isPct ? `${num}%` : `${num.toLocaleString()}`; 
-                  }
-                }
-              }
-            }
+            scales: barScales
           }
         }, filterWasteChartInstance);
       } catch (errBar) {
@@ -5301,22 +5393,54 @@
       const filteredYearlyData = dataToUse.filter(d => (Number(d.consumption) > 0 || Number(d.output) > 0 || Number(d.daysCount) > 0 || Number(d.wasteKg) > 0 || Number(d.wastePct) > 0));
       const finalYearlyData = filteredYearlyData.length > 0 ? filteredYearlyData : dataToUse;
 
-      const labels = finalYearlyData.map(d => d.label);
-      const values = finalYearlyData.map(d => d.wastePct || 0);
+      // คำนวณค่าเฉลี่ย % Waste ทั้งปี (ถ่วงน้ำหนักตาม Consumption จริง)
+      let sumCon = 0, sumWasteKg = 0;
+      const nonZeroPcts = [];
+      finalYearlyData.forEach(d => {
+        const c = Number(d.consumption) || 0;
+        const w = Number(d.wasteKg) || 0;
+        const p = Number(d.wastePct) || 0;
+        if (c > 0) { sumCon += c; sumWasteKg += w; }
+        if (p > 0) nonZeroPcts.push(p);
+      });
+      const yearlyAvgPct = sumCon > 0
+        ? parseFloat(((sumWasteKg / sumCon) * 100).toFixed(2))
+        : (nonZeroPcts.length > 0 ? parseFloat((nonZeroPcts.reduce((a, b) => a + b, 0) / nonZeroPcts.length).toFixed(2)) : 0);
+
+      const avgBadge = document.getElementById('yearly-chart-avg-badge');
+      if (avgBadge) {
+        const isPassAvg = yearlyAvgPct <= TARGETS.allWaste;
+        avgBadge.className = isPassAvg
+          ? 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-black bg-emerald-50 text-emerald-800 border border-emerald-200'
+          : 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-black bg-rose-50 text-rose-800 border border-rose-200';
+        avgBadge.textContent = `เฉลี่ยทั้งปี: ${yearlyAvgPct.toFixed(2)}%`;
+      }
+
+      const chartItems = [...finalYearlyData];
+      if (yearlyAvgPct > 0 || finalYearlyData.length > 0) {
+        chartItems.push({ label: 'เฉลี่ยทั้งปี', wastePct: yearlyAvgPct, consumption: sumCon, wasteKg: sumWasteKg, isYearlyAvg: true });
+      }
+
+      const labels = chartItems.map(d => d.label);
+      const values = chartItems.map(d => d.wastePct || 0);
 
       // คำนวณความสูงแกน Y ให้พ้นหัวตัวเลข DataLabels สวยงาม
       const maxVal = Math.max(...values, TARGETS.allWaste, 8);
       const ySuggestedMax = Math.ceil(maxVal * 1.18);
 
-      const backgroundColors = values.map(v => {
+      const backgroundColors = values.map((v, idx) => {
+        if (chartItems[idx]?.isYearlyAvg) return (v <= TARGETS.allWaste) ? '#047857' : '#b91c1c';
         if (v === 0) return '#e2e8f0';
         return (v <= TARGETS.allWaste) ? '#22c55e' : '#ef4444';
       });
 
-      const borderColors = values.map(v => {
+      const borderColors = values.map((v, idx) => {
+        if (chartItems[idx]?.isYearlyAvg) return '#f59e0b';
         if (v === 0) return '#cbd5e1';
         return (v <= TARGETS.allWaste) ? '#16a34a' : '#dc2626';
       });
+
+      const borderWidths = chartItems.map(item => item?.isYearlyAvg ? 3.5 : 2);
 
       const chartPlugins = [];
       if (typeof ChartDataLabels !== 'undefined') {
@@ -5333,7 +5457,7 @@
             data: values,
             backgroundColor: backgroundColors,
             borderColor: borderColors,
-            borderWidth: 2,
+            borderWidth: borderWidths,
             borderRadius: 8,
             maxBarThickness: 72,
             barPercentage: 0.84,
@@ -5358,11 +5482,15 @@
               callbacks: {
                 label: function(context) {
                   const idx = context.dataIndex;
-                  const item = dataToUse[idx];
+                  const item = chartItems[idx] || {};
                   const val = context.raw;
                   if (val === 0) return ' ไม่มีข้อมูล';
                   const status = val <= TARGETS.allWaste ? 'ได้เป้า ✅' : 'เกินเป้า ❌';
-                  const kg = item.wasteKg ? ` (Waste: ${Number(item.wasteKg).toLocaleString()} กก.)` : '';
+                  const kg = item.wasteKg ? ` (Waste: ${Number(Math.round(item.wasteKg)).toLocaleString()} กก.)` : '';
+                  if (item.isYearlyAvg) {
+                    const conTxt = item.consumption ? ` • Con: ${Number(Math.round(item.consumption)).toLocaleString()} กก.` : '';
+                    return ` เฉลี่ยทั้งปี: ${val.toFixed(2)}% [${status}]${kg}${conTxt}`;
+                  }
                   return ` % Waste: ${val.toFixed(2)}% [${status}]${kg}`;
                 }
               }
@@ -5377,10 +5505,14 @@
               },
               backgroundColor: function(context) {
                 const val = context.dataset.data[context.dataIndex];
+                if (chartItems[context.dataIndex]?.isYearlyAvg) {
+                  return (val <= TARGETS.allWaste) ? '#047857' : '#b91c1c';
+                }
                 return val > 0 ? '#ffffff' : null;
               },
               borderColor: function(context) {
                 const val = context.dataset.data[context.dataIndex];
+                if (chartItems[context.dataIndex]?.isYearlyAvg) return '#f59e0b';
                 if (val === 0) return null;
                 return (val <= TARGETS.allWaste) ? '#16a34a' : '#dc2626';
               },
@@ -5389,6 +5521,7 @@
               padding: { top: 4, bottom: 4, left: 8, right: 8 },
               color: function(context) {
                 const val = context.dataset.data[context.dataIndex];
+                if (chartItems[context.dataIndex]?.isYearlyAvg) return '#ffffff';
                 if (val === 0) return '#94a3b8';
                 return (val <= TARGETS.allWaste) ? '#15803d' : '#b91c1c';
               },
@@ -5408,7 +5541,7 @@
                   borderWidth: 2.5,
                   borderDash: [8, 6],
                   label: {
-                    display: true,
+                    display: false,
                     content: `Target ${TARGETS.allWaste.toFixed(2)}%`,
                     position: 'end',
                     backgroundColor: 'rgba(245, 158, 11, 0.95)',
@@ -5436,7 +5569,9 @@
               grid: { display: false },
               ticks: {
                 font: { family: "'Prompt', sans-serif", size: 14, weight: 'bold' },
-                color: '#0f172a'
+                color: function(ctx) {
+                  return ctx.tick?.label === 'เฉลี่ยทั้งปี' ? '#1d4ed8' : '#0f172a';
+                }
               }
             }
           }
@@ -5485,7 +5620,9 @@
         chartData4K.datasets[0].barPercentage = 0.82;
         chartData4K.datasets[0].categoryPercentage = 0.88;
         chartData4K.datasets[0].borderRadius = 16;
-        chartData4K.datasets[0].borderWidth = 4;
+        chartData4K.datasets[0].borderWidth = Array.isArray(chartData4K.datasets[0].borderWidth)
+          ? chartData4K.datasets[0].borderWidth.map(w => Math.round(w * 2))
+          : 4;
       }
 
       const ctx4K = chartCanvas4K.getContext('2d');
@@ -5513,10 +5650,14 @@
               },
               backgroundColor: function(context) {
                 const val = context.dataset.data[context.dataIndex];
+                const isYearlyAvg = context.chart.data.labels[context.dataIndex] === 'เฉลี่ยทั้งปี';
+                if (isYearlyAvg) return (val <= TARGETS.allWaste) ? '#047857' : '#b91c1c';
                 return val > 0 ? '#ffffff' : null;
               },
               borderColor: function(context) {
                 const val = context.dataset.data[context.dataIndex];
+                const isYearlyAvg = context.chart.data.labels[context.dataIndex] === 'เฉลี่ยทั้งปี';
+                if (isYearlyAvg) return '#f59e0b';
                 if (val === 0) return null;
                 return (val <= TARGETS.allWaste) ? '#16a34a' : '#dc2626';
               },
@@ -5525,6 +5666,8 @@
               padding: { top: 10, bottom: 10, left: 26, right: 26 },
               color: function(context) {
                 const val = context.dataset.data[context.dataIndex];
+                const isYearlyAvg = context.chart.data.labels[context.dataIndex] === 'เฉลี่ยทั้งปี';
+                if (isYearlyAvg) return '#ffffff';
                 if (val === 0) return '#94a3b8';
                 return (val <= TARGETS.allWaste) ? '#15803d' : '#b91c1c';
               },
@@ -5544,7 +5687,7 @@
                   borderWidth: 7,
                   borderDash: [18, 14],
                   label: {
-                    display: true,
+                    display: false,
                     content: `Target ${TARGETS.allWaste.toFixed(2)}%`,
                     position: 'end',
                     backgroundColor: 'rgba(245, 158, 11, 0.95)',
@@ -5573,7 +5716,9 @@
               grid: { display: false },
               ticks: {
                 font: { family: "'Prompt', sans-serif", size: 40, weight: '900' },
-                color: '#0f172a',
+                color: function(ctx) {
+                  return ctx.tick?.label === 'เฉลี่ยทั้งปี' ? '#1d4ed8' : '#0f172a';
+                },
                 padding: 20
               }
             }
@@ -5612,7 +5757,7 @@
       // วาดคำบรรยายและวันที่ออกรายงาน
       expCtx.fillStyle = '#64748b';
       expCtx.font = "500 34px 'Prompt', 'Sarabun', sans-serif";
-      expCtx.fillText(`ภาพรวม 12 เดือน (มกราคม - ธันวาคม 2026) เทียบกับ Target 5.00%  •  เครื่องจักร: ${currentMachine}  •  บันทึกข้อมูลเมื่อ: ${dateStr}`, paddingX, paddingTop + 125);
+      expCtx.fillText(`ภาพรวม 12 เดือน (มกราคม - ธันวาคม 2026) พร้อมค่าเฉลี่ยทั้งปี เทียบกับ Target 5.00%  •  เครื่องจักร: ${currentMachine}  •  บันทึกข้อมูลเมื่อ: ${dateStr}`, paddingX, paddingTop + 125);
 
       // วาด Badge "4K ULTRA HD" และ Target
       const badgeText = "4K ULTRA HD • 3840 × 2160";
@@ -6431,6 +6576,9 @@
       let barValues = [];
       let trendPoints = []; // { label, pct, kg }
 
+      let sumConAll = 0;
+      let sumOutAll = 0;
+
       if (currentWasteAllGranularity === 'daily') {
         // รายวัน 1..31
         labels = data.map(d => {
@@ -6492,6 +6640,8 @@
             let o = Number(yItem.output) || 0;
             let wKg = c - o;
             let pct = c > 0 ? Number(((wKg / c) * 100).toFixed(2)) : (Number(yItem.wastePct) || 0);
+            sumConAll += c;
+            sumOutAll += o;
 
             labels.push(lbl);
             barValues.push(pct);
@@ -6500,8 +6650,22 @@
         });
       }
 
+      let barLabels = [...labels];
+      let barVals = [...barValues];
+      let barTrendPoints = [...trendPoints];
+
+      if (currentWasteAllGranularity === 'monthly' && barVals.length > 0) {
+        const yearlyKg = sumConAll - sumOutAll;
+        const yearlyPct = sumConAll > 0
+          ? Number(((yearlyKg / sumConAll) * 100).toFixed(2))
+          : Number((barVals.reduce((a, b) => a + b, 0) / barVals.length).toFixed(2));
+        barLabels.push('เฉลี่ยทั้งปี');
+        barVals.push(yearlyPct);
+        barTrendPoints.push({ label: 'เฉลี่ยทั้งปี', pct: yearlyPct, kg: yearlyKg, isYearlyAvg: true });
+      }
+
       // 1. เรนเดอร์ Bar Chart
-      renderWasteAllBarChart(labels, barValues, trendPoints);
+      renderWasteAllBarChart(barLabels, barVals, barTrendPoints);
 
       // 2. เรนเดอร์ Trend Line Chart
       renderWasteAllTrendLineChart(trendPoints);
@@ -6514,7 +6678,15 @@
       const chartEl = document.getElementById('wasteAllDailyChart');
       if (!chartEl || typeof Chart === 'undefined') return;
 
-      const barColors = (barValues || []).map(v => Number(v) <= TARGET_WASTE_ALL ? '#10b981' : '#ef4444');
+      const barColors = (barValues || []).map((v, idx) => {
+        if (trendPoints[idx]?.isYearlyAvg) return Number(v) <= TARGET_WASTE_ALL ? '#047857' : '#b91c1c';
+        return Number(v) <= TARGET_WASTE_ALL ? '#10b981' : '#ef4444';
+      });
+      const borderColors = (barValues || []).map((v, idx) => {
+        if (trendPoints[idx]?.isYearlyAvg) return '#f59e0b';
+        return 'transparent';
+      });
+      const borderWidths = (barValues || []).map((_, idx) => trendPoints[idx]?.isYearlyAvg ? 3 : 0);
       const numList = (barValues || []).map(Number).filter(v => typeof v === 'number' && !isNaN(v) && isFinite(v));
       const maxVal = numList.length > 0 ? Math.max(...numList, TARGET_WASTE_ALL, 15) : 15;
       const ySuggestedMax = Math.ceil(maxVal * 1.25);
@@ -6530,6 +6702,8 @@
             label: '% Waste ALL (Con - Out)',
             data: barValues,
             backgroundColor: barColors,
+            borderColor: borderColors,
+            borderWidth: borderWidths,
             borderRadius: 6,
             maxBarThickness: 48
           }]
@@ -6554,7 +6728,7 @@
                   const pct = ctx.raw || 0;
                   const status = pct <= TARGET_WASTE_ALL ? 'ได้เป้า ✅' : 'เกินเป้า ❌';
                   return [
-                    ` % Waste ALL: ${pct.toFixed(2)}% [${status}]`,
+                    ` ${pt.isYearlyAvg ? 'เฉลี่ยทั้งปี % Waste ALL' : '% Waste ALL'}: ${pct.toFixed(2)}% [${status}]`,
                     ` Waste ALL (kg): ${Number(Math.round(pt.kg || 0)).toLocaleString()} กก.`,
                     ` Target: 11.00% (Diff: ${(pct - TARGET_WASTE_ALL).toFixed(2)}%)`
                   ];
@@ -6570,13 +6744,22 @@
               offset: 3,
               font: { family: "'Prompt', sans-serif", size: 9.5, weight: '800' },
               color: function(ctx) {
+                if (trendPoints[ctx.dataIndex]?.isYearlyAvg) return '#ffffff';
                 return barValues[ctx.dataIndex] <= TARGET_WASTE_ALL ? '#047857' : '#b91c1c';
               },
-              backgroundColor: '#ffffff',
+              backgroundColor: function(ctx) {
+                if (trendPoints[ctx.dataIndex]?.isYearlyAvg) {
+                  return barValues[ctx.dataIndex] <= TARGET_WASTE_ALL ? '#047857' : '#b91c1c';
+                }
+                return '#ffffff';
+              },
               borderColor: function(ctx) {
+                if (trendPoints[ctx.dataIndex]?.isYearlyAvg) return '#f59e0b';
                 return barValues[ctx.dataIndex] <= TARGET_WASTE_ALL ? '#a7f3d0' : '#fecaca';
               },
-              borderWidth: 1,
+              borderWidth: function(ctx) {
+                return trendPoints[ctx.dataIndex]?.isYearlyAvg ? 2 : 1;
+              },
               borderRadius: 5,
               padding: { top: 2, bottom: 2, left: 5, right: 5 },
               formatter: function(val) {
@@ -6589,6 +6772,9 @@
               grid: { display: false },
               ticks: {
                 font: { family: "'Prompt', sans-serif", size: 10, weight: 'bold' },
+                color: function(ctx) {
+                  return ctx.tick?.label === 'เฉลี่ยทั้งปี' ? '#1d4ed8' : '#334155';
+                },
                 maxRotation: 45,
                 minRotation: 0
               }
@@ -7997,7 +8183,7 @@
       safeSetHTML('dept-chart-over-legend', `เกินเป้า (&gt; ${targetVal.toFixed(2)}%)`);
 
       const labels = dailyPctList.map(d => d.date);
-      labels.push('ผลรวมทั้งหมด');
+      labels.push(activeDeptGranularity === 'monthly' ? 'เฉลี่ยทั้งปี' : 'ผลรวมทั้งหมด');
 
       const values = dailyPctList.map(d => {
         if (activeDeptItemFilter !== 'ALL') {
