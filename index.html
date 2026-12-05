@@ -337,93 +337,6 @@
       </div>
     </section>
 
-    <!-- KPI Cards Summary -->
-    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-      
-      <!-- Card 1: Actual Waste MTD (สีเข้ม ตัวหนังสือหนา เด่นชัด) -->
-      <div class="bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-950 p-5 rounded-2xl border-2 border-emerald-500 shadow-md text-white relative overflow-hidden flex flex-col justify-between">
-        <div class="flex justify-between items-start">
-          <div>
-            <p class="text-xs font-black text-emerald-200 uppercase tracking-wider">ALL Waste สะสม (Actual)</p>
-            <h3 class="text-3xl sm:text-4xl font-black mt-1 text-white tracking-tight drop-shadow-sm" id="kpi-actual-waste">4.61%</h3>
-          </div>
-          <div class="w-12 h-12 rounded-xl flex items-center justify-center text-xl bg-emerald-500/20 text-emerald-300 border border-emerald-400/40" id="kpi-waste-icon-box">
-            <i class="fa-solid fa-bullseye"></i>
-          </div>
-        </div>
-        <div class="mt-3 flex items-center gap-2 text-xs">
-          <span id="kpi-waste-status" class="px-2.5 py-0.5 rounded-full font-black bg-emerald-400 text-emerald-950">ได้เป้า (Pass)</span>
-          <span class="text-emerald-200 font-semibold">เป้าหมาย <strong class="text-white font-bold" id="kpi-target-label">5.00%</strong></span>
-        </div>
-      </div>
-
-      <!-- Card 2: Total Consumption (สีเข้ม ตัวหนังสือหนา เด่นชัด) -->
-      <div class="bg-gradient-to-br from-slate-950 via-blue-950 to-indigo-950 p-5 rounded-2xl border-2 border-blue-500 shadow-md text-white relative overflow-hidden flex flex-col justify-between">
-        <div class="flex justify-between items-start">
-          <div>
-            <p class="text-xs font-black text-blue-200 uppercase tracking-wider">Total Consumption</p>
-            <h3 class="text-3xl sm:text-4xl font-black text-white mt-1 tracking-tight drop-shadow-sm" id="kpi-total-consumption">1,587,701</h3>
-          </div>
-          <div class="w-12 h-12 bg-blue-500/20 text-blue-300 border border-blue-400/40 rounded-xl flex items-center justify-center text-xl">
-            <i class="fa-solid fa-box-archive"></i>
-          </div>
-        </div>
-        <div class="mt-3 text-xs text-blue-200 font-semibold">
-          ค่าเฉลี่ย/วัน: <strong class="text-cyan-300 font-black text-sm" id="kpi-avg-consumption">88,206</strong>
-        </div>
-      </div>
-
-      <!-- Card 3: Total Output (สีสวยงาม เข้าชุดระดับพรีเมียม) -->
-      <div class="bg-gradient-to-br from-[#1e1b4b] via-[#312e81] to-[#3730a3] p-5 rounded-2xl border-2 border-indigo-400 shadow-md text-white relative overflow-hidden flex flex-col justify-between">
-        <div class="flex justify-between items-start">
-          <div>
-            <p class="text-xs font-black text-indigo-200 uppercase tracking-wider">Total Output</p>
-            <h3 class="text-3xl sm:text-4xl font-black text-white mt-1 tracking-tight drop-shadow-sm" id="kpi-total-output">1,415,766</h3>
-          </div>
-          <div class="w-12 h-12 bg-indigo-500/20 text-indigo-200 border border-indigo-300/40 rounded-xl flex items-center justify-center text-xl">
-            <i class="fa-solid fa-truck-ramp-box"></i>
-          </div>
-        </div>
-        <div class="mt-3 text-xs text-indigo-200 font-semibold">
-          ค่าเฉลี่ย/วัน: <strong class="text-cyan-200 font-black text-sm bg-indigo-950/60 px-2 py-0.5 rounded" id="kpi-avg-output">78,654</strong>
-        </div>
-      </div>
-
-      <!-- Card 4: Operating Days Breakdown (สีโทนส้มอบอุ่น สวยหรู) -->
-      <div class="bg-gradient-to-br from-[#451a03] via-[#78350f] to-[#9a3412] p-5 rounded-2xl border-2 border-amber-400 shadow-md text-white relative overflow-hidden flex flex-col justify-between">
-        <div class="flex justify-between items-start">
-          <div>
-            <p class="text-xs font-black text-amber-200 uppercase tracking-wider">จำนวนวันเดินเครื่อง</p>
-            <h3 class="text-3xl sm:text-4xl font-black text-white mt-1 tracking-tight drop-shadow-sm" id="kpi-running-days">14 <span class="text-sm font-semibold text-amber-200/80">/ 31 วัน</span></h3>
-          </div>
-          <div class="w-12 h-12 bg-amber-500/20 text-amber-200 border border-amber-300/40 rounded-xl flex items-center justify-center text-xl">
-            <i class="fa-solid fa-calendar-check"></i>
-          </div>
-        </div>
-        <div class="mt-3 flex items-center gap-1.5 text-xs font-bold flex-wrap">
-          <span class="text-emerald-300 bg-emerald-950/70 border border-emerald-400/50 px-2 py-0.5 rounded-full" id="kpi-days-pass">ได้เป้า: 8 วัน</span>
-          <span class="text-rose-300 bg-rose-950/70 border border-rose-400/50 px-2 py-0.5 rounded-full" id="kpi-days-over">เกินเป้า: 6 วัน</span>
-        </div>
-      </div>
-
-      <!-- Card 5: Top Waste Contributor -->
-      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-        <div class="flex justify-between items-start">
-          <div>
-            <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Waste สูงสุด (Top 1)</p>
-            <h3 class="text-2xl font-extrabold text-rose-600 mt-1" id="kpi-top-waste-name">.NCP</h3>
-          </div>
-          <div class="w-12 h-12 bg-rose-50 text-rose-600 rounded-xl flex items-center justify-center text-xl">
-            <i class="fa-solid fa-triangle-exclamation"></i>
-          </div>
-        </div>
-        <div class="mt-3 text-xs text-slate-500" id="kpi-top-waste-detail">
-          สะสม: <strong>1.86%</strong> (เป้าหมาย 2.00%)
-        </div>
-      </div>
-
-    </section>
-
     <!-- ส่วนที่บันทึกรูปภาพความคมชัดสูง (เริ่มต้นบันทึกตั้งแต่ Waste PRODUCTION รายวันเครื่อง BHS 31 วัน จบที่กราฟ) -->
     <div id="report-printable-area" class="space-y-6 bg-slate-100 p-2 sm:p-3 rounded-2xl">
 
@@ -5064,7 +4977,8 @@
       const passDays = document.getElementById('header-days-pass')?.textContent || '-';
       const overDays = document.getElementById('header-days-over')?.textContent || '-';
       const idleDays = document.getElementById('header-days-idle')?.textContent || '-';
-      const actualWaste = document.getElementById('kpi-actual-waste')?.textContent || '-';
+      const actualWaste = document.getElementById('top-summary-waste')?.textContent
+        || (currentSummary && typeof currentSummary.allWaste !== 'undefined' ? Number(currentSummary.allWaste).toFixed(2) + '%' : '-');
 
       const now = new Date();
       const dateStr = now.toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' });

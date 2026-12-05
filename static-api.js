@@ -1717,11 +1717,246 @@
 
     let overlayEl = null;
     let barEl = null;
+    let pctEl = null;
+    let stageEl = null;
     let subEl = null;
+    let bgCanvasEl = null;
+    let bgCtx = null;
+    let bgWidth = 0;
+    let bgHeight = 0;
+    let bgDpr = 1;
+    let bgNodes = [];
+    let bgStreaks = [];
+    let bgResizeHandler = null;
+    let bgStartTime = 0;
     let completed = false;
-    let progressVal = 16;
+    let targetPct = 14;
+    let displayPct = 0;
+    let rafId = null;
     let creepTimer = null;
     let failsafeTimer = null;
+
+    function hexToRgb(hex) {
+      let c = String(hex || '').replace('#', '').trim();
+      if (c.length === 3) c = c.split('').map(x => x + x).join('');
+      const num = parseInt(c, 16);
+      if (isNaN(num)) return [16, 185, 129];
+      return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
+    }
+
+    const rgbFrom = hexToRgb(theme ? theme.gradFrom : '#10b981');
+    const rgbTo = hexToRgb(theme ? theme.gradTo : '#059669');
+    const rgbaFrom = (a) => `rgba(${rgbFrom[0]},${rgbFrom[1]},${rgbFrom[2]},${a})`;
+    const rgbaTo = (a) => `rgba(${rgbTo[0]},${rgbTo[1]},${rgbTo[2]},${a})`;
+
+    function initSplashBgCanvas() {
+      if (!bgCanvasEl) return;
+      bgCtx = bgCanvasEl.getContext('2d');
+      if (!bgCtx) return;
+
+      const resizeCanvas = () => {
+        if (!bgCanvasEl) return;
+        bgWidth = Math.max(window.innerWidth || 1280, 320);
+        bgHeight = Math.max(window.innerHeight || 720, 320);
+        bgDpr = Math.min(window.devicePixelRatio || 1, 2);
+        bgCanvasEl.width = Math.round(bgWidth * bgDpr);
+        bgCanvasEl.height = Math.round(bgHeight * bgDpr);
+      };
+
+      resizeCanvas();
+      bgResizeHandler = resizeCanvas;
+      window.addEventListener('resize', resizeCanvas);
+
+      // Seed 54 constellation nodes across full viewport immediately (never empty on frame 1)
+      bgNodes = [];
+      for (let i = 0; i < 54; i++) {
+        const angle = (i * 137.508) * Math.PI / 180;
+        const speed = 0.25 + (i % 5) * 0.14;
+        bgNodes.push({
+          x: ((i * 197 + 53) % 1000) / 1000 * bgWidth,
+          y: ((i * 313 + 79) % 1000) / 1000 * bgHeight,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          r: 1.8 + (i % 4) * 0.95,
+          pulsePhase: i * 0.55,
+          accent: i % 3 === 0
+        });
+      }
+
+      // Seed 9 glowing neon data streaks gliding across outer viewport lanes
+      bgStreaks = [];
+      const lanesY = [0.10, 0.17, 0.24, 0.34, 0.66, 0.76, 0.84, 0.91, 0.13];
+      for (let i = 0; i < lanesY.length; i++) {
+        const dir = i % 2 === 0 ? 1 : -1;
+        bgStreaks.push({
+          x: ((i * 211) % 1000) / 1000 * bgWidth,
+          yRatio: lanesY[i],
+          len: 110 + (i % 4) * 55,
+          speed: dir * (2.6 + (i % 3) * 1.4),
+          alpha: 0.32 + (i % 3) * 0.14,
+          accent: i % 2 === 0
+        });
+      }
+      bgStartTime = performance.now();
+    }
+
+    function drawSplashBgFrame(now) {
+      if (!bgCtx || !bgCanvasEl || bgWidth < 10 || bgHeight < 10) return;
+      const t = ((now || performance.now()) - bgStartTime) * 0.001;
+      const ctx = bgCtx;
+
+      ctx.save();
+      ctx.setTransform(bgDpr, 0, 0, bgDpr, 0, 0);
+      ctx.clearRect(0, 0, bgWidth, bgHeight);
+
+      // Layer 1: 3 flowing luminous data waves across the entire viewport
+      const waves = [
+        { yBase: 0.24, amp: 34, freq: 0.0052, speed: 1.15, width: 2.0, col: rgbaFrom(0.28) },
+        { yBase: 0.52, amp: 46, freq: 0.0041, speed: -0.92, width: 2.4, col: 'rgba(56,189,248,0.22)' },
+        { yBase: 0.78, amp: 38, freq: 0.0058, speed: 1.35, width: 2.0, col: rgbaTo(0.28) }
+      ];
+      waves.forEach((w, wi) => {
+        ctx.beginPath();
+        const y0 = bgHeight * w.yBase;
+        for (let x = 0; x <= bgWidth; x += 22) {
+          const y = y0 + Math.sin(x * w.freq + t * w.speed + wi) * w.amp
+                       + Math.cos(x * w.freq * 0.5 - t * w.speed * 0.7) * (w.amp * 0.4);
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = w.col;
+        ctx.lineWidth = w.width;
+        ctx.stroke();
+
+        // Soft glow fill beneath upper/lower waves
+        ctx.lineTo(bgWidth, bgHeight);
+        ctx.lineTo(0, bgHeight);
+        ctx.closePath();
+        const grad = ctx.createLinearGradient(0, y0 - w.amp, 0, y0 + 180);
+        grad.addColorStop(0, wi === 1 ? 'rgba(56,189,248,0.06)' : rgbaFrom(0.07));
+        grad.addColorStop(1, 'rgba(2,6,23,0)');
+        ctx.fillStyle = grad;
+        ctx.fill();
+      });
+
+      // Layer 2: Moving Smart-Factory Neural Constellation Network
+      const linkDist = 175;
+      for (let i = 0; i < bgNodes.length; i++) {
+        const nd = bgNodes[i];
+        nd.x += nd.vx;
+        nd.y += nd.vy;
+        if (nd.x < -20) nd.x = bgWidth + 20;
+        else if (nd.x > bgWidth + 20) nd.x = -20;
+        if (nd.y < -20) nd.y = bgHeight + 20;
+        else if (nd.y > bgHeight + 20) nd.y = -20;
+      }
+
+      ctx.lineWidth = 1;
+      for (let i = 0; i < bgNodes.length; i++) {
+        const a = bgNodes[i];
+        for (let j = i + 1; j < bgNodes.length; j++) {
+          const b = bgNodes[j];
+          const dx = a.x - b.x;
+          const dy = a.y - b.y;
+          const d2 = dx * dx + dy * dy;
+          if (d2 < linkDist * linkDist) {
+            const alpha = (1 - Math.sqrt(d2) / linkDist) * 0.34;
+            ctx.strokeStyle = (i + j) % 2 === 0 ? rgbaFrom(alpha) : `rgba(148,163,184,${(alpha * 0.85).toFixed(3)})`;
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(b.x, b.y);
+            ctx.stroke();
+          }
+        }
+      }
+
+      for (let i = 0; i < bgNodes.length; i++) {
+        const nd = bgNodes[i];
+        const pulse = 0.65 + 0.35 * Math.sin(t * 2.6 + nd.pulsePhase);
+        ctx.beginPath();
+        ctx.arc(nd.x, nd.y, nd.r * 2.4, 0, Math.PI * 2);
+        ctx.fillStyle = nd.accent ? rgbaFrom(0.16 * pulse) : 'rgba(56,189,248,0.12)';
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(nd.x, nd.y, nd.r, 0, Math.PI * 2);
+        ctx.fillStyle = nd.accent ? rgbaFrom(0.85 * pulse) : 'rgba(226,232,240,0.72)';
+        ctx.fill();
+      }
+
+      // Layer 3: Gliding Neon Data Streaks across top, bottom & side lanes
+      for (let i = 0; i < bgStreaks.length; i++) {
+        const st = bgStreaks[i];
+        st.x += st.speed;
+        if (st.speed > 0 && st.x - st.len > bgWidth) st.x = -st.len;
+        if (st.speed < 0 && st.x + st.len < 0) st.x = bgWidth + st.len;
+
+        const y = bgHeight * st.yRatio;
+        const xEnd = st.speed > 0 ? st.x - st.len : st.x + st.len;
+        const sg = ctx.createLinearGradient(st.x, y, xEnd, y);
+        sg.addColorStop(0, st.accent ? rgbaFrom(st.alpha) : 'rgba(56,189,248,' + st.alpha + ')');
+        sg.addColorStop(1, 'rgba(2,6,23,0)');
+        ctx.strokeStyle = sg;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(st.x, y);
+        ctx.lineTo(xEnd, y);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(st.x, y, 2.2, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    function getStageLabel(pct) {
+      if (pct >= 99.5) return 'อัปเดตสำเร็จ ✓';
+      if (pct >= 68) return 'จัดเตรียมตารางและกราฟ...';
+      if (pct >= 34) return 'กำลังดึงข้อมูลล่าสุด...';
+      return 'เชื่อมต่อ Google Sheet...';
+    }
+
+    function stopAnimTimers() {
+      if (creepTimer) { clearInterval(creepTimer); creepTimer = null; }
+      if (failsafeTimer) { clearTimeout(failsafeTimer); failsafeTimer = null; }
+      if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+      if (bgResizeHandler) {
+        window.removeEventListener('resize', bgResizeHandler);
+        bgResizeHandler = null;
+      }
+      bgCtx = null;
+      bgCanvasEl = null;
+    }
+
+    function renderProgressFrame(now) {
+      if (!overlayEl || !barEl || !pctEl) {
+        rafId = null;
+        return;
+      }
+      drawSplashBgFrame(now);
+
+      const speed = completed ? 0.34 : 0.14;
+      const diff = targetPct - displayPct;
+      if (Math.abs(diff) < 0.25) {
+        displayPct = targetPct;
+      } else {
+        displayPct += diff * speed;
+      }
+      const clamped = Math.max(0, Math.min(100, displayPct));
+      barEl.style.width = clamped.toFixed(1) + '%';
+      pctEl.textContent = Math.round(clamped) + '%';
+      if (stageEl && !completed) {
+        stageEl.textContent = getStageLabel(clamped);
+      }
+      if (!completed || clamped < 99.9 || (overlayEl && overlayEl.style.opacity !== '0')) {
+        rafId = requestAnimationFrame(renderProgressFrame);
+      } else {
+        rafId = null;
+      }
+    }
 
     function createAndShow() {
       if (!theme || overlayEl || completed) return;
@@ -1731,21 +1966,38 @@
         return;
       }
 
+      const particles = [
+        { left: '7%', size: 4, dur: 5.2, delay: 0.2, op: 0.72 },
+        { left: '14%', size: 6, dur: 7.0, delay: 1.4, op: 0.55 },
+        { left: '22%', size: 3, dur: 4.6, delay: 0.8, op: 0.75 },
+        { left: '31%', size: 5, dur: 6.4, delay: 2.1, op: 0.58 },
+        { left: '41%', size: 4, dur: 5.7, delay: 0.5, op: 0.62 },
+        { left: '52%', size: 6, dur: 7.8, delay: 1.9, op: 0.50 },
+        { left: '63%', size: 3, dur: 5.0, delay: 0.4, op: 0.74 },
+        { left: '74%', size: 5, dur: 7.2, delay: 2.5, op: 0.56 },
+        { left: '84%', size: 4, dur: 6.0, delay: 1.1, op: 0.68 },
+        { left: '92%', size: 5, dur: 4.8, delay: 1.7, op: 0.66 }
+      ].map(p => (
+        `<span class="pd-sp-particle" style="left:${p.left}; width:${p.size}px; height:${p.size}px; --pd-op:${p.op}; animation-duration:${p.dur}s; animation-delay:-${p.delay}s;"></span>`
+      )).join('');
+
       overlayEl = document.createElement('div');
       overlayEl.id = 'pd-live-sync-splash';
       overlayEl.style.cssText = [
         'position:fixed',
         'inset:0',
         'z-index:999999',
+        'overflow:hidden',
         'display:flex',
         'flex-direction:column',
         'align-items:center',
         'justify-content:center',
-        'background:radial-gradient(circle at center, rgba(15,23,42,0.90) 0%, rgba(2,6,23,0.97) 100%)',
-        'backdrop-filter:blur(12px)',
-        '-webkit-backdrop-filter:blur(12px)',
+        'background:radial-gradient(ellipse at 50% 40%, rgba(15,23,42,0.88) 0%, rgba(2,6,23,0.97) 100%)',
+        'backdrop-filter:blur(18px)',
+        '-webkit-backdrop-filter:blur(18px)',
         'opacity:1',
-        'transition:opacity 0.34s cubic-bezier(0.16, 1, 0.3, 1)',
+        'transform:scale(1)',
+        'transition:opacity 0.38s cubic-bezier(0.16, 1, 0.3, 1), transform 0.38s cubic-bezier(0.16, 1, 0.3, 1)',
         'font-family:"Prompt",sans-serif',
         'color:#ffffff',
         'pointer-events:all',
@@ -1755,51 +2007,195 @@
       overlayEl.innerHTML = `
         <style>
           @keyframes pdLivePop {
-            0% { transform: scale(0.86) translateY(12px); opacity: 0; }
+            0% { transform: scale(0.9) translateY(14px); opacity: 0; }
             100% { transform: scale(1) translateY(0); opacity: 1; }
           }
           @keyframes pdLiveRingPulse {
-            0% { transform: scale(0.92); opacity: 0.85; }
-            100% { transform: scale(1.52); opacity: 0; }
+            0% { transform: scale(0.92); opacity: 0.78; }
+            100% { transform: scale(1.62); opacity: 0; }
           }
-          @keyframes pdLiveShimmer {
-            0% { filter: brightness(1); }
-            50% { filter: brightness(1.22); }
-            100% { filter: brightness(1); }
+          @keyframes pdHaloSpin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+          }
+          @keyframes pdOrbFloat1 {
+            0%, 100% { transform: translate3d(-6%, -4%, 0) scale(1); }
+            50% { transform: translate3d(8%, 7%, 0) scale(1.16); }
+          }
+          @keyframes pdOrbFloat2 {
+            0%, 100% { transform: translate3d(5%, 4%, 0) scale(1.06); }
+            50% { transform: translate3d(-9%, -6%, 0) scale(0.94); }
+          }
+          @keyframes pdOrbFloat3 {
+            0%, 100% { transform: translate3d(0%, 5%, 0) scale(0.96); }
+            50% { transform: translate3d(-6%, -7%, 0) scale(1.12); }
+          }
+          @keyframes pdGridDrift {
+            0% { background-position: 0px 0px; }
+            100% { background-position: 44px 44px; }
+          }
+          @keyframes pdRadarExpand {
+            0% { transform: translate(-50%, -50%) scale(0.32); opacity: 0.62; }
+            100% { transform: translate(-50%, -50%) scale(1.35); opacity: 0; }
+          }
+          @keyframes pdFloatShape {
+            0%, 100% { transform: translateY(0px) rotate(0deg); opacity: 0.48; }
+            50% { transform: translateY(-20px) rotate(180deg); opacity: 0.85; }
+          }
+          @keyframes pdEqBar {
+            0%, 100% { transform: scaleY(0.35); opacity: 0.45; }
+            50% { transform: scaleY(1); opacity: 0.95; }
+          }
+          @keyframes pdParticleRise {
+            0% { transform: translateY(108vh) scale(0.6); opacity: 0; }
+            15% { opacity: var(--pd-op, 0.6); }
+            85% { opacity: var(--pd-op, 0.6); }
+            100% { transform: translateY(-12vh) scale(1.15); opacity: 0; }
+          }
+          @keyframes pdBarSheen {
+            0% { transform: translateX(-120%); }
+            100% { transform: translateX(240%); }
+          }
+          @keyframes pdDotPulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.35); opacity: 0.55; }
+          }
+          .pd-sp-particle {
+            position: absolute;
+            bottom: 0;
+            border-radius: 9999px;
+            background: radial-gradient(circle, #ffffff 0%, ${theme.gradFrom} 70%, transparent 100%);
+            box-shadow: 0 0 12px ${theme.glow};
+            pointer-events: none;
+            animation: pdParticleRise linear infinite;
+            will-change: transform, opacity;
+          }
+          .pd-hud-eq {
+            width: 3px;
+            border-radius: 99px;
+            background: ${theme.barGrad};
+            transform-origin: bottom;
+            animation: pdEqBar 1.1s ease-in-out infinite;
+          }
+          @media (prefers-reduced-motion: reduce) {
+            #pd-live-sync-splash * {
+              animation: none !important;
+              transition: none !important;
+            }
           }
         </style>
-        <div style="animation:pdLivePop 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards; text-align:center; padding:28px 36px; border-radius:28px; background:linear-gradient(145deg, rgba(30,41,59,0.92), rgba(15,23,42,0.96)); border:1px solid ${theme.border}; box-shadow:0 25px 60px -15px ${theme.glow}; max-width:92vw; min-width:290px;">
-          <div style="position:relative; width:76px; height:76px; margin:0 auto 16px auto; display:flex; align-items:center; justify-content:center;">
-            <div style="position:absolute; inset:0; border-radius:22px; background:linear-gradient(135deg,${theme.gradFrom},${theme.gradTo}); animation:pdLiveRingPulse 1.15s cubic-bezier(0,0,0.2,1) infinite;"></div>
-            <div style="position:relative; width:72px; height:72px; border-radius:22px; background:linear-gradient(135deg,${theme.gradFrom},${theme.gradTo}); display:flex; align-items:center; justify-content:center; color:#ffffff; box-shadow:0 10px 25px ${theme.glow};">
-              <svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true">${theme.svg}</svg>
+
+        <!-- Fullscreen Dynamic Aurora + Tech Grid + Radar Rings + Canvas Network/Waves + HUD -->
+        <div aria-hidden="true" style="position:absolute; inset:0; pointer-events:none; overflow:hidden; z-index:1;">
+          <div style="position:absolute; width:50vw; height:50vw; min-width:360px; min-height:360px; top:-14%; left:-10%; border-radius:9999px; background:radial-gradient(circle, ${theme.gradFrom} 0%, transparent 68%); opacity:0.42; filter:blur(75px); animation:pdOrbFloat1 10s ease-in-out infinite; will-change:transform;"></div>
+          <div style="position:absolute; width:48vw; height:48vw; min-width:340px; min-height:340px; bottom:-16%; right:-8%; border-radius:9999px; background:radial-gradient(circle, ${theme.gradTo} 0%, transparent 68%); opacity:0.40; filter:blur(80px); animation:pdOrbFloat2 12s ease-in-out infinite; will-change:transform;"></div>
+          <div style="position:absolute; width:38vw; height:38vw; min-width:280px; min-height:280px; top:26%; left:54%; border-radius:9999px; background:radial-gradient(circle, rgba(56,189,248,0.5) 0%, transparent 70%); opacity:0.26; filter:blur(78px); animation:pdOrbFloat3 14s ease-in-out infinite; will-change:transform;"></div>
+
+          <div style="position:absolute; inset:-44px; background-image:linear-gradient(to right, rgba(148,163,184,0.13) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,0.13) 1px, transparent 1px); background-size:44px 44px; -webkit-mask-image:radial-gradient(ellipse at center, rgba(0,0,0,0.92) 25%, transparent 90%); mask-image:radial-gradient(ellipse at center, rgba(0,0,0,0.92) 25%, transparent 90%); animation:pdGridDrift 6s linear infinite; will-change:background-position;"></div>
+
+          <!-- Interactive Canvas: Flowing Waves + Neural Constellation Network + Neon Data Streaks -->
+          <canvas id="pd-live-sync-bg-canvas" style="position:absolute; inset:0; width:100%; height:100%; display:block;"></canvas>
+
+          <!-- Expanding Radar Rings Around Card -->
+          <div style="position:absolute; left:50%; top:50%; width:76vmin; height:76vmin; border-radius:9999px; border:1.5px solid ${theme.border}; box-shadow:0 0 28px ${theme.glow}; animation:pdRadarExpand 3.4s cubic-bezier(0.16,1,0.3,1) infinite;"></div>
+          <div style="position:absolute; left:50%; top:50%; width:76vmin; height:76vmin; border-radius:9999px; border:1px dashed ${theme.border}; animation:pdRadarExpand 3.4s cubic-bezier(0.16,1,0.3,1) infinite 1.7s;"></div>
+
+          <!-- Floating Geometric Tech Accents on Left & Right Outer Flanks -->
+          <div style="position:absolute; left:11%; top:24%; width:46px; height:46px; border-radius:12px; border:1.5px solid ${theme.border}; box-shadow:0 0 18px ${theme.glow}; animation:pdFloatShape 6.5s ease-in-out infinite;"></div>
+          <div style="position:absolute; left:16%; bottom:22%; width:30px; height:30px; border-radius:9999px; border:1.5px dashed rgba(56,189,248,0.45); animation:pdFloatShape 8s ease-in-out infinite -2s;"></div>
+          <div style="position:absolute; right:12%; top:22%; width:38px; height:38px; border-radius:9999px; border:1.5px solid ${theme.border}; box-shadow:0 0 18px ${theme.glow}; animation:pdFloatShape 7.2s ease-in-out infinite -1s;"></div>
+          <div style="position:absolute; right:15%; bottom:24%; width:44px; height:44px; border-radius:12px; border:1.5px dashed rgba(56,189,248,0.45); animation:pdFloatShape 9s ease-in-out infinite -3.5s;"></div>
+
+          <!-- Futuristic Corner HUD Brackets + Signal Bars -->
+          <div style="position:absolute; top:20px; left:22px; width:28px; height:28px; border-top:2px solid ${theme.border}; border-left:2px solid ${theme.border}; border-radius:6px 0 0 0; opacity:0.85;"></div>
+          <div style="position:absolute; top:20px; right:22px; width:28px; height:28px; border-top:2px solid ${theme.border}; border-right:2px solid ${theme.border}; border-radius:0 6px 0 0; opacity:0.85;"></div>
+          <div style="position:absolute; bottom:20px; left:22px; width:28px; height:28px; border-bottom:2px solid ${theme.border}; border-left:2px solid ${theme.border}; border-radius:0 0 0 6px; opacity:0.85;"></div>
+          <div style="position:absolute; bottom:20px; right:22px; width:28px; height:28px; border-bottom:2px solid ${theme.border}; border-right:2px solid ${theme.border}; border-radius:0 0 6px 0; opacity:0.85;"></div>
+
+          <div style="position:absolute; top:24px; left:60px; display:flex; align-items:flex-end; gap:3px; height:16px; opacity:0.8;">
+            <span class="pd-hud-eq" style="height:8px; animation-delay:0s;"></span>
+            <span class="pd-hud-eq" style="height:14px; animation-delay:0.2s;"></span>
+            <span class="pd-hud-eq" style="height:10px; animation-delay:0.4s;"></span>
+            <span class="pd-hud-eq" style="height:16px; animation-delay:0.15s;"></span>
+            <span style="font-size:10px; font-weight:700; letter-spacing:1.2px; color:#94a3b8; margin-left:6px; line-height:1;">SMART FACTORY PD</span>
+          </div>
+
+          <div style="position:absolute; bottom:24px; right:60px; display:flex; align-items:center; gap:8px; opacity:0.75;">
+            <span style="font-size:10px; font-weight:700; letter-spacing:1.2px; color:#94a3b8;">REALTIME STREAM</span>
+            <div style="display:flex; align-items:flex-end; gap:3px; height:14px;">
+              <span class="pd-hud-eq" style="height:6px; animation-delay:0.1s;"></span>
+              <span class="pd-hud-eq" style="height:13px; animation-delay:0.35s;"></span>
+              <span class="pd-hud-eq" style="height:9px; animation-delay:0.55s;"></span>
+              <span class="pd-hud-eq" style="height:14px; animation-delay:0.25s;"></span>
             </div>
           </div>
-          <div style="font-size:19px; font-weight:800; letter-spacing:0.3px; background:${theme.titleGrad}; -webkit-background-clip:text; -webkit-text-fill-color:transparent;">
+
+          ${particles}
+        </div>
+
+        <!-- Glassmorphism Center Card -->
+        <div style="position:relative; z-index:3; animation:pdLivePop 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards; text-align:center; padding:32px 34px 30px 34px; width:420px; max-width:92vw; border-radius:28px; background:linear-gradient(145deg, rgba(15,23,42,0.82), rgba(2,6,23,0.92)); border:1px solid ${theme.border}; box-shadow:0 28px 70px -15px ${theme.glow}, inset 0 1px 0 rgba(255,255,255,0.18); backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px);">
+          <div style="display:inline-flex; align-items:center; gap:6px; padding:4px 11px; border-radius:9999px; background:rgba(255,255,255,0.07); border:1px solid rgba(255,255,255,0.14); font-size:10.5px; font-weight:700; letter-spacing:0.9px; color:#e2e8f0; margin-bottom:16px;">
+            <span style="width:7px; height:7px; border-radius:9999px; background:${theme.gradFrom}; box-shadow:0 0 8px ${theme.gradFrom}; animation:pdDotPulse 1.2s ease-in-out infinite;"></span>
+            <span>LIVE SYNC</span>
+          </div>
+
+          <div style="position:relative; width:82px; height:82px; margin:0 auto 18px auto; display:flex; align-items:center; justify-content:center;">
+            <div style="position:absolute; inset:-4px; border-radius:9999px; border:1.5px dashed ${theme.border}; animation:pdHaloSpin 12s linear infinite;"></div>
+            <div style="position:absolute; inset:4px; border-radius:22px; background:linear-gradient(135deg,${theme.gradFrom},${theme.gradTo}); animation:pdLiveRingPulse 1.35s cubic-bezier(0,0,0.2,1) infinite;"></div>
+            <div style="position:relative; width:70px; height:70px; border-radius:22px; background:linear-gradient(135deg,${theme.gradFrom},${theme.gradTo}); display:flex; align-items:center; justify-content:center; color:#ffffff; box-shadow:0 12px 28px ${theme.glow}, inset 0 1px 0 rgba(255,255,255,0.35);">
+              <svg width="32" height="32" viewBox="0 0 24 24" aria-hidden="true">${theme.svg}</svg>
+            </div>
+          </div>
+
+          <div style="font-size:20px; font-weight:800; letter-spacing:0.3px; background:${theme.titleGrad}; -webkit-background-clip:text; -webkit-text-fill-color:transparent;">
             ${theme.title}
           </div>
           <div id="pd-live-sync-subtitle" style="font-size:12.5px; color:#cbd5e1; margin-top:6px; font-weight:500;">
             ${theme.subtitle}
           </div>
-          <div style="width:230px; max-width:100%; height:6px; background:rgba(255,255,255,0.14); border-radius:99px; margin:16px auto 0 auto; overflow:hidden;">
-            <div id="pd-live-sync-bar" style="width:16%; height:100%; background:${theme.barGrad}; border-radius:99px; transition:width 0.35s ease-out; animation:pdLiveShimmer 1.3s ease-in-out infinite;"></div>
+
+          <!-- Modern Progress Header + Live % Readout -->
+          <div style="margin-top:22px;">
+            <div style="display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:8px;">
+              <span id="pd-live-sync-stage" style="font-size:12px; font-weight:600; color:#94a3b8; text-align:left;">เชื่อมต่อ Google Sheet...</span>
+              <span id="pd-live-sync-pct" style="font-size:22px; font-weight:800; font-variant-numeric:tabular-nums; letter-spacing:-0.4px; background:${theme.titleGrad}; -webkit-background-clip:text; -webkit-text-fill-color:transparent; filter:drop-shadow(0 0 10px ${theme.glow});">0%</span>
+            </div>
+
+            <!-- Glowing Progress Track -->
+            <div style="position:relative; width:100%; height:12px; background:rgba(255,255,255,0.09); border:1px solid rgba(255,255,255,0.14); border-radius:9999px; overflow:hidden; box-shadow:inset 0 2px 5px rgba(0,0,0,0.45);">
+              <div id="pd-live-sync-bar" style="position:relative; width:0%; height:100%; background:${theme.barGrad}; border-radius:9999px; box-shadow:0 0 18px ${theme.glow}; overflow:hidden;">
+                <div style="position:absolute; inset:0; width:45%; background:linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.55) 50%, transparent 100%); animation:pdBarSheen 1.35s ease-in-out infinite;"></div>
+                <div style="position:absolute; right:0; top:0; bottom:0; width:8px; border-radius:9999px; background:#ffffff; opacity:0.85; filter:blur(2px);"></div>
+              </div>
+            </div>
           </div>
         </div>
       `;
 
       const host = document.body || document.documentElement;
       host.appendChild(overlayEl);
+      bgCanvasEl = document.getElementById('pd-live-sync-bg-canvas');
       barEl = document.getElementById('pd-live-sync-bar');
+      pctEl = document.getElementById('pd-live-sync-pct');
+      stageEl = document.getElementById('pd-live-sync-stage');
       subEl = document.getElementById('pd-live-sync-subtitle');
 
+      try {
+        initSplashBgCanvas();
+        drawSplashBgFrame(performance.now());
+      } catch (e) {}
+
+      rafId = requestAnimationFrame(renderProgressFrame);
+
       creepTimer = setInterval(() => {
-        if (completed || !barEl) {
+        if (completed) {
           clearInterval(creepTimer);
+          creepTimer = null;
           return;
         }
-        progressVal = Math.min(88, progressVal + Math.max(1.5, (88 - progressVal) * 0.16));
-        barEl.style.width = progressVal.toFixed(1) + '%';
-      }, 220);
+        targetPct = Math.min(92, targetPct + Math.max(1.2, (92 - targetPct) * 0.14));
+      }, 180);
 
       failsafeTimer = setTimeout(() => {
         complete('พร้อมแสดงข้อมูลแล้ว');
@@ -1810,6 +2206,15 @@
       if (subEl && text) subEl.textContent = String(text);
     }
 
+    function setProgress(pct, stageText) {
+      if (completed) return;
+      const num = Number(pct);
+      if (Number.isFinite(num)) {
+        targetPct = Math.max(targetPct, Math.min(99, num));
+      }
+      if (stageEl && stageText) stageEl.textContent = String(stageText);
+    }
+
     function complete(doneText) {
       if (completed) return;
       completed = true;
@@ -1817,26 +2222,35 @@
       if (failsafeTimer) { clearTimeout(failsafeTimer); failsafeTimer = null; }
 
       if (!overlayEl) return;
-      if (barEl) barEl.style.width = '100%';
+      targetPct = 100;
+      if (!rafId) rafId = requestAnimationFrame(renderProgressFrame);
+      if (stageEl) {
+        stageEl.style.color = '#86efac';
+        stageEl.textContent = 'พร้อมใช้งาน ✓';
+      }
       if (subEl) {
         subEl.style.color = '#86efac';
         subEl.textContent = doneText || 'อัปเดตข้อมูลล่าสุดเรียบร้อยแล้ว';
       }
 
       setTimeout(() => {
+        if (barEl) barEl.style.width = '100%';
+        if (pctEl) pctEl.textContent = '100%';
         if (!overlayEl) return;
         overlayEl.style.pointerEvents = 'none';
         overlayEl.style.opacity = '0';
+        overlayEl.style.transform = 'scale(1.02)';
         try {
           window.dispatchEvent(new CustomEvent('pd:liveSyncComplete'));
         } catch (e) {}
         setTimeout(() => {
+          stopAnimTimers();
           if (overlayEl && overlayEl.parentNode) {
             overlayEl.parentNode.removeChild(overlayEl);
           }
           overlayEl = null;
-        }, 360);
-      }, 220);
+        }, 400);
+      }, 340);
     }
 
     if (theme) {
@@ -1853,7 +2267,7 @@
       }, { once: true });
     }
 
-    window.LiveSyncSplash = { setStatus, complete };
+    window.LiveSyncSplash = { setStatus, setProgress, complete };
   })();
 
   // โหลด Dashboard V55 Motion Engine ให้ทุกหน้าอัตโนมัติ (กราฟวิ่ง + การ์ดขยับ + ตัวเลขวิ่งขึ้น)
