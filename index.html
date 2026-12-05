@@ -759,18 +759,21 @@
         <div class="text-center">
           <h2 class="text-xl sm:text-2xl font-black tracking-wide">
             <span class="text-blue-700">Waste รายวัน</span> 
-            <span class="text-rose-600 font-black ml-1.5" id="chart-machine-name">BHS</span> 
+            <span class="text-rose-600 font-black ml-1.5" id="chart-machine-name">BHS</span>
+            <span class="text-blue-600 font-black ml-1" id="chart-daily-month-badge">(ธันวาคม)</span>
             <span class="text-emerald-600 font-black ml-1.5" id="chart-daily-target-title">Target 5.00%</span>
           </h2>
         </div>
 
-        <!-- Legend Right / Target info -->
-        <div class="flex items-center gap-2 text-xs">
-          <span class="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 font-bold border border-emerald-200">
-            <i class="fa-solid fa-circle-check mr-1 text-emerald-600"></i> ตัวเลขสีเขียว = ได้เป้า
+        <!-- Legend Right / Independent Chart Filter & Save -->
+        <div class="flex items-center gap-2 text-xs flex-wrap" data-html2canvas-ignore="true">
+          <select id="daily-chart-machine" data-chart-machine-select="true" data-include-total="true" onchange="onDailyChartFilterChange()" class="text-xs font-black bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-1.5 text-slate-800 cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500" title="เลือกเครื่องจักร (เฉพาะกราฟนี้)"></select>
+          <select id="daily-chart-month" data-chart-month-select="true" onchange="onDailyChartFilterChange()" class="text-xs font-black bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-1.5 text-slate-800 cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500" title="เลือกเดือน (เฉพาะกราฟนี้)"></select>
+          <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 font-bold border border-emerald-200 hidden sm:inline-flex items-center">
+            <i class="fa-solid fa-circle-check mr-1 text-emerald-600"></i> ได้เป้า
           </span>
-          <span class="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-800 font-bold border border-rose-200">
-            <i class="fa-solid fa-triangle-exclamation mr-1 text-rose-600"></i> สีแดง = เกินเป้า
+          <span class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-800 font-bold border border-rose-200 hidden sm:inline-flex items-center">
+            <i class="fa-solid fa-triangle-exclamation mr-1 text-rose-600"></i> เกินเป้า
           </span>
           <button type="button" data-html2canvas-ignore="true" onclick="downloadDailyChartImage()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white rounded-xl text-xs font-bold shadow-xs transition cursor-pointer ml-1">
             <i class="fa-solid fa-download"></i> บันทึกกราฟ
@@ -941,11 +944,15 @@
                 <span class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-xs border border-emerald-200">
                   <i class="fa-solid fa-chart-bar"></i>
                 </span>
-                <span>กราฟสรุปเทียบ Waste แยกแผนก vs Target (<span id="dept-comp-chart-machine">BHS</span>)</span>
+                <span>กราฟสรุปเทียบ Waste แยกแผนก vs Target (<span id="dept-comp-chart-machine">BHS</span> <span id="dept-comp-chart-month-badge" class="text-emerald-700"></span>)</span>
               </h3>
               <p class="text-[11px] text-slate-500 mt-0.5" id="dept-comp-chart-subtitle">เปรียบเทียบ % Actual ของ 7 หัวข้อหลัก (Production, Planning, RM, Maketting, WH, LTS, Diff waste)</p>
             </div>
-            <div class="flex items-center gap-3 text-xs font-bold flex-wrap">
+            <div class="flex items-center gap-2 text-xs font-bold flex-wrap">
+              <div data-html2canvas-ignore="true" class="flex items-center gap-1.5">
+                <select id="dept-comp-machine" data-chart-machine-select="true" data-include-total="false" onchange="onDeptCompChartFilterChange()" class="text-xs font-black bg-slate-50 border border-slate-300 rounded-lg px-2 py-1 text-slate-800 cursor-pointer" title="เลือกเครื่องจักร (เฉพาะกราฟนี้)"></select>
+                <select id="dept-comp-month" data-chart-month-select="true" onchange="onDeptCompChartFilterChange()" class="text-xs font-black bg-slate-50 border border-slate-300 rounded-lg px-2 py-1 text-slate-800 cursor-pointer" title="เลือกเดือน (เฉพาะกราฟนี้)"></select>
+              </div>
               <span class="inline-flex items-center gap-1.5 text-slate-600">
                 <span class="w-3 h-3 rounded-xs bg-slate-300 border border-slate-400 inline-block"></span> Target
               </span>
@@ -1097,20 +1104,32 @@
 
           <!-- Filter Granularity + Sub-item & Save button -->
           <div class="flex items-center gap-2 text-xs flex-wrap" data-html2canvas-ignore="true">
+            <select id="dept-daily-machine" data-chart-machine-select="true" data-include-total="false" onchange="onDeptDailyChartFilterChange()" class="font-black bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-1.5 text-slate-800 cursor-pointer" title="เลือกเครื่องจักร (เฉพาะกราฟนี้)"></select>
+            <select id="dept-daily-month" data-chart-month-select="true" onchange="onDeptDailyChartFilterChange()" class="font-black bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-1.5 text-slate-800 cursor-pointer" title="เลือกเดือน (เฉพาะกราฟนี้)"></select>
+            <select id="dept-daily-dept" onchange="onDeptDailyDeptSelectChange(this.value)" class="font-black bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-1.5 text-slate-800 cursor-pointer" title="เลือกกลุ่มแผนก (เฉพาะกราฟนี้)">
+              <option value="ALL_DEPTS">ทุกแผนก (11%)</option>
+              <option value="PD">Production (5%)</option>
+              <option value="PL">Planning (3.5%)</option>
+              <option value="RM">RM (1.58%)</option>
+              <option value="MK">Marketing (0.04%)</option>
+              <option value="WH">WH (0.01%)</option>
+              <option value="LTS">LTS (0.02%)</option>
+              <option value="DIFF">Diff waste (0.85%)</option>
+            </select>
             <!-- ปุ่มกรอง รายวัน / ราย Week / รายเดือน บนหัวกราฟ -->
             <div class="inline-flex rounded-xl bg-slate-100 p-1 text-xs font-bold border border-slate-200 shadow-2xs">
-              <button type="button" onclick="setDeptGranularity('daily')" id="btn-dept-gran-daily-chart" class="px-3 py-1 rounded-lg bg-emerald-600 text-white font-black shadow-xs transition cursor-pointer">
+              <button type="button" onclick="setDeptChartGranularity('daily')" id="btn-dept-gran-daily-chart" class="px-3 py-1 rounded-lg bg-emerald-600 text-white font-black shadow-xs transition cursor-pointer">
                 รายวัน
               </button>
-              <button type="button" onclick="setDeptGranularity('weekly')" id="btn-dept-gran-weekly-chart" class="px-3 py-1 rounded-lg text-slate-600 hover:text-slate-900 font-bold transition cursor-pointer">
+              <button type="button" onclick="setDeptChartGranularity('weekly')" id="btn-dept-gran-weekly-chart" class="px-3 py-1 rounded-lg text-slate-600 hover:text-slate-900 font-bold transition cursor-pointer">
                 ราย Week
               </button>
-              <button type="button" onclick="setDeptGranularity('monthly')" id="btn-dept-gran-monthly-chart" class="px-3 py-1 rounded-lg text-slate-600 hover:text-slate-900 font-bold transition cursor-pointer">
+              <button type="button" onclick="setDeptChartGranularity('monthly')" id="btn-dept-gran-monthly-chart" class="px-3 py-1 rounded-lg text-slate-600 hover:text-slate-900 font-bold transition cursor-pointer">
                 รายเดือน
               </button>
             </div>
 
-            <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
+            <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1">
               <label for="deptItemFilterSelect" class="font-bold text-slate-600">รายการ:</label>
               <select id="deptItemFilterSelect" onchange="onDeptItemFilterChange(this.value)" class="font-black bg-white border border-slate-300 rounded-lg px-2 py-1 text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer">
                 <option value="ALL">รวมทั้งแผนก</option>
@@ -1288,9 +1307,11 @@
             </div>
           </div>
 
-          <!-- Month Selector -->
+          <!-- Machine & Month Selectors (แยกเฉพาะกราฟแท่ง 11 รายการ) -->
           <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 shadow-2xs">
-            <label for="filterChartMonthSelect" class="text-xs font-bold text-slate-600 flex items-center gap-1">
+            <label for="filter-bar-machine" class="text-xs font-bold text-slate-600">เครื่อง:</label>
+            <select id="filter-bar-machine" data-chart-machine-select="true" data-include-total="true" onchange="onFilterBarFilterChange()" class="text-xs font-black bg-white border border-slate-300 rounded-lg px-2 py-1 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"></select>
+            <label for="filterChartMonthSelect" class="text-xs font-bold text-slate-600 flex items-center gap-1 ml-1">
               <i class="fa-regular fa-calendar-days text-indigo-500"></i> เดือน:
             </label>
             <select id="filterChartMonthSelect" onchange="onFilterChartMonthChange(this.value)" class="text-xs font-black bg-white border border-slate-300 rounded-lg px-2 py-1 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
@@ -1309,15 +1330,15 @@
             </select>
           </div>
 
-          <!-- [ Daily ] [ Weekly ] [ Monthly ] Segmented Pills (ตามรูปตัวอย่าง) -->
+          <!-- [ Daily ] [ Weekly ] [ Monthly ] Segmented Pills (เฉพาะกราฟแท่งนี้) -->
           <div class="inline-flex rounded-xl bg-slate-100 p-1 text-xs font-bold border border-slate-200 shadow-2xs">
-            <button type="button" onclick="setGranularityView('daily')" id="btn-gran-daily-top" class="px-3.5 py-1 rounded-lg bg-blue-600 text-white font-black shadow-xs transition cursor-pointer">
+            <button type="button" onclick="setFilterBarGranularity('daily')" id="btn-gran-daily-top" class="px-3.5 py-1 rounded-lg bg-blue-600 text-white font-black shadow-xs transition cursor-pointer">
               Daily
             </button>
-            <button type="button" onclick="setGranularityView('weekly')" id="btn-gran-weekly-top" class="px-3.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 font-bold transition cursor-pointer">
+            <button type="button" onclick="setFilterBarGranularity('weekly')" id="btn-gran-weekly-top" class="px-3.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 font-bold transition cursor-pointer">
               Weekly
             </button>
-            <button type="button" onclick="setGranularityView('monthly')" id="btn-gran-monthly-top" class="px-3.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 font-bold transition cursor-pointer">
+            <button type="button" onclick="setFilterBarGranularity('monthly')" id="btn-gran-monthly-top" class="px-3.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 font-bold transition cursor-pointer">
               Monthly
             </button>
           </div>
@@ -1370,13 +1391,28 @@
       <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 pb-4 border-b border-slate-100">
         <div class="flex items-center gap-2.5">
           <span class="w-1.5 h-6 bg-blue-600 rounded-full inline-block transition-colors" id="trend-header-accent-bar"></span>
-          <h3 class="text-base sm:text-lg font-black text-slate-800 tracking-tight flex items-center gap-2">
+          <h3 class="text-base sm:text-lg font-black text-slate-800 tracking-tight flex items-center gap-2 flex-wrap">
             <span>แนวโน้มเปอร์เซ็นต์ของเสีย</span>
             <span id="trend-waste-item-title" class="text-blue-600 font-black">(% ทั้งหมด 11 รายการ)</span>
+            <span id="trend-chart-meta-badge" class="text-xs font-black px-2 py-0.5 rounded-lg bg-blue-50 text-blue-700 border border-blue-200">BHS</span>
           </h3>
         </div>
 
-        <div class="flex items-center gap-3 flex-wrap" data-html2canvas-ignore="true">
+        <div class="flex items-center gap-2.5 flex-wrap" data-html2canvas-ignore="true">
+          <!-- ตัวกรองอิสระเฉพาะกราฟเส้นนี้ -->
+          <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 shadow-2xs flex-wrap">
+            <select id="trend-chart-machine" data-chart-machine-select="true" data-include-total="true" onchange="onFilterTrendFilterChange()" class="text-xs font-black bg-white border border-slate-300 rounded-lg px-2 py-1 text-slate-800 cursor-pointer" title="เลือกเครื่องจักร (เฉพาะกราฟเส้นนี้)"></select>
+            <select id="trend-chart-item" onchange="onFilterTrendFilterChange()" class="text-xs font-black bg-white border border-slate-300 rounded-lg px-2 py-1 text-slate-800 cursor-pointer" title="เลือกหมวดของเสีย (เฉพาะกราฟเส้นนี้)">
+              <option value="ALL">ทั้งหมด 11 รายการ</option>
+            </select>
+            <select id="trend-chart-month" data-chart-month-select="true" onchange="onFilterTrendFilterChange()" class="text-xs font-black bg-white border border-slate-300 rounded-lg px-2 py-1 text-slate-800 cursor-pointer" title="เลือกเดือน (เฉพาะกราฟเส้นนี้)"></select>
+          </div>
+
+          <div class="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1 text-xs font-bold shadow-2xs">
+            <button type="button" id="btn-trend-metric-pct" onclick="setTrendChartMetric('pct')" class="px-2.5 py-1 rounded-lg bg-white text-blue-700 shadow-xs transition cursor-pointer">% Waste</button>
+            <button type="button" id="btn-trend-metric-kg" onclick="setTrendChartMetric('kg')" class="px-2.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer">กก.</button>
+          </div>
+
           <!-- ตัวเลือกเปลี่ยนสีเส้นกราฟตามคำขอ -->
           <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 shadow-2xs">
             <span class="text-xs font-bold text-slate-600 flex items-center gap-1">
@@ -1398,13 +1434,13 @@
 
           <!-- Segmented Pills: [ Daily ] [ Weekly ] [ Monthly ] -->
           <div class="inline-flex rounded-xl bg-slate-100 p-1 text-xs font-bold border border-slate-200 shadow-2xs">
-            <button type="button" onclick="setGranularityView('daily')" id="btn-gran-daily" class="px-4 py-1.5 rounded-lg bg-blue-600 text-white font-black shadow-xs transition cursor-pointer">
+            <button type="button" onclick="setTrendChartGranularity('daily')" id="btn-gran-daily" class="px-4 py-1.5 rounded-lg bg-blue-600 text-white font-black shadow-xs transition cursor-pointer">
               Daily
             </button>
-            <button type="button" onclick="setGranularityView('weekly')" id="btn-gran-weekly" class="px-4 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 font-bold transition cursor-pointer">
+            <button type="button" onclick="setTrendChartGranularity('weekly')" id="btn-gran-weekly" class="px-4 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 font-bold transition cursor-pointer">
               Weekly
             </button>
-            <button type="button" onclick="setGranularityView('monthly')" id="btn-gran-monthly" class="px-4 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 font-bold transition cursor-pointer">
+            <button type="button" onclick="setTrendChartGranularity('monthly')" id="btn-gran-monthly" class="px-4 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 font-bold transition cursor-pointer">
               Monthly
             </button>
           </div>
@@ -1427,12 +1463,16 @@
       
       <!-- Breakdown Bar Chart -->
       <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm lg:col-span-2">
-        <div class="flex justify-between items-center mb-4 pb-2 border-b border-slate-100">
+        <div class="flex flex-wrap justify-between items-center gap-2 mb-4 pb-2 border-b border-slate-100">
           <div>
-            <h3 class="text-base font-bold text-slate-900">สัดส่วนของเสียสะสมแต่ละประเภท (% Waste by Category)</h3>
+            <h3 class="text-base font-bold text-slate-900">สัดส่วนของเสียสะสมแต่ละประเภท (% Waste by Category) <span id="cat-bar-meta" class="text-xs font-black text-indigo-600 ml-1"></span></h3>
             <p class="text-xs text-slate-500">เปรียบเทียบ % ชั่งจริงสะสมของแต่ละจุดเทียบกับ Target</p>
           </div>
-          <span class="text-xs font-medium px-2 py-1 bg-slate-100 rounded text-slate-600">11 หมวดหมู่</span>
+          <div data-html2canvas-ignore="true" class="flex items-center gap-1.5">
+            <select id="cat-bar-machine" data-chart-machine-select="true" data-include-total="true" onchange="onCategoryBarFilterChange()" class="text-xs font-black bg-slate-50 border border-slate-300 rounded-lg px-2 py-1 text-slate-800 cursor-pointer" title="เลือกเครื่องจักร (เฉพาะกราฟนี้)"></select>
+            <select id="cat-bar-month" data-chart-month-select="true" onchange="onCategoryBarFilterChange()" class="text-xs font-black bg-slate-50 border border-slate-300 rounded-lg px-2 py-1 text-slate-800 cursor-pointer" title="เลือกเดือน (เฉพาะกราฟนี้)"></select>
+            <span class="text-xs font-medium px-2 py-1 bg-slate-100 rounded text-slate-600">11 หมวดหมู่</span>
+          </div>
         </div>
         <div class="relative h-[280px]">
           <canvas id="categoryWasteChart"></canvas>
@@ -1441,10 +1481,14 @@
 
       <!-- Donut Chart -->
       <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-        <div class="flex justify-between items-center mb-4 pb-2 border-b border-slate-100">
+        <div class="flex flex-wrap justify-between items-center gap-2 mb-4 pb-2 border-b border-slate-100">
           <div>
-            <h3 class="text-base font-bold text-slate-900">สัดส่วนโครงสร้างของเสีย (Pareto)</h3>
+            <h3 class="text-base font-bold text-slate-900">สัดส่วนโครงสร้างของเสีย (Pareto) <span id="cat-donut-meta" class="text-xs font-black text-indigo-600 ml-1"></span></h3>
             <p class="text-xs text-slate-500">ของเสียส่วนใหญ่มาจากจุดไหน</p>
+          </div>
+          <div data-html2canvas-ignore="true" class="flex items-center gap-1.5">
+            <select id="cat-donut-machine" data-chart-machine-select="true" data-include-total="true" onchange="onCategoryDonutFilterChange()" class="text-xs font-black bg-slate-50 border border-slate-300 rounded-lg px-2 py-1 text-slate-800 cursor-pointer" title="เลือกเครื่องจักร (เฉพาะกราฟนี้)"></select>
+            <select id="cat-donut-month" data-chart-month-select="true" onchange="onCategoryDonutFilterChange()" class="text-xs font-black bg-slate-50 border border-slate-300 rounded-lg px-2 py-1 text-slate-800 cursor-pointer" title="เลือกเดือน (เฉพาะกราฟนี้)"></select>
           </div>
         </div>
         <div class="relative h-[280px] flex items-center justify-center">
@@ -1599,7 +1643,17 @@
           </h3>
           <p class="text-xs text-slate-500 mt-0.5">ภาพรวม % ของเสียสะสมรายเดือน 12 เดือน พร้อมแท่งเฉลี่ยทั้งปี (ม.ค. - ธ.ค. 2026) เทียบกับ Target 5.00%</p>
         </div>
-        <div data-html2canvas-ignore="true" class="flex items-center gap-2.5 flex-wrap">
+        <div data-html2canvas-ignore="true" class="flex items-center gap-2 flex-wrap">
+          <select id="yearly-chart-machine" data-chart-machine-select="true" data-include-total="true" onchange="onYearlyChartFilterChange()" class="text-xs font-black bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-1.5 text-slate-800 cursor-pointer" title="เลือกเครื่องจักร (เฉพาะกราฟรายปี)"></select>
+          <select id="yearly-chart-range" onchange="onYearlyChartFilterChange()" class="text-xs font-black bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-1.5 text-slate-800 cursor-pointer" title="เลือกช่วงเดือน (เฉพาะกราฟรายปี)">
+            <option value="all">ทั้งปี (ม.ค. - ธ.ค.)</option>
+            <option value="h1">ครึ่งปีแรก (ม.ค. - มิ.ย.)</option>
+            <option value="h2">ครึ่งปีหลัง (ก.ค. - ธ.ค.)</option>
+            <option value="q1">ไตรมาส 1 (ม.ค. - มี.ค.)</option>
+            <option value="q2">ไตรมาส 2 (เม.ย. - มิ.ย.)</option>
+            <option value="q3">ไตรมาส 3 (ก.ค. - ก.ย.)</option>
+            <option value="q4">ไตรมาส 4 (ต.ค. - ธ.ค.)</option>
+          </select>
           <span id="yearly-chart-avg-badge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-black bg-indigo-50 text-indigo-800 border border-indigo-200">
             เฉลี่ยทั้งปี: --%
           </span>
@@ -1613,6 +1667,120 @@
       </div>
       <div class="relative h-[440px] sm:h-[500px] w-full mt-3">
         <canvas id="yearlyWasteChart"></canvas>
+      </div>
+    </section>
+
+    <!-- ======================================================== -->
+    <!-- ส่วนกราฟเปรียบเทียบ Waste 3 เครื่องจักร (BHS vs ISOWA vs YUELI) -->
+    <!-- ======================================================== -->
+    <section id="machine-compare-card" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 mt-6">
+      <div class="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4 mb-4 pb-4 border-b border-slate-100">
+        <div class="flex items-start gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 via-emerald-500 to-amber-500 text-white flex items-center justify-center text-lg shadow-sm shrink-0 mt-0.5">
+            <i class="fa-solid fa-code-compare"></i>
+          </div>
+          <div>
+            <h3 class="text-base sm:text-lg font-black text-slate-900 flex items-center gap-2 flex-wrap">
+              เปรียบเทียบ Waste 3 เครื่องจักร (BHS vs ISOWA vs YUELI)
+              <span id="machine-compare-target-pill" class="px-2.5 py-0.5 rounded-full text-xs font-black bg-amber-50 text-amber-800 border border-amber-200">
+                Target: 5.00%
+              </span>
+            </h3>
+            <p id="machine-compare-subtitle" class="text-xs text-slate-500 mt-0.5">
+              เปรียบเทียบแนวโน้ม % Waste PD รายเดือน 12 เดือน พร้อมแท่งเฉลี่ยทั้งปี (Target 5.00%)
+            </p>
+          </div>
+        </div>
+
+        <div data-html2canvas-ignore="true" class="flex flex-wrap items-center gap-2">
+          <!-- เลือกเดือน (สำหรับโหมดรายวัน) & ช่วงเดือน (สำหรับโหมดรายเดือน) & เลือกเปิด/ปิดเครื่อง -->
+          <div class="inline-flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-bold">
+            <select id="mc-filter-month" data-chart-month-select="true" onchange="onMachineCompareFilterChange()" class="text-xs font-black bg-white border border-slate-300 rounded-lg px-2 py-1 text-slate-800 cursor-pointer" title="เลือกเดือน (สำหรับดูรายวันทั้ง 3 เครื่อง)"></select>
+            <select id="mc-filter-range" onchange="onMachineCompareFilterChange()" class="text-xs font-black bg-white border border-slate-300 rounded-lg px-2 py-1 text-slate-800 cursor-pointer" title="เลือกช่วงเดือน (สำหรับดูรายเดือน)">
+              <option value="all">ทั้งปี (1-12)</option>
+              <option value="h1">ครึ่งปีแรก (1-6)</option>
+              <option value="h2">ครึ่งปีหลัง (7-12)</option>
+              <option value="q1">Q1 (1-3)</option>
+              <option value="q2">Q2 (4-6)</option>
+              <option value="q3">Q3 (7-9)</option>
+              <option value="q4">Q4 (10-12)</option>
+            </select>
+          </div>
+
+          <div class="inline-flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-bold">
+            <button type="button" id="btn-mc-toggle-BHS" onclick="toggleMachineCompareMachine('BHS')" class="px-2.5 py-1 rounded-lg bg-blue-600 text-white font-black shadow-2xs transition cursor-pointer">BHS</button>
+            <button type="button" id="btn-mc-toggle-ISOWA" onclick="toggleMachineCompareMachine('ISOWA')" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-black shadow-2xs transition cursor-pointer">ISOWA</button>
+            <button type="button" id="btn-mc-toggle-YUELI" onclick="toggleMachineCompareMachine('YUELI')" class="px-2.5 py-1 rounded-lg bg-amber-500 text-white font-black shadow-2xs transition cursor-pointer">YUELI</button>
+          </div>
+
+          <!-- ช่วงเวลา -->
+          <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-bold">
+            <button type="button" id="btn-mc-period-monthly" onclick="setMachineComparePeriod('monthly')" class="px-3 py-1.5 rounded-lg bg-blue-600 text-white font-black shadow-2xs transition cursor-pointer">
+              รายเดือน (12 เดือน)
+            </button>
+            <button type="button" id="btn-mc-period-daily" onclick="setMachineComparePeriod('daily')" class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer">
+              รายวัน (เดือนนี้)
+            </button>
+          </div>
+
+          <!-- ตัวชี้วัด -->
+          <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-bold">
+            <button type="button" id="btn-mc-metric-pd" onclick="setMachineCompareMetric('pd')" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-black shadow-2xs transition cursor-pointer">
+              % Waste PD (5%)
+            </button>
+            <button type="button" id="btn-mc-metric-all" onclick="setMachineCompareMetric('all')" class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer">
+              % Waste ALL (11%)
+            </button>
+            <button type="button" id="btn-mc-metric-kg" onclick="setMachineCompareMetric('kg')" class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer">
+              น้ำหนัก (กก.)
+            </button>
+          </div>
+
+          <!-- รูปแบบกราฟ -->
+          <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-bold">
+            <button type="button" id="btn-mc-type-bar" onclick="setMachineCompareType('bar')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-black shadow-2xs transition cursor-pointer">
+              <i class="fa-solid fa-chart-column mr-1"></i>แท่ง
+            </button>
+            <button type="button" id="btn-mc-type-line" onclick="setMachineCompareType('line')" class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer">
+              <i class="fa-solid fa-chart-line mr-1"></i>เส้น
+            </button>
+          </div>
+
+          <!-- ปุ่มบันทึกภาพ -->
+          <button type="button" onclick="exportMachineCompareChart(this)" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-xl text-xs font-black shadow-sm transition cursor-pointer">
+            <i class="fa-solid fa-camera"></i>
+            <span>บันทึกภาพ (4K UHD)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 4 Summary Cards Strip -->
+      <div id="machine-compare-kpi-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+        <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-400 font-bold">กำลังโหลดข้อมูล BHS...</div>
+        <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-400 font-bold">กำลังโหลดข้อมูล ISOWA...</div>
+        <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-400 font-bold">กำลังโหลดข้อมูล YUELI...</div>
+        <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-400 font-bold">กำลังสรุป 3 เครื่อง...</div>
+      </div>
+
+      <!-- Legend Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700 mb-3">
+        <div class="flex flex-wrap items-center gap-4">
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-blue-600 inline-block"></span> BHS (เครื่อง 1)</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-emerald-600 inline-block"></span> ISOWA (เครื่อง 2)</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-amber-500 inline-block"></span> YUELI (เครื่อง 3)</span>
+        </div>
+        <div class="text-[11px] text-slate-500 font-semibold" id="machine-compare-legend-hint">
+          • เส้นประแดง = Target • กรอบทองด้านขวา = สรุปเฉลี่ยทั้งปีแยก 3 เครื่อง
+        </div>
+      </div>
+
+      <!-- Chart Canvas -->
+      <div class="relative h-[430px] sm:h-[480px] w-full">
+        <div id="machine-compare-loading" class="hidden absolute inset-0 z-10 bg-white/80 backdrop-blur-[1px] flex flex-col items-center justify-center rounded-xl">
+          <i class="fa-solid fa-circle-notch fa-spin text-2xl text-blue-600 mb-2"></i>
+          <span class="text-xs font-bold text-slate-600">กำลังซิงค์ข้อมูลทั้ง 3 เครื่อง (BHS, ISOWA, YUELI)...</span>
+        </div>
+        <canvas id="machineCompareWasteChart"></canvas>
       </div>
     </section>
 
@@ -1789,14 +1957,17 @@
                 <span class="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center text-sm shadow-xs border border-rose-100">
                   <i class="fa-solid fa-chart-column"></i>
                 </span>
-                <span>กราฟแท่ง % Waste ALL (Con - Out) • เครื่อง <span class="text-rose-600 font-black" id="waste-all-daily-chart-mach">BHS</span></span>
+                <span>กราฟแท่ง % Waste ALL (Con - Out) • เครื่อง <span class="text-rose-600 font-black" id="waste-all-daily-chart-mach">BHS</span> <span id="waste-all-bar-month-badge" class="text-xs font-bold text-slate-500"></span></span>
               </h3>
               <p class="text-xs text-slate-500 mt-0.5">
                 คิดจาก (Consumption - Output) / Consumption × 100 เทียบกับ Target 11.00%
               </p>
             </div>
             
-            <div class="flex items-center gap-2.5 flex-wrap" data-html2canvas-ignore="true">
+            <div class="flex items-center gap-2 flex-wrap" data-html2canvas-ignore="true">
+              <select id="wa-bar-machine" data-chart-machine-select="true" data-include-total="true" onchange="onWasteAllBarFilterChange()" class="text-xs font-black bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-1.5 text-slate-800 cursor-pointer" title="เลือกเครื่องจักร (เฉพาะกราฟแท่งนี้)"></select>
+              <select id="wa-bar-month" data-chart-month-select="true" onchange="onWasteAllBarFilterChange()" class="text-xs font-black bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-1.5 text-slate-800 cursor-pointer" title="เลือกเดือน (เฉพาะกราฟแท่งนี้)"></select>
+
               <!-- Target Badge -->
               <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-amber-50 text-amber-900 border border-amber-200 text-xs font-bold">
                 <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Target: 11.00%
@@ -1804,13 +1975,13 @@
 
               <!-- [ Daily ] [ Weekly ] [ Monthly ] Switcher -->
               <div class="inline-flex rounded-xl bg-slate-100 p-1 text-xs font-bold border border-slate-200 shadow-2xs">
-                <button type="button" onclick="setWasteAllGranularity('daily')" id="btn-waste-all-gran-daily-bar" class="px-3.5 py-1.5 rounded-lg bg-rose-600 text-white font-black shadow-xs transition cursor-pointer">
+                <button type="button" onclick="setWasteAllBarGranularity('daily')" id="btn-waste-all-gran-daily-bar" class="px-3.5 py-1.5 rounded-lg bg-rose-600 text-white font-black shadow-xs transition cursor-pointer">
                   Daily
                 </button>
-                <button type="button" onclick="setWasteAllGranularity('weekly')" id="btn-waste-all-gran-weekly-bar" class="px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 font-bold transition cursor-pointer">
+                <button type="button" onclick="setWasteAllBarGranularity('weekly')" id="btn-waste-all-gran-weekly-bar" class="px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 font-bold transition cursor-pointer">
                   Weekly
                 </button>
-                <button type="button" onclick="setWasteAllGranularity('monthly')" id="btn-waste-all-gran-monthly-bar" class="px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 font-bold transition cursor-pointer">
+                <button type="button" onclick="setWasteAllBarGranularity('monthly')" id="btn-waste-all-gran-monthly-bar" class="px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 font-bold transition cursor-pointer">
                   Monthly
                 </button>
               </div>
@@ -1833,13 +2004,15 @@
           <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 pb-4 border-b border-slate-100">
             <div class="flex items-center gap-2.5">
               <span class="w-1.5 h-6 bg-rose-600 rounded-full inline-block transition-colors" id="waste-all-trend-accent-bar"></span>
-              <h3 class="text-base sm:text-lg font-black text-slate-800 tracking-tight flex items-center gap-2">
+              <h3 class="text-base sm:text-lg font-black text-slate-800 tracking-tight flex items-center gap-2 flex-wrap">
                 <span>แนวโน้มเปอร์เซ็นต์ % Waste ALL</span>
-                <span class="text-rose-600 font-black">(Target 11.00% • เครื่อง <span id="waste-all-trend-line-mach">BHS</span>)</span>
+                <span class="text-rose-600 font-black">(Target 11.00% • เครื่อง <span id="waste-all-trend-line-mach">BHS</span> <span id="waste-all-trend-month-badge" class="text-slate-500 font-bold"></span>)</span>
               </h3>
             </div>
 
-            <div class="flex items-center gap-3 flex-wrap" data-html2canvas-ignore="true">
+            <div class="flex items-center gap-2.5 flex-wrap" data-html2canvas-ignore="true">
+              <select id="wa-trend-machine" data-chart-machine-select="true" data-include-total="true" onchange="onWasteAllTrendFilterChange()" class="text-xs font-black bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-1.5 text-slate-800 cursor-pointer" title="เลือกเครื่องจักร (เฉพาะกราฟเส้นนี้)"></select>
+              <select id="wa-trend-month" data-chart-month-select="true" onchange="onWasteAllTrendFilterChange()" class="text-xs font-black bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-1.5 text-slate-800 cursor-pointer" title="เลือกเดือน (เฉพาะกราฟเส้นนี้)"></select>
               <!-- ตัวเลือกเปลี่ยนสีเส้นกราฟ -->
               <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 shadow-2xs">
                 <span class="text-xs font-bold text-slate-600 flex items-center gap-1">
@@ -1861,13 +2034,13 @@
 
               <!-- Segmented Pills: [ Daily ] [ Weekly ] [ Monthly ] -->
               <div class="inline-flex rounded-xl bg-slate-100 p-1 text-xs font-bold border border-slate-200 shadow-2xs">
-                <button type="button" onclick="setWasteAllGranularity('daily')" id="btn-waste-all-gran-daily-trend" class="px-4 py-1.5 rounded-lg bg-rose-600 text-white font-black shadow-xs transition cursor-pointer">
+                <button type="button" onclick="setWasteAllTrendGranularity('daily')" id="btn-waste-all-gran-daily-trend" class="px-4 py-1.5 rounded-lg bg-rose-600 text-white font-black shadow-xs transition cursor-pointer">
                   Daily
                 </button>
-                <button type="button" onclick="setWasteAllGranularity('weekly')" id="btn-waste-all-gran-weekly-trend" class="px-4 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 font-bold transition cursor-pointer">
+                <button type="button" onclick="setWasteAllTrendGranularity('weekly')" id="btn-waste-all-gran-weekly-trend" class="px-4 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 font-bold transition cursor-pointer">
                   Weekly
                 </button>
-                <button type="button" onclick="setWasteAllGranularity('monthly')" id="btn-waste-all-gran-monthly-trend" class="px-4 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 font-bold transition cursor-pointer">
+                <button type="button" onclick="setWasteAllTrendGranularity('monthly')" id="btn-waste-all-gran-monthly-trend" class="px-4 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 font-bold transition cursor-pointer">
                   Monthly
                 </button>
               </div>
@@ -2425,6 +2598,130 @@
 
     // แคชข้อมูลเต็มรูปแบบในหน่วยความจำเพื่อให้เปลี่ยนเครื่อง/เดือน/ตัวกรอง แล้วกราฟและตารางอัปเดตทันที (0ms)
     const fullDashboardApiCache = {};
+    const CHART_THAI_MONTH_SHORT = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+    const CHART_THAI_MONTH_FULL = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+    const inFlightMachineMonthFetches = {};
+
+    function normalizeYearlyTrendLabels(yearly) {
+      if (!Array.isArray(yearly)) return [];
+      return yearly.map((y, idx) => {
+        const mNum = parseInt(y?.month, 10) || (idx + 1);
+        const safeLabel = (mNum >= 1 && mNum <= 12) ? CHART_THAI_MONTH_SHORT[mNum - 1] : (y?.label || '');
+        return { ...y, month: mNum, label: safeLabel };
+      });
+    }
+
+    function filterYearlyRange(list, rangeKey = 'all') {
+      if (!Array.isArray(list)) return [];
+      const bounds = { all: [1, 12], h1: [1, 6], h2: [7, 12], q1: [1, 3], q2: [4, 6], q3: [7, 9], q4: [10, 12] };
+      const [minM, maxM] = bounds[rangeKey] || [1, 12];
+      return list.filter((y, idx) => {
+        const m = parseInt(y?.month, 10) || (idx + 1);
+        return m >= minM && m <= maxM;
+      });
+    }
+
+    async function fetchMachineMonthPayload(machine, month, forceRefresh = false) {
+      const mach = String(machine || 'BHS').toUpperCase();
+      const mo = parseInt(month, 10) || getRealtimeMonth();
+      const key = `${mach}_${mo}`;
+
+      if (!forceRefresh && fullDashboardApiCache[key] && fullDashboardApiCache[key].success) {
+        const cached = fullDashboardApiCache[key];
+        if (cached.yearlyTrend) cached.yearlyTrend = normalizeYearlyTrendLabels(cached.yearlyTrend);
+        return cached;
+      }
+      if (!forceRefresh && inFlightMachineMonthFetches[key]) {
+        return inFlightMachineMonthFetches[key];
+      }
+
+      const defaultSheetUrl = 'https://docs.google.com/spreadsheets/d/1viioRJ5I3BmqiD7KLwSG9_uNQ_9u_a8LYR-4GaPGuYI/edit?gid=0#gid=0';
+      const rawUrl = localStorage.getItem('bhs_sheet_csv_url') || defaultSheetUrl;
+      const idMatch = rawUrl.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+      const sheetId = idMatch ? idMatch[1] : '1viioRJ5I3BmqiD7KLwSG9_uNQ_9u_a8LYR-4GaPGuYI';
+      const refreshParam = forceRefresh ? '&refresh=1' : '';
+
+      const p = fetch(`api.php?sheetId=${sheetId}&machine=${encodeURIComponent(mach)}&month=${mo}${refreshParam}&_t=${Date.now()}`)
+        .then(r => r.json())
+        .then(res => {
+          if (res && res.success) {
+            if (Array.isArray(res.yearlyTrend)) {
+              res.yearlyTrend = normalizeYearlyTrendLabels(res.yearlyTrend);
+            }
+            fullDashboardApiCache[key] = res;
+            if (res.data) {
+              monthlyBreakdownCache[key] = {
+                data: res.data,
+                summary: res.summary,
+                weightData: res.weightData || [],
+                weightSummary: res.weightSummary || null
+              };
+            }
+          }
+          return res;
+        })
+        .catch(err => {
+          console.error('fetchMachineMonthPayload error:', key, err);
+          return null;
+        })
+        .finally(() => {
+          delete inFlightMachineMonthFetches[key];
+        });
+
+      inFlightMachineMonthFetches[key] = p;
+      return p;
+    }
+
+    const _initRtMo = getRealtimeMonth();
+    window.chartFilters = {
+      daily:         { machine: 'BHS', month: _initRtMo, customized: false },
+      deptComp:      { machine: 'BHS', month: _initRtMo, customized: false },
+      deptDaily:     { machine: 'BHS', month: _initRtMo, dept: 'ALL_DEPTS', granularity: 'daily', item: 'ALL', customized: false },
+      filterBar:     { machine: 'BHS', month: _initRtMo, wasteCode: 'ALL', granularity: 'daily', metric: 'pct', customized: false },
+      filterTrend:   { machine: 'BHS', month: _initRtMo, wasteCode: 'ALL', granularity: 'daily', metric: 'pct', color: localStorage.getItem('waste_trend_custom_color') || '#2563eb', customized: false },
+      catBar:        { machine: 'BHS', month: _initRtMo, customized: false },
+      catDonut:      { machine: 'BHS', month: _initRtMo, customized: false },
+      yearly:        { machine: 'BHS', range: 'all', customized: false },
+      machineCompare:{ month: _initRtMo, range: 'all', period: 'monthly', metric: 'pd', type: 'bar', machines: { BHS: true, ISOWA: true, YUELI: true }, customized: false },
+      waBar:         { machine: 'BHS', month: _initRtMo, granularity: 'daily', customized: false },
+      waTrend:       { machine: 'BHS', month: _initRtMo, granularity: 'daily', color: localStorage.getItem('waste_all_trend_custom_color') || '#e11d48', customized: false }
+    };
+
+    function populateIndependentChartControls() {
+      const monthOptionsHtml = CHART_THAI_MONTH_SHORT.map((lbl, idx) => `<option value="${idx + 1}">${idx + 1} - ${lbl}</option>`).join('');
+      document.querySelectorAll('select[data-chart-month-select="true"]').forEach(sel => {
+        if (!sel.options.length) sel.innerHTML = monthOptionsHtml;
+      });
+      document.querySelectorAll('select[data-chart-machine-select="true"]').forEach(sel => {
+        if (!sel.options.length) {
+          const incTotal = sel.getAttribute('data-include-total') !== 'false';
+          sel.innerHTML = `<option value="BHS">BHS</option><option value="ISOWA">ISOWA</option><option value="YUELI">YUELI</option>${incTotal ? '<option value="TOTAL">TOTAL</option>' : ''}`;
+        }
+      });
+      const trendItemSel = document.getElementById('trend-chart-item');
+      if (trendItemSel && trendItemSel.options.length <= 1 && typeof WASTE_COLUMNS !== 'undefined') {
+        trendItemSel.innerHTML = `<option value="ALL">ทั้งหมด 11 รายการ</option>` + WASTE_COLUMNS.map(c => `<option value="${c.key}">${c.label} (${c.code})</option>`).join('');
+      }
+    }
+
+    function syncUncustomizedChartFilters(machine, monthNum) {
+      const mach = String(machine || 'BHS').toUpperCase();
+      const mo = parseInt(monthNum, 10) || getRealtimeMonth();
+      const cf = window.chartFilters;
+      const syncSelect = (id, val) => { const el = document.getElementById(id); if (el) el.value = String(val); };
+
+      if (!cf.daily.customized) { cf.daily.machine = mach; cf.daily.month = mo; syncSelect('daily-chart-machine', mach); syncSelect('daily-chart-month', mo); }
+      if (!cf.deptComp.customized) { const m3 = mach === 'TOTAL' ? 'BHS' : mach; cf.deptComp.machine = m3; cf.deptComp.month = mo; syncSelect('dept-comp-machine', m3); syncSelect('dept-comp-month', mo); }
+      if (!cf.deptDaily.customized) { const m3 = mach === 'TOTAL' ? 'BHS' : mach; cf.deptDaily.machine = m3; cf.deptDaily.month = mo; syncSelect('dept-daily-machine', m3); syncSelect('dept-daily-month', mo); }
+      if (!cf.filterBar.customized) { cf.filterBar.machine = mach; cf.filterBar.month = mo; syncSelect('filter-bar-machine', mach); syncSelect('filterChartMonthSelect', mo); currentFilterMonth = mo; }
+      if (!cf.filterTrend.customized) { cf.filterTrend.machine = mach; cf.filterTrend.month = mo; syncSelect('trend-chart-machine', mach); syncSelect('trend-chart-month', mo); }
+      if (!cf.catBar.customized) { cf.catBar.machine = mach; cf.catBar.month = mo; syncSelect('cat-bar-machine', mach); syncSelect('cat-bar-month', mo); }
+      if (!cf.catDonut.customized) { cf.catDonut.machine = mach; cf.catDonut.month = mo; syncSelect('cat-donut-machine', mach); syncSelect('cat-donut-month', mo); }
+      if (!cf.yearly.customized) { cf.yearly.machine = mach; syncSelect('yearly-chart-machine', mach); }
+      if (!cf.machineCompare.customized) { cf.machineCompare.month = mo; syncSelect('mc-filter-month', mo); }
+      if (!cf.waBar.customized) { cf.waBar.machine = mach; cf.waBar.month = mo; syncSelect('wa-bar-machine', mach); syncSelect('wa-bar-month', mo); }
+      if (!cf.waTrend.customized) { cf.waTrend.machine = mach; cf.waTrend.month = mo; syncSelect('wa-trend-machine', mach); syncSelect('wa-trend-month', mo); }
+    }
 
     // โหลดข้อมูล Precomputed Cache ล่วงหน้าเข้าหน่วยความจำทันที
     fetch('data/waste_cache_2026.json')
@@ -2436,7 +2733,8 @@
             const mac = k.split('_')[0];
             const sh = shared[mac];
             if (sh && val) {
-              if (!val.yearlyTrend) val.yearlyTrend = sh.yearlyTrend || [];
+              if (!val.yearlyTrend) val.yearlyTrend = normalizeYearlyTrendLabels(sh.yearlyTrend || []);
+              else val.yearlyTrend = normalizeYearlyTrendLabels(val.yearlyTrend);
               if (!val.weeklyTrend) val.weeklyTrend = sh.weeklyTrend || [];
               if (val.deptWaste) {
                 if (!val.deptWaste.monthlyPct) val.deptWaste.monthlyPct = sh.deptMonthlyPct || [];
@@ -2471,18 +2769,13 @@
       const month = monthSelect ? monthSelect.value : defaultRealtimeMonth;
       const monthNum = parseInt(month, 10) || getRealtimeMonth();
 
-      // ซิงค์เดือนของกราฟ 11 รายการ และช่วงข้อมูลแผนกให้ตรงกันทันที
-      currentFilterMonth = monthNum;
-      const filterMoSel = document.getElementById('filterChartMonthSelect');
-      if (filterMoSel && String(filterMoSel.value) !== String(monthNum)) {
-        filterMoSel.value = String(monthNum);
-      }
+      syncUncustomizedChartFilters(machine, monthNum);
       if (typeof deptRangeStart !== 'undefined') {
         deptRangeStart = 0;
         deptRangeEnd = 999;
       }
       if (typeof wasteAllMachineCache !== 'undefined') {
-        wasteAllMachineCache = {};
+        if (forceRefresh) wasteAllMachineCache = {};
         wasteAllActiveMachine = machine;
       }
 
@@ -2497,7 +2790,6 @@
       safeSetText('header-month-name', `${monthName} 2026`);
       safeSetText('table-machine-name', machine);
       safeSetText('table-month-name', `เดือน ${monthName}`);
-      safeSetText('chart-machine-name', machine);
       safeSetText('weight-banner-machine', machine);
       safeSetText('weight-banner-month', month);
 
@@ -2592,6 +2884,7 @@
 
     // เมื่อโหลดหน้าเว็บ - แสดงข้อมูลทันทีและดึงข้อมูลสดจาก Google Sheet (หน้า Waste) อัตโนมัติ
     window.addEventListener('DOMContentLoaded', () => {
+      populateIndependentChartControls();
       // 0. โหลดค่าเป้าหมาย Target 11 รายการที่ผู้ใช้กำหนดไว้
       loadCustomTargets();
       loadOutputTargetsGlobal();
@@ -2633,9 +2926,7 @@
       const machine = (document.getElementById('selectedMachine')?.value || 'BHS').toUpperCase();
       const month = document.getElementById('selectedMonth')?.value || defaultRealtimeMonth;
       const monthNum = parseInt(month, 10) || getRealtimeMonth();
-      currentFilterMonth = monthNum;
-      const filterMoSel = document.getElementById('filterChartMonthSelect');
-      if (filterMoSel) filterMoSel.value = String(monthNum);
+      syncUncustomizedChartFilters(machine, monthNum);
 
       const initMonthNames = {
         '1': 'มกราคม', '2': 'กุมภาพันธ์', '3': 'มีนาคม', '4': 'เมษายน',
@@ -2750,6 +3041,9 @@
       }
 
       const cacheKey = `${machine.toUpperCase()}_${monthNum}`;
+      if (Array.isArray(res.yearlyTrend)) {
+        res.yearlyTrend = normalizeYearlyTrendLabels(res.yearlyTrend);
+      }
       fullDashboardApiCache[cacheKey] = res;
       monthlyBreakdownCache[cacheKey] = {
         data: res.data,
@@ -2760,6 +3054,7 @@
       if (res.deptWaste) {
         currentDeptWaste = res.deptWaste;
       }
+      syncUncustomizedChartFilters(machine, monthNum);
       renderDashboard(res.data, res.summary, res.weightData, res.weightSummary, res.yearlyTrend, res.deptWaste);
       const activeYear = new Date().getFullYear();
       safeSetText('table-total-days-badge', `${res.data.length} วัน`);
@@ -2768,7 +3063,6 @@
       safeSetText('header-machine-name', machine);
       safeSetText('header-month-name', `${monthName} ${activeYear}`);
       safeSetText('dept-header-month', `เดือน ${monthName}`);
-      safeSetText('chart-machine-name', machine);
       safeSetText('weight-banner-month', month);
       safeSetText('weight-banner-machine', machine);
       updateStatusBadge(`ข้อมูลเครื่อง ${machine} (${monthName}) จาก Google Sheet`, 'emerald');
@@ -3208,21 +3502,24 @@
         console.error('Error rendering KPIs:', err);
       }
 
-      // 3. เรนเดอร์กราฟแท่งหลัก Waste รายวัน
+      // 3. เรนเดอร์กราฟแท่งหลัก Waste รายวัน (ถ้าผู้ใช้ยังไม่ได้กรองแยกเฉพาะกราฟนี้)
       try {
-        renderDailyChart(finalData, summary);
+        if (!window.chartFilters?.daily?.customized) {
+          const cfD = window.chartFilters?.daily;
+          renderDailyChart(finalData, summary, cfD?.machine, cfD?.month);
+        }
       } catch (err) {
         console.error('Error rendering daily chart:', err);
       }
 
-      // 3.2 เรนเดอร์ส่วนรายละเอียด Waste แยกตามแผนก (PL, RM, PU, WH, LTS, MK, Diff waste) ต่อหลังกราฟ Waste รายวันทันที
+      // 3.2 เรนเดอร์ส่วนรายละเอียด Waste แยกตามแผนก (PL, RM, WH, LTS, MK, Diff waste)
       try {
         renderDeptWasteSection(currentDeptWaste, finalData, summary, currentWeightSummary);
       } catch (err) {
         console.error('Error rendering departmental waste section:', err);
       }
 
-      // 3.5 บันทึกข้อมูลแคชและเรนเดอร์กราฟวิเคราะห์แยกของเสีย 11 รายการ (Filtered Breakdown Chart)
+      // 3.5 บันทึกข้อมูลแคชและเรนเดอร์กราฟวิเคราะห์แยกของเสีย 11 รายการ (Bar & Trend แยกอิสระ)
       try {
         const machine = (document.getElementById('selectedMachine')?.value || 'BHS').toUpperCase();
         const curMo = parseInt(document.getElementById('selectedMonth')?.value || getRealtimeMonth());
@@ -3232,18 +3529,26 @@
           weightData: currentWeightData,
           weightSummary: currentWeightSummary
         };
-        const mSel = document.getElementById('filterChartMonthSelect');
-        if (mSel && currentFilterMonth === curMo) {
-          mSel.value = curMo;
+        if (!window.chartFilters?.filterBar?.customized) {
+          renderFilterBarOnly();
         }
-        renderFilterWasteChart();
+        if (!window.chartFilters?.filterTrend?.customized) {
+          renderFilterTrendOnly();
+        }
       } catch (err) {
         console.error('Error rendering filter waste chart:', err);
       }
 
-      // 4. เรนเดอร์กราฟจำแนกหมวดหมู่
+      // 4. เรนเดอร์กราฟจำแนกหมวดหมู่ (Bar และ Donut แยกอิสระ)
       try {
-        renderCategoryCharts(finalData, summary);
+        if (!window.chartFilters?.catBar?.customized) {
+          const cfB = window.chartFilters?.catBar;
+          renderCategoryBarChart(finalData, summary, cfB?.machine, cfB?.month);
+        }
+        if (!window.chartFilters?.catDonut?.customized) {
+          const cfN = window.chartFilters?.catDonut;
+          renderCategoryDonutChart(finalData, summary, cfN?.machine, cfN?.month);
+        }
       } catch (err) {
         console.error('Error rendering category charts:', err);
       }
@@ -3257,7 +3562,9 @@
 
       // 6. เรนเดอร์กราฟแนวโน้มรายเดือน/รายปี (Yearly Trend 12 เดือน)
       try {
-        renderYearlyChart(currentYearlyTrend);
+        if (!window.chartFilters?.yearly?.customized) {
+          renderYearlyChart(currentYearlyTrend, window.chartFilters?.yearly?.machine, window.chartFilters?.yearly?.range);
+        }
       } catch (err) {
         console.error('Error rendering yearly chart:', err);
       }
@@ -3688,13 +3995,31 @@
     }
 
     // เรนเดอร์กราฟแท่งหลัก Waste รายวัน BHS Target 5.00%
-    function renderDailyChart(data, summary = currentSummary) {
+    async function onDailyChartFilterChange() {
+      const mSel = document.getElementById('daily-chart-machine');
+      const moSel = document.getElementById('daily-chart-month');
+      const mach = (mSel?.value || window.chartFilters.daily.machine || 'BHS').toUpperCase();
+      const mo = parseInt(moSel?.value, 10) || window.chartFilters.daily.month || getRealtimeMonth();
+      window.chartFilters.daily = { machine: mach, month: mo, customized: true };
+      const res = await fetchMachineMonthPayload(mach, mo);
+      if (res && res.success && res.data) {
+        renderDailyChart(res.data, res.summary, mach, mo);
+      }
+    }
+
+    function renderDailyChart(data, summary = currentSummary, machOverride = null, moOverride = null) {
       const chartEl = document.getElementById('dailyWasteChart');
       if (!chartEl) return;
       if (typeof Chart === 'undefined') {
         console.warn('Chart.js is not loaded');
         return;
       }
+
+      const mach = (machOverride || window.chartFilters?.daily?.machine || document.getElementById('selectedMachine')?.value || 'BHS').toUpperCase();
+      const mo = parseInt(moOverride || window.chartFilters?.daily?.month || document.getElementById('selectedMonth')?.value || getRealtimeMonth(), 10);
+      const moName = CHART_THAI_MONTH_FULL[mo - 1] || `เดือน ${mo}`;
+      safeSetText('chart-machine-name', mach);
+      safeSetText('chart-daily-month-badge', `(${moName})`);
 
       const labels = data.map(d => d.date);
       labels.push('ผลรวมทั้งหมด'); // แท่งสุดท้ายตามรูปภาพ
@@ -3860,144 +4185,187 @@
         }
       }, dailyWasteChartInstance);
     }
-    function renderCategoryCharts(data, summary = currentSummary) {
+    async function onCategoryBarFilterChange() {
+      const mSel = document.getElementById('cat-bar-machine');
+      const moSel = document.getElementById('cat-bar-month');
+      const mach = (mSel?.value || window.chartFilters.catBar.machine || 'BHS').toUpperCase();
+      const mo = parseInt(moSel?.value, 10) || window.chartFilters.catBar.month || getRealtimeMonth();
+      window.chartFilters.catBar = { machine: mach, month: mo, customized: true };
+      const res = await fetchMachineMonthPayload(mach, mo);
+      if (res && res.success && res.data) {
+        renderCategoryBarChart(res.data, res.summary, mach, mo);
+      }
+    }
+
+    async function onCategoryDonutFilterChange() {
+      const mSel = document.getElementById('cat-donut-machine');
+      const moSel = document.getElementById('cat-donut-month');
+      const mach = (mSel?.value || window.chartFilters.catDonut.machine || 'BHS').toUpperCase();
+      const mo = parseInt(moSel?.value, 10) || window.chartFilters.catDonut.month || getRealtimeMonth();
+      window.chartFilters.catDonut = { machine: mach, month: mo, customized: true };
+      const res = await fetchMachineMonthPayload(mach, mo);
+      if (res && res.success && res.data) {
+        renderCategoryDonutChart(res.data, res.summary, mach, mo);
+      }
+    }
+
+    function computeCategoryActuals(data, summary) {
+      return WASTE_COLUMNS.map(col => {
+        if (summary && summary[col.key] !== undefined) return Number(summary[col.key]) || 0;
+        const rows = Array.isArray(data) ? data : [];
+        const sum = rows.reduce((acc, curr) => acc + (curr[col.key] || 0), 0);
+        return rows.length > 0 ? parseFloat((sum / rows.length).toFixed(2)) : 0;
+      });
+    }
+
+    function renderCategoryBarChart(data, summary = currentSummary, machOverride = null, moOverride = null) {
       if (typeof Chart === 'undefined') return;
-
       const catEl = document.getElementById('categoryWasteChart');
-      const donutEl = document.getElementById('categoryDonutChart');
+      if (!catEl) return;
 
-      // ดึงค่า % Actual จริงของแต่ละหมวดจาก summary (ไม่ Hardcode)
-      const actuals = WASTE_COLUMNS.map(col => {
-        if (summary && summary[col.key] !== undefined) return summary[col.key];
-        const sum = data.reduce((acc, curr) => acc + (curr[col.key] || 0), 0);
-        return data.length > 0 ? parseFloat((sum / data.length).toFixed(2)) : 0;
-      });
+      const mach = (machOverride || window.chartFilters?.catBar?.machine || 'BHS').toUpperCase();
+      const mo = parseInt(moOverride || window.chartFilters?.catBar?.month || getRealtimeMonth(), 10);
+      safeSetText('cat-bar-meta', `(${mach} • ${CHART_THAI_MONTH_SHORT[mo - 1] || mo})`);
+
+      const actuals = computeCategoryActuals(data, summary);
       const targets = WASTE_COLUMNS.map(c => c.target);
-
-      const actualColors = actuals.map((val, idx) => {
-        return (val <= targets[idx]) ? '#10b981' : '#ef4444';
-      });
-
+      const actualColors = actuals.map((val, idx) => (val <= targets[idx]) ? '#10b981' : '#ef4444');
       const maxCatVal = Math.max(...actuals, ...targets, 2);
       const suggestedMaxCat = Math.ceil(maxCatVal * 1.25);
 
-      // 1. กราฟเปรียบเทียบ Category vs Target
-      if (catEl) {
-        const catPlugins = (typeof ChartDataLabels !== 'undefined') ? [ChartDataLabels] : [];
-        categoryWasteChartInstance = safeCreateChart(catEl, {
-          type: 'bar',
-          plugins: catPlugins,
-          data: {
-            labels: WASTE_COLUMNS.map(c => c.label),
-            datasets: [
-              {
-                label: '% Actual สะสม',
-                data: actuals,
-                backgroundColor: actualColors,
-                borderRadius: 6,
-                barPercentage: 0.82,
-                categoryPercentage: 0.88,
-                maxBarThickness: 36
-              },
-              {
-                label: 'Target แต่ละจุด',
-                data: targets,
-                backgroundColor: '#cbd5e1',
-                borderRadius: 6,
-                barPercentage: 0.82,
-                categoryPercentage: 0.88,
-                maxBarThickness: 36
-              }
-            ]
+      const catPlugins = (typeof ChartDataLabels !== 'undefined') ? [ChartDataLabels] : [];
+      categoryWasteChartInstance = safeCreateChart(catEl, {
+        type: 'bar',
+        plugins: catPlugins,
+        data: {
+          labels: WASTE_COLUMNS.map(c => c.label),
+          datasets: [
+            {
+              label: '% Actual สะสม',
+              data: actuals,
+              backgroundColor: actualColors,
+              borderRadius: 6,
+              barPercentage: 0.82,
+              categoryPercentage: 0.88,
+              maxBarThickness: 36
+            },
+            {
+              label: 'Target แต่ละจุด',
+              data: targets,
+              backgroundColor: '#cbd5e1',
+              borderRadius: 6,
+              barPercentage: 0.82,
+              categoryPercentage: 0.88,
+              maxBarThickness: 36
+            }
+          ]
+        },
+        options: {
+          devicePixelRatio: Math.max(window.devicePixelRatio || 1, 3),
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: {
+            padding: { top: 32, left: 10, right: 28, bottom: 10 }
           },
-          options: {
-            devicePixelRatio: Math.max(window.devicePixelRatio || 1, 3),
-            responsive: true,
-            maintainAspectRatio: false,
-            layout: {
-              padding: { top: 32, left: 10, right: 28, bottom: 10 }
+          plugins: {
+            legend: {
+              position: 'top',
+              labels: { font: { family: "'Prompt', sans-serif", size: 11, weight: 'bold' } }
             },
-            plugins: {
-              legend: {
-                position: 'top',
-                labels: { font: { family: "'Prompt', sans-serif", size: 11, weight: 'bold' } }
+            datalabels: {
+              display: true,
+              anchor: 'end',
+              align: 'top',
+              offset: 2,
+              formatter: function(value) {
+                return value > 0 ? value.toFixed(2) + '%' : '';
               },
-              datalabels: {
-                display: true,
-                anchor: 'end',
-                align: 'top',
-                offset: 2,
-                formatter: function(value) {
-                  return value > 0 ? value.toFixed(2) + '%' : '';
-                },
-                font: { family: "'Prompt', sans-serif", size: 9.5, weight: '800' },
-                color: function(ctx) {
-                  return ctx.datasetIndex === 0 ? '#0f172a' : '#64748b';
-                }
-              }
-            },
-            scales: {
-              y: {
-                beginAtZero: true,
-                suggestedMax: suggestedMaxCat,
-                ticks: {
-                  callback: v => v.toFixed(1) + '%',
-                  font: { family: "'Prompt', sans-serif", size: 10, weight: '600' }
-                },
-                grid: { color: '#f1f5f9' }
-              },
-              x: {
-                ticks: {
-                  font: { family: "'Prompt', sans-serif", size: 10, weight: 'bold' },
-                  maxRotation: 35,
-                  minRotation: 35
-                },
-                grid: { display: false }
+              font: { family: "'Prompt', sans-serif", size: 9.5, weight: '800' },
+              color: function(ctx) {
+                return ctx.datasetIndex === 0 ? '#0f172a' : '#64748b';
               }
             }
-          }
-        }, categoryWasteChartInstance);
-      }
-      if (donutEl) {
-        const catItems = WASTE_COLUMNS.map((col, idx) => ({
-          label: col.label,
-          val: actuals[idx] || 0,
-          color: col.color
-        })).filter(c => c.val > 0).sort((a, b) => b.val - a.val);
-
-        const donutLabels = catItems.map(c => `${c.label} (${c.val.toFixed(2)}%)`);
-        const donutData = catItems.map(c => c.val);
-        const donutColors = catItems.map(c => c.color);
-
-        categoryDonutChartInstance = safeCreateChart(donutEl, {
-          type: 'doughnut',
-          data: {
-            labels: donutLabels.length > 0 ? donutLabels : ['.NCP', '.DEF', 'ของเหลือ Control', 'อื่นๆ'],
-            datasets: [{
-              data: donutData.length > 0 ? donutData : [1.82, 1.40, 1.45, 0.59],
-              backgroundColor: donutColors.length > 0 ? donutColors : ['#f43f5e', '#f97316', '#10b981', '#94a3b8'],
-              borderWidth: 2,
-              borderColor: '#ffffff'
-            }]
           },
-          options: {
-            devicePixelRatio: Math.max(window.devicePixelRatio || 1, 3),
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-              legend: {
-                position: 'bottom',
-                labels: {
-                  font: { family: "'Prompt', sans-serif", size: 10, weight: '600' },
-                  boxWidth: 10,
-                  padding: 8
-                }
+          scales: {
+            y: {
+              beginAtZero: true,
+              suggestedMax: suggestedMaxCat,
+              ticks: {
+                callback: v => v.toFixed(1) + '%',
+                font: { family: "'Prompt', sans-serif", size: 10, weight: '600' }
               },
-              datalabels: { display: false }
+              grid: { color: '#f1f5f9' }
             },
-            cutout: '52%'
+            x: {
+              ticks: {
+                font: { family: "'Prompt', sans-serif", size: 10, weight: 'bold' },
+                maxRotation: 35,
+                minRotation: 35
+              },
+              grid: { display: false }
+            }
           }
-        }, categoryDonutChartInstance);
+        }
+      }, categoryWasteChartInstance);
+    }
+
+    function renderCategoryDonutChart(data, summary = currentSummary, machOverride = null, moOverride = null) {
+      if (typeof Chart === 'undefined') return;
+      const donutEl = document.getElementById('categoryDonutChart');
+      if (!donutEl) return;
+
+      const mach = (machOverride || window.chartFilters?.catDonut?.machine || 'BHS').toUpperCase();
+      const mo = parseInt(moOverride || window.chartFilters?.catDonut?.month || getRealtimeMonth(), 10);
+      safeSetText('cat-donut-meta', `(${mach} • ${CHART_THAI_MONTH_SHORT[mo - 1] || mo})`);
+
+      const actuals = computeCategoryActuals(data, summary);
+      const catItems = WASTE_COLUMNS.map((col, idx) => ({
+        label: col.label,
+        val: actuals[idx] || 0,
+        color: col.color
+      })).filter(c => c.val > 0).sort((a, b) => b.val - a.val);
+
+      const donutLabels = catItems.map(c => `${c.label} (${c.val.toFixed(2)}%)`);
+      const donutData = catItems.map(c => c.val);
+      const donutColors = catItems.map(c => c.color);
+
+      categoryDonutChartInstance = safeCreateChart(donutEl, {
+        type: 'doughnut',
+        data: {
+          labels: donutLabels.length > 0 ? donutLabels : ['.NCP', '.DEF', 'ของเหลือ Control', 'อื่นๆ'],
+          datasets: [{
+            data: donutData.length > 0 ? donutData : [1.82, 1.40, 1.45, 0.59],
+            backgroundColor: donutColors.length > 0 ? donutColors : ['#f43f5e', '#f97316', '#10b981', '#94a3b8'],
+            borderWidth: 2,
+            borderColor: '#ffffff'
+          }]
+        },
+        options: {
+          devicePixelRatio: Math.max(window.devicePixelRatio || 1, 3),
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: {
+                font: { family: "'Prompt', sans-serif", size: 10, weight: '600' },
+                boxWidth: 10,
+                padding: 8
+              }
+            },
+            datalabels: { display: false }
+          },
+          cutout: '52%'
+        }
+      }, categoryDonutChartInstance);
+    }
+
+    function renderCategoryCharts(data, summary = currentSummary) {
+      if (!window.chartFilters?.catBar?.customized) {
+        renderCategoryBarChart(data, summary, window.chartFilters?.catBar?.machine, window.chartFilters?.catBar?.month);
+      }
+      if (!window.chartFilters?.catDonut?.customized) {
+        renderCategoryDonutChart(data, summary, window.chartFilters?.catDonut?.machine, window.chartFilters?.catDonut?.month);
       }
     }
     // ========================================================
@@ -4007,6 +4375,7 @@
     function setTrendLineColor(color) {
       if (!color) return;
       currentTrendLineColor = color;
+      if (window.chartFilters?.filterTrend) window.chartFilters.filterTrend.color = color;
       try {
         localStorage.setItem('waste_trend_custom_color', color);
       } catch (e) {}
@@ -4027,25 +4396,62 @@
       const accentBar = document.getElementById('trend-header-accent-bar');
       if (accentBar) accentBar.style.backgroundColor = color;
 
-      renderFilterWasteChart();
+      renderFilterTrendOnly();
+    }
+
+    function setFilterBarGranularity(view) {
+      if (!['daily', 'weekly', 'monthly'].includes(view)) return;
+      currentGranularityView = view;
+      window.chartFilters.filterBar.granularity = view;
+      window.chartFilters.filterBar.customized = true;
+
+      ['daily', 'weekly', 'monthly'].forEach(v => {
+        const btnTop = document.getElementById(`btn-gran-${v}-top`);
+        const isActive = (v === view);
+        if (btnTop) {
+          btnTop.className = isActive
+            ? 'px-3.5 py-1 rounded-lg bg-blue-600 text-white font-black shadow-xs transition cursor-pointer'
+            : 'px-3.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 font-bold transition cursor-pointer';
+        }
+      });
+
+      renderFilterBarOnly();
+    }
+
+    function setTrendChartGranularity(view) {
+      if (!['daily', 'weekly', 'monthly'].includes(view)) return;
+      window.chartFilters.filterTrend.granularity = view;
+      window.chartFilters.filterTrend.customized = true;
+
+      ['daily', 'weekly', 'monthly'].forEach(v => {
+        const btnBot = document.getElementById(`btn-gran-${v}`);
+        const isActive = (v === view);
+        if (btnBot) {
+          btnBot.className = isActive
+            ? 'px-4 py-1.5 rounded-lg bg-blue-600 text-white font-black shadow-xs transition cursor-pointer'
+            : 'px-4 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 font-bold transition cursor-pointer';
+        }
+      });
+
+      renderFilterTrendOnly();
+    }
+
+    function setTrendChartMetric(metric) {
+      const m = metric === 'kg' ? 'kg' : 'pct';
+      window.chartFilters.filterTrend.metric = m;
+      window.chartFilters.filterTrend.customized = true;
+      const bPct = document.getElementById('btn-trend-metric-pct');
+      const bKg = document.getElementById('btn-trend-metric-kg');
+      if (bPct && bKg) {
+        bPct.className = m === 'pct' ? 'px-2.5 py-1 rounded-lg bg-white text-blue-700 shadow-xs transition cursor-pointer' : 'px-2.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer';
+        bKg.className = m === 'kg' ? 'px-2.5 py-1 rounded-lg bg-white text-blue-700 shadow-xs transition cursor-pointer' : 'px-2.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer';
+      }
+      renderFilterTrendOnly();
     }
 
     function setGranularityView(view) {
-      currentGranularityView = view;
-
-      // Update button styling on both bars
-      ['daily', 'weekly', 'monthly'].forEach(v => {
-        const btnTop = document.getElementById(`btn-gran-${v}-top`);
-        const btnBot = document.getElementById(`btn-gran-${v}`);
-        const isActive = (v === view);
-        const activeClass = 'px-3.5 py-1 rounded-lg bg-blue-600 text-white font-black shadow-xs transition cursor-pointer';
-        const inActiveClass = 'px-3.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 font-bold transition cursor-pointer';
-
-        if (btnTop) btnTop.className = isActive ? activeClass : inActiveClass;
-        if (btnBot) btnBot.className = isActive ? 'px-4 py-1.5 rounded-lg bg-blue-600 text-white font-black shadow-xs transition cursor-pointer' : 'px-4 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 font-bold transition cursor-pointer';
-      });
-
-      renderFilterWasteChart();
+      setFilterBarGranularity(view);
+      setTrendChartGranularity(view);
     }
 
     // ตั้งค่าแอนิเมชัน Chart.js ให้ตอบสนองเร็วไม่ค้างเวลาสลับตัวกรอง (คง key มาตรฐาน type/fn ไว้ครบ)
@@ -4059,14 +4465,40 @@
       }
     }
 
+    async function onFilterBarFilterChange() {
+      const mSel = document.getElementById('filter-bar-machine');
+      const moSel = document.getElementById('filterChartMonthSelect');
+      const mach = (mSel?.value || window.chartFilters.filterBar.machine || 'BHS').toUpperCase();
+      const mo = parseInt(moSel?.value, 10) || window.chartFilters.filterBar.month || getRealtimeMonth();
+      currentFilterMonth = mo;
+      window.chartFilters.filterBar.machine = mach;
+      window.chartFilters.filterBar.month = mo;
+      window.chartFilters.filterBar.customized = true;
+      await fetchMachineMonthPayload(mach, mo);
+      renderFilterBarOnly();
+    }
+
     function onFilterChartMonthChange(val) {
-      isInitialAutoMonthPending = false;
-      currentFilterMonth = parseInt(val) || getRealtimeMonth();
-      const topMonthSelect = document.getElementById('selectedMonth');
-      if (topMonthSelect && String(topMonthSelect.value) !== String(currentFilterMonth)) {
-        topMonthSelect.value = String(currentFilterMonth);
-      }
-      onFilterChange(false);
+      const mo = parseInt(val, 10) || getRealtimeMonth();
+      currentFilterMonth = mo;
+      window.chartFilters.filterBar.month = mo;
+      window.chartFilters.filterBar.customized = true;
+      onFilterBarFilterChange();
+    }
+
+    async function onFilterTrendFilterChange() {
+      const mSel = document.getElementById('trend-chart-machine');
+      const itemSel = document.getElementById('trend-chart-item');
+      const moSel = document.getElementById('trend-chart-month');
+      const mach = (mSel?.value || window.chartFilters.filterTrend.machine || 'BHS').toUpperCase();
+      const code = itemSel?.value || window.chartFilters.filterTrend.wasteCode || 'ALL';
+      const mo = parseInt(moSel?.value, 10) || window.chartFilters.filterTrend.month || getRealtimeMonth();
+      window.chartFilters.filterTrend.machine = mach;
+      window.chartFilters.filterTrend.wasteCode = code;
+      window.chartFilters.filterTrend.month = mo;
+      window.chartFilters.filterTrend.customized = true;
+      await fetchMachineMonthPayload(mach, mo);
+      renderFilterTrendOnly();
     }
 
     function toggleWasteDropdown(e) {
@@ -4086,6 +4518,8 @@
 
     function selectWasteDropdownItem(code) {
       currentFilterWasteCode = code;
+      window.chartFilters.filterBar.wasteCode = code;
+      window.chartFilters.filterBar.customized = true;
       const menu = document.getElementById('wasteDropdownMenu');
       const chevron = document.getElementById('wasteDropdownChevron');
       if (menu) menu.classList.add('hidden');
@@ -4131,7 +4565,7 @@
         }
       });
 
-      renderFilterWasteChart();
+      renderFilterBarOnly();
     }
 
     function setFilterWasteCode(code) {
@@ -4140,6 +4574,8 @@
 
     function setFilterChartMetric(metric) {
       currentFilterChartMetric = metric;
+      window.chartFilters.filterBar.metric = metric;
+      window.chartFilters.filterBar.customized = true;
       const btnPct = document.getElementById('btn-metric-pct');
       const btnKg = document.getElementById('btn-metric-kg');
       if (metric === 'pct') {
@@ -4149,78 +4585,55 @@
         btnKg.className = 'px-3 py-1 rounded-lg bg-white text-indigo-700 shadow-xs transition cursor-pointer';
         btnPct.className = 'px-3 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer';
       }
-      renderFilterWasteChart();
+      renderFilterBarOnly();
     }
 
     // ========================================================
-    // ฟังก์ชันคำนวณและเรนเดอร์กราฟหลัก (Bar) และกราฟแนวโน้ม (Trend)
+    // Helper กลาง: เตรียมชุดข้อมูลสำหรับกราฟ Bar 11 รายการ และกราฟเส้น Trend แยกอิสระ
     // ========================================================
-    function renderFilterWasteChart() {
-      const chartEl = document.getElementById('filterWasteChart');
-      if (!chartEl || typeof Chart === 'undefined') return;
-
-      const machine = (document.getElementById('selectedMachine')?.value || 'BHS').toUpperCase();
-      safeSetText('filter-chart-machine-name', machine);
-
-      const cacheKey = `${machine}_${currentFilterMonth}`;
-      const mData = monthlyBreakdownCache[cacheKey] || {
+    function buildFilterWasteSeries(machine, monthNum, wasteCode, granularity, metric, lineColor) {
+      const cacheKey = `${machine}_${monthNum}`;
+      const fullCached = fullDashboardApiCache[cacheKey];
+      const mData = monthlyBreakdownCache[cacheKey] || (fullCached ? {
+        data: fullCached.data || [],
+        summary: fullCached.summary || {},
+        weightData: fullCached.weightData || [],
+        weightSummary: fullCached.weightSummary || {}
+      } : {
         data: currentData,
         summary: currentSummary,
         weightData: currentWeightData,
         weightSummary: currentWeightSummary
-      };
+      });
 
       const rawDays = mData.data || [];
       const rawWeights = mData.weightData || [];
       const summary = mData.summary || {};
       const weightSummary = mData.weightSummary || {};
-      const isPct = (currentFilterChartMetric === 'pct');
-      const isAll = (currentFilterWasteCode === 'ALL');
-      const colDef = isAll ? null : (WASTE_COLUMNS.find(c => c.key === currentFilterWasteCode) || WASTE_COLUMNS[0]);
+      const isPct = (metric === 'pct');
+      const isAll = (wasteCode === 'ALL');
+      const colDef = isAll ? null : (WASTE_COLUMNS.find(c => c.key === wasteCode) || WASTE_COLUMNS[0]);
 
-      // อัปเดต Title ของกราฟเส้นด้านล่างให้ตรงกับของเสียที่เลือก
-      const itemTitleText = isAll ? '(% ทั้งหมด 11 รายการ)' : `(% ${colDef.label})`;
-      safeSetText('trend-waste-item-title', itemTitleText);
-
-      // อัปเดตข้อมูลบน Ribbon
       const totKg = isAll ? (weightSummary.totalAll || 0) : (weightSummary[colDef.key] || 0);
       const avgPct = isAll ? (summary.allWaste || 0) : (summary[colDef.key] || 0);
       const tgtVal = isAll ? 5.00 : (colDef?.target || 2.00);
 
-      safeSetText('filter-info-title', isAll ? 'ทั้งหมด 11 รายการ (All Waste)' : `${colDef.label} (${colDef.code})`);
-      safeSetText('filter-info-target-badge', `Target: ${tgtVal.toFixed(2)}%`);
-      safeSetText('filter-info-total-kg', `${Number(totKg).toLocaleString()} กก.`);
-      safeSetText('filter-info-avg-pct', `${avgPct.toFixed(2)}%`);
-
-      const statusEl = document.getElementById('filter-info-status-badge');
-      if (statusEl) {
-        const pass = avgPct <= tgtVal;
-        statusEl.className = pass ? 'px-2.5 py-0.5 rounded-lg font-black bg-emerald-100 text-emerald-800' : 'px-2.5 py-0.5 rounded-lg font-black bg-rose-100 text-rose-800';
-        statusEl.textContent = pass ? `ได้เป้า ✅ (Diff: +${(tgtVal - avgPct).toFixed(2)}%)` : `เกินเป้า ❌ (Diff: ${(tgtVal - avgPct).toFixed(2)}%)`;
-      }
-
-      // ==========================================
-      // เตรียมชุดข้อมูลตาม Granularity: 'daily', 'weekly', 'monthly'
-      // ==========================================
       let chartLabels = [];
       let barDatasets = [];
-      let trendPoints = []; // { label, pct, kg, dateStr }
+      let trendPoints = [];
 
-      if (currentGranularityView === 'daily') {
-        // รายวัน (1..31 ของเดือนปัจจุบัน)
+      if (granularity === 'daily') {
         chartLabels = rawDays.map(d => {
           const parts = (d.date || '').split('/');
           return parts[0] ? `${parts[0]}` : d.date;
         });
 
-        // จุดข้อมูลสำหรับกราฟแนวโน้มเส้น
         trendPoints = rawDays.map((d, idx) => {
           const p = isAll ? (Number(d.allWaste) || 0) : (Number(d[colDef.key]) || 0);
           const k = isAll ? (Number(rawWeights[idx]?.totalWeight) || 0) : (Number(rawWeights[idx]?.[colDef.key]) || 0);
-          return { label: d.date || `${idx + 1}/${currentFilterMonth}/2026`, pct: p, kg: k };
+          return { label: d.date || `${idx + 1}/${monthNum}/2026`, pct: p, kg: k };
         });
 
-        // Bar datasets
         if (isAll) {
           barDatasets = WASTE_COLUMNS.map(col => {
             const vals = rawDays.map((d, idx) => isPct ? (d[col.key] || 0) : (rawWeights[idx]?.[col.key] || 0));
@@ -4236,12 +4649,11 @@
           });
           chartLabels.push('รวม MTD');
         } else {
-          // แสดงเฉพาะของเสียที่กดเลือกเพียงรายการเดียว!
           const vals = rawDays.map((d, idx) => isPct ? (d[colDef.key] || 0) : (rawWeights[idx]?.[colDef.key] || 0));
           vals.push(isPct ? (summary[colDef.key] || 0) : (weightSummary[colDef.key] || 0));
           chartLabels.push('รวม MTD');
 
-          const chosenColor = currentTrendLineColor || colDef.color || '#2563eb';
+          const chosenColor = lineColor || colDef.color || '#2563eb';
           const bgColors = vals.map((v, i) => i === vals.length - 1 ? (v <= tgtVal ? '#059669' : '#dc2626') : (v <= tgtVal ? chosenColor : '#ef4444'));
           barDatasets = [{
             label: isPct ? `% ${colDef.label}` : `${colDef.label} (กก.)`,
@@ -4251,9 +4663,7 @@
             maxBarThickness: 48
           }];
         }
-
-      } else if (currentGranularityView === 'weekly') {
-        // แยกตาม Week ของเดือนที่เลือก (Week 1 ถึง Week 5)
+      } else if (granularity === 'weekly') {
         const weekRanges = [
           { name: 'Week 1', label: 'Week 1 (1-7)', start: 1, end: 7 },
           { name: 'Week 2', label: 'Week 2 (8-14)', start: 8, end: 14 },
@@ -4261,17 +4671,12 @@
           { name: 'Week 4', label: 'Week 4 (22-28)', start: 22, end: 28 },
           { name: 'Week 5', label: 'Week 5 (29-31)', start: 29, end: 31 }
         ];
-
         chartLabels = weekRanges.map(w => w.label);
 
-        // คำนวณยอดรวมของแต่ละสัปดาห์
         const weeklyData = weekRanges.map(w => {
-          let sumConsum = 0;
-          let sumTotalWeight = 0;
-          let colWeights = {};
-          let colPcts = {};
+          let sumConsum = 0, sumTotalWeight = 0, daysCount = 0;
+          let colWeights = {}, colPcts = {};
           WASTE_COLUMNS.forEach(c => { colWeights[c.key] = 0; colPcts[c.key] = 0; });
-          let daysCount = 0;
 
           rawDays.forEach((d, idx) => {
             const dayNum = parseInt((d.date || '').split('/')[0]) || (idx + 1);
@@ -4290,24 +4695,14 @@
 
           const denom = sumConsum > 0 ? sumConsum : 1;
           const allWastePct = sumConsum > 0 ? (sumTotalWeight / denom * 100) : 0;
-
           const colPctCalculated = {};
           WASTE_COLUMNS.forEach(c => {
             colPctCalculated[c.key] = sumConsum > 0 ? (colWeights[c.key] / denom * 100) : (daysCount > 0 ? (colPcts[c.key] / daysCount) : 0);
           });
 
-          return {
-            name: w.name,
-            label: w.label,
-            consumption: sumConsum,
-            totalWeight: sumTotalWeight,
-            allWastePct: allWastePct,
-            colWeights: colWeights,
-            colPcts: colPctCalculated
-          };
+          return { name: w.name, label: w.label, consumption: sumConsum, totalWeight: sumTotalWeight, allWastePct, colWeights, colPcts: colPctCalculated };
         });
 
-        // จุดข้อมูลสำหรับกราฟแนวโน้มเส้นรายสัปดาห์
         trendPoints = weeklyData.map(w => {
           const p = isAll ? w.allWastePct : (w.colPcts[colDef.key] || 0);
           const k = isAll ? w.totalWeight : (w.colWeights[colDef.key] || 0);
@@ -4315,63 +4710,62 @@
         });
 
         if (isAll) {
-          barDatasets = WASTE_COLUMNS.map(col => {
-            const vals = weeklyData.map(w => isPct ? w.colPcts[col.key] : w.colWeights[col.key]);
-            return {
-              label: col.label,
-              data: vals,
-              backgroundColor: col.color,
-              stack: 'allWasteStack',
-              borderRadius: 4,
-              maxBarThickness: 64
-            };
-          });
+          barDatasets = WASTE_COLUMNS.map(col => ({
+            label: col.label,
+            data: weeklyData.map(w => isPct ? w.colPcts[col.key] : w.colWeights[col.key]),
+            backgroundColor: col.color,
+            stack: 'allWasteStack',
+            borderRadius: 4,
+            maxBarThickness: 64
+          }));
         } else {
-          // แสดงเฉพาะของเสียที่เลือกในแต่ละ Week!
           const vals = weeklyData.map(w => isPct ? (w.colPcts[colDef.key] || 0) : (w.colWeights[colDef.key] || 0));
-          const chosenColor = currentTrendLineColor || colDef.color || '#2563eb';
-          const bgColors = vals.map(v => v <= tgtVal ? chosenColor : '#ef4444');
+          const chosenColor = lineColor || colDef.color || '#2563eb';
           barDatasets = [{
             label: isPct ? `% ${colDef.label}` : `${colDef.label} (กก.)`,
             data: vals,
-            backgroundColor: bgColors,
+            backgroundColor: vals.map(v => v <= tgtVal ? chosenColor : '#ef4444'),
             borderRadius: 6,
             maxBarThickness: 64
           }];
         }
-
-      } else if (currentGranularityView === 'monthly') {
-        // แยกตามเดือนที่มีข้อมูลเท่านั้น (ถ้าอันไหนยังไม่มีข้อมูล ไม่ต้องโชว์)
-        const THAI_MONTH_LABELS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+      } else if (granularity === 'monthly') {
         chartLabels = [];
         trendPoints = [];
 
-        THAI_MONTH_LABELS.forEach((lbl, idx) => {
-          const mNum = idx + 1;
-          let hasData = false;
-          let p = 0;
-          let k = 0;
-          let conVal = 0;
-
-          // 1. ตรวจสอบว่าเดือนนี้มีข้อมูลการผลิตจริงหรือไม่
-          const yItem = (currentYearlyTrend || []).find(y => Number(y.month) === mNum);
-          const hasYearlyProduction = Boolean(yItem && (Number(yItem.consumption) > 0 || Number(yItem.output) > 0 || Number(yItem.daysCount) > 0));
-          const hasCurMonthProduction = (mNum === currentFilterMonth && Array.isArray(currentData) && currentData.some(d => (Number(d.consumption) > 0 || Number(d.output) > 0 || Number(d.allWaste) > 0)));
-          const cachedMonth = monthlyBreakdownCache[`${machine}_${mNum}`];
-          const hasCachedProduction = Boolean(cachedMonth && cachedMonth.summary && (Number(cachedMonth.summary.consumption) > 0 || Number(cachedMonth.summary.output) > 0 || (Array.isArray(cachedMonth.data) && cachedMonth.data.some(d => Number(d.consumption) > 0 || Number(d.output) > 0))));
-
-          // ถ้าไม่มีข้อมูลการผลิตเลยในเดือนนี้ (เช่น เดือน 11 หรือ 12 ที่ยังไม่ถึง) ข้ามทันที
-          if (!hasYearlyProduction && !hasCurMonthProduction && !hasCachedProduction) {
-            return;
-          }
-
-          if (mNum === currentFilterMonth) {
-            hasData = hasCurMonthProduction;
-            if (hasData) {
-              p = avgPct;
-              k = totKg;
-              conVal = Number(summary?.consumption) || Number(yItem?.consumption) || 0;
+        // หา yearlyTrend ของเครื่องนั้นจาก cache ก่อน ถ้าไม่มีจึงใช้ currentYearlyTrend
+        let yearlySource = fullCached?.yearlyTrend;
+        if (!Array.isArray(yearlySource) || yearlySource.length === 0) {
+          for (let moScan = 12; moScan >= 1; moScan--) {
+            const fc = fullDashboardApiCache[`${machine}_${moScan}`];
+            if (fc && Array.isArray(fc.yearlyTrend) && fc.yearlyTrend.length > 0) {
+              yearlySource = fc.yearlyTrend;
+              break;
             }
+          }
+        }
+        if (!Array.isArray(yearlySource) || yearlySource.length === 0) {
+          yearlySource = currentYearlyTrend || [];
+        }
+
+        CHART_THAI_MONTH_SHORT.forEach((lbl, idx) => {
+          const mNum = idx + 1;
+          let hasData = false, p = 0, k = 0, conVal = 0;
+
+          const yItem = (yearlySource || []).find(y => Number(y.month) === mNum);
+          const hasYearlyProduction = Boolean(yItem && (Number(yItem.consumption) > 0 || Number(yItem.output) > 0 || Number(yItem.daysCount) > 0));
+          const cachedMonth = monthlyBreakdownCache[`${machine}_${mNum}`] || fullDashboardApiCache[`${machine}_${mNum}`];
+          const cData = cachedMonth?.data || [];
+          const hasCachedProduction = Boolean(cachedMonth && cachedMonth.summary && (Number(cachedMonth.summary.consumption) > 0 || Number(cachedMonth.summary.output) > 0 || (Array.isArray(cData) && cData.some(d => Number(d.consumption) > 0 || Number(d.output) > 0))));
+          const hasCurMonthProduction = (mNum === monthNum && rawDays.some(d => (Number(d.consumption) > 0 || Number(d.output) > 0 || Number(d.allWaste) > 0)));
+
+          if (!hasYearlyProduction && !hasCurMonthProduction && !hasCachedProduction) return;
+
+          if (mNum === monthNum && rawDays.length > 0 && hasCurMonthProduction) {
+            hasData = true;
+            p = avgPct;
+            k = totKg;
+            conVal = Number(summary?.consumption) || Number(yItem?.consumption) || 0;
           } else if (hasCachedProduction) {
             hasData = true;
             conVal = Number(cachedMonth.summary?.consumption) || Number(yItem?.consumption) || 0;
@@ -4395,7 +4789,6 @@
             }
           }
 
-          // ถ้ามีข้อมูลจริงถึงจะนำมาแสดงในกราฟ
           if (hasData) {
             chartLabels.push(lbl);
             trendPoints.push({ label: `${lbl} 2026`, pct: p, kg: k, con: conVal });
@@ -4403,7 +4796,7 @@
         });
 
         const vals = trendPoints.map(t => isPct ? t.pct : t.kg);
-        const chosenColor = currentTrendLineColor || (colDef ? colDef.color : '#2563eb');
+        const chosenColor = lineColor || (colDef ? colDef.color : '#2563eb');
         const bgColors = vals.map(v => v <= tgtVal ? chosenColor : '#ef4444');
         const borderColors = vals.map(() => 'transparent');
         const borderWidths = vals.map(() => 0);
@@ -4470,14 +4863,43 @@
         }
       }
 
-      // ==========================================
-      // 1. เรนเดอร์ Bar Chart ตัวบน
-      // ==========================================
+      return { machine, monthNum, isPct, isAll, colDef, totKg, avgPct, tgtVal, chartLabels, barDatasets, trendPoints };
+    }
+
+    function renderFilterBarOnly() {
+      const chartEl = document.getElementById('filterWasteChart');
+      if (!chartEl || typeof Chart === 'undefined') return;
+
+      const fb = window.chartFilters?.filterBar || {};
+      const machine = (fb.machine || 'BHS').toUpperCase();
+      const monthNum = parseInt(fb.month, 10) || currentFilterMonth || getRealtimeMonth();
+      const wasteCode = fb.wasteCode || currentFilterWasteCode || 'ALL';
+      const granularity = fb.granularity || currentGranularityView || 'daily';
+      const metric = fb.metric || currentFilterChartMetric || 'pct';
+
+      safeSetText('filter-chart-machine-name', `${machine} • ${CHART_THAI_MONTH_SHORT[monthNum - 1] || monthNum}`);
+
+      const series = buildFilterWasteSeries(machine, monthNum, wasteCode, granularity, metric, currentTrendLineColor);
+      const { isPct, isAll, colDef, totKg, avgPct, tgtVal, chartLabels, barDatasets } = series;
+
+      // อัปเดตข้อมูลบน Ribbon ของกราฟแท่ง 11 รายการ
+      safeSetText('filter-info-title', isAll ? 'ทั้งหมด 11 รายการ (All Waste)' : `${colDef.label} (${colDef.code})`);
+      safeSetText('filter-info-target-badge', `Target: ${tgtVal.toFixed(2)}%`);
+      safeSetText('filter-info-total-kg', `${Number(totKg).toLocaleString()} กก.`);
+      safeSetText('filter-info-avg-pct', `${avgPct.toFixed(2)}%`);
+
+      const statusEl = document.getElementById('filter-info-status-badge');
+      if (statusEl) {
+        const pass = avgPct <= tgtVal;
+        statusEl.className = pass ? 'px-2.5 py-0.5 rounded-lg font-black bg-emerald-100 text-emerald-800' : 'px-2.5 py-0.5 rounded-lg font-black bg-rose-100 text-rose-800';
+        statusEl.textContent = pass ? `ได้เป้า ✅ (Diff: +${(tgtVal - avgPct).toFixed(2)}%)` : `เกินเป้า ❌ (Diff: ${(tgtVal - avgPct).toFixed(2)}%)`;
+      }
+
       try {
         const barPlugins = [];
         if (typeof ChartDataLabels !== 'undefined') barPlugins.push(ChartDataLabels);
-        const useStacked = isAll && currentGranularityView !== 'monthly';
-        const hasMonthlyTotalDualAxis = currentGranularityView === 'monthly' && !isPct && barDatasets.length === 2;
+        const useStacked = isAll && granularity !== 'monthly';
+        const hasMonthlyTotalDualAxis = granularity === 'monthly' && !isPct && barDatasets.length === 2;
         const barScales = {
           x: {
             stacked: useStacked,
@@ -4525,10 +4947,7 @@
         filterWasteChartInstance = safeCreateChart(chartEl, {
           type: 'bar',
           plugins: barPlugins,
-          data: {
-            labels: chartLabels,
-            datasets: barDatasets
-          },
+          data: { labels: chartLabels, datasets: barDatasets },
           options: {
             devicePixelRatio: Math.max(window.devicePixelRatio || 1, 2.5),
             responsive: true,
@@ -4589,20 +5008,44 @@
       } catch (errBar) {
         console.error('Error rendering filter bar chart:', errBar);
       }
+    }
 
-      // ==========================================
-      // 2. เรนเดอร์ Trend Line Chart ตัวล่าง (ใหญ่ขึ้น ตัวเลขชัดเจน เลือกสีได้)
-      // ==========================================
+    function renderFilterTrendOnly() {
+      const ft = window.chartFilters?.filterTrend || {};
+      const machine = (ft.machine || 'BHS').toUpperCase();
+      const monthNum = parseInt(ft.month, 10) || getRealtimeMonth();
+      const wasteCode = ft.wasteCode || 'ALL';
+      const granularity = ft.granularity || 'daily';
+      const metric = ft.metric || 'pct';
+      const color = ft.color || currentTrendLineColor || '#2563eb';
+
+      const series = buildFilterWasteSeries(machine, monthNum, wasteCode, granularity, metric, color);
+      const { isPct, isAll, colDef, tgtVal, trendPoints } = series;
+
+      const itemTitleText = isAll ? '(% ทั้งหมด 11 รายการ)' : `(% ${colDef.label})`;
+      safeSetText('trend-waste-item-title', itemTitleText);
+      const granLbl = granularity === 'monthly' ? 'รายเดือน' : (granularity === 'weekly' ? 'รายสัปดาห์' : (CHART_THAI_MONTH_SHORT[monthNum - 1] || `เดือน ${monthNum}`));
+      safeSetText('trend-chart-meta-badge', `${machine} • ${granLbl}`);
+
       try {
         renderAreaTrendChartMatchingScreenshot({
           points: trendPoints,
           isPct: isPct,
           targetVal: tgtVal,
-          itemLabel: isAll ? 'Actual % ทั้งหมด 11 รายการ' : `Actual % ${colDef.label}`,
-          color: currentTrendLineColor || (colDef ? colDef.color : '#2563eb')
+          itemLabel: isAll ? `Actual ${isPct ? '%' : 'กก.'} ทั้งหมด 11 รายการ` : `Actual ${isPct ? '%' : 'กก.'} ${colDef.label}`,
+          color: color || (colDef ? colDef.color : '#2563eb')
         });
       } catch (errTrend) {
         console.error('Error rendering filter trend chart:', errTrend);
+      }
+    }
+
+    function renderFilterWasteChart() {
+      if (!window.chartFilters?.filterBar?.customized) {
+        renderFilterBarOnly();
+      }
+      if (!window.chartFilters?.filterTrend?.customized) {
+        renderFilterTrendOnly();
       }
     }
 
@@ -4802,11 +5245,12 @@
     async function downloadFilterTrendChartImage() {
       const card = document.getElementById('filter-waste-trend-card');
       if (!card) return;
-      const machine = (document.getElementById('selectedMachine')?.value || 'BHS').toUpperCase();
+      const ft = window.chartFilters?.filterTrend || {};
+      const machine = (ft.machine || 'BHS').toUpperCase();
       try {
         await window.captureElementUltraHd(
           card,
-          `Waste_Trend_Line_${machine}_${currentFilterWasteCode}_${currentGranularityView}.png`,
+          `Waste_Trend_Line_${machine}_${ft.wasteCode || 'ALL'}_${ft.granularity || 'daily'}.png`,
           { backgroundColor: '#ffffff', preferredScale: 6.0 }
         );
       } catch (e) {
@@ -4821,20 +5265,22 @@
         return;
       }
 
-      const machine = (document.getElementById('selectedMachine')?.value || 'BHS').toUpperCase();
-      const monthNames = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
-      const mIdx = Math.max(0, Math.min(11, (parseInt(currentFilterMonth) || getRealtimeMonth()) - 1));
+      const fb = window.chartFilters?.filterBar || {};
+      const machine = (fb.machine || 'BHS').toUpperCase();
+      const monthNames = CHART_THAI_MONTH_FULL;
+      const mIdx = Math.max(0, Math.min(11, (parseInt(fb.month || currentFilterMonth, 10) || getRealtimeMonth()) - 1));
       const monthNameThai = monthNames[mIdx];
-      const isPct = (currentFilterChartMetric === 'pct');
+      const isPct = ((fb.metric || currentFilterChartMetric) === 'pct');
       const metricLabel = isPct ? '% Waste ชั่งจริง' : 'น้ำหนักของเสีย (กก.)';
+      const activeCode = fb.wasteCode || currentFilterWasteCode || 'ALL';
 
       let itemName = 'ทั้งหมด 11 รายการ (All Waste)';
       let itemCode = '11 หมวดหมู่';
       let itemColor = '#4f46e5';
       let targetText = `${TARGETS.allWaste.toFixed(2)}%`;
 
-      if (currentFilterWasteCode !== 'ALL') {
-        const colDef = WASTE_COLUMNS.find(c => c.key === currentFilterWasteCode);
+      if (activeCode !== 'ALL') {
+        const colDef = WASTE_COLUMNS.find(c => c.key === activeCode);
         if (colDef) {
           itemName = colDef.label;
           itemCode = colDef.code;
@@ -5060,9 +5506,10 @@
         return;
       }
 
-      const machine = (document.getElementById('selectedMachine')?.value || 'BHS').toUpperCase();
-      const monthVal = document.getElementById('selectedMonth')?.value || String(getRealtimeMonth());
-      const monthNames = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+      const cfD = window.chartFilters?.daily || {};
+      const machine = (cfD.machine || document.getElementById('selectedMachine')?.value || 'BHS').toUpperCase();
+      const monthVal = cfD.month || document.getElementById('selectedMonth')?.value || String(getRealtimeMonth());
+      const monthNames = CHART_THAI_MONTH_FULL;
       const mIdx = Math.max(0, Math.min(11, (parseInt(monthVal) || getRealtimeMonth()) - 1));
       const monthNameThai = monthNames[mIdx];
 
@@ -5365,35 +5812,50 @@
     // ========================================================
     // เรนเดอร์กราฟแนวโน้มรายปี (Yearly Trend 12 เดือน)
     // ========================================================
-    function renderYearlyChart(yearlyData) {
+    async function onYearlyChartFilterChange() {
+      const mSel = document.getElementById('yearly-chart-machine');
+      const rSel = document.getElementById('yearly-chart-range');
+      const mach = (mSel?.value || window.chartFilters.yearly.machine || 'BHS').toUpperCase();
+      const range = rSel?.value || window.chartFilters.yearly.range || 'all';
+      window.chartFilters.yearly = { machine: mach, range: range, customized: true };
+      const curMo = parseInt(document.getElementById('selectedMonth')?.value || getRealtimeMonth(), 10);
+      const res = await fetchMachineMonthPayload(mach, curMo);
+      const yearlySrc = (res && Array.isArray(res.yearlyTrend) && res.yearlyTrend.length > 0) ? res.yearlyTrend : currentYearlyTrend;
+      renderYearlyChart(yearlySrc, mach, range);
+    }
+
+    function renderYearlyChart(yearlyData, machOverride = null, rangeOverride = null) {
       const chartEl = document.getElementById('yearlyWasteChart');
       if (!chartEl || typeof Chart === 'undefined') return;
 
-      const currentMachine = (document.getElementById('selectedMachine')?.value || 'BHS').toUpperCase();
+      const cfY = window.chartFilters?.yearly || {};
+      const currentMachine = (machOverride || cfY.machine || document.getElementById('selectedMachine')?.value || 'BHS').toUpperCase();
+      const activeRange = rangeOverride || cfY.range || 'all';
       safeSetText('yearly-chart-machine-name', currentMachine);
 
       // ข้อมูลสำรองหากยังไม่มีข้อมูลจาก API
       const fallbackYearly = [
-        { label: 'ม.ค.', wastePct: 5.09, consumption: 4215448, wasteKg: 214584 },
-        { label: 'ก.พ.', wastePct: 5.36, consumption: 3698969, wasteKg: 198166 },
-        { label: 'มี.ค.', wastePct: 5.20, consumption: 4284578, wasteKg: 222742 },
-        { label: 'เม.ย.', wastePct: 4.52, consumption: 4188253, wasteKg: 189167 },
-        { label: 'พ.ค.', wastePct: 4.38, consumption: 3921369, wasteKg: 171718 },
-        { label: 'มิ.ย.', wastePct: 4.56, consumption: 3030727, wasteKg: 138341 },
-        { label: 'ก.ค.', wastePct: 5.19, consumption: 3502884, wasteKg: 181834 },
-        { label: 'ส.ค.', wastePct: 5.20, consumption: 3478507, wasteKg: 180906 },
-        { label: 'ก.ย.', wastePct: 5.35, consumption: 3194347, wasteKg: 170811 },
-        { label: 'ต.ค.', wastePct: 4.41, consumption: 2024121, wasteKg: 89171 },
-        { label: 'พ.ย.', wastePct: 0, consumption: 0, wasteKg: 0 },
-        { label: 'ธ.ค.', wastePct: 0, consumption: 0, wasteKg: 0 }
+        { month: 1, label: 'ม.ค.', wastePct: 5.09, consumption: 4215448, wasteKg: 214584 },
+        { month: 2, label: 'ก.พ.', wastePct: 5.36, consumption: 3698969, wasteKg: 198166 },
+        { month: 3, label: 'มี.ค.', wastePct: 5.20, consumption: 4284578, wasteKg: 222742 },
+        { month: 4, label: 'เม.ย.', wastePct: 4.52, consumption: 4188253, wasteKg: 189167 },
+        { month: 5, label: 'พ.ค.', wastePct: 4.38, consumption: 3921369, wasteKg: 171718 },
+        { month: 6, label: 'มิ.ย.', wastePct: 4.56, consumption: 3030727, wasteKg: 138341 },
+        { month: 7, label: 'ก.ค.', wastePct: 5.19, consumption: 3502884, wasteKg: 181834 },
+        { month: 8, label: 'ส.ค.', wastePct: 5.20, consumption: 3478507, wasteKg: 180906 },
+        { month: 9, label: 'ก.ย.', wastePct: 5.35, consumption: 3194347, wasteKg: 170811 },
+        { month: 10, label: 'ต.ค.', wastePct: 4.41, consumption: 2024121, wasteKg: 89171 },
+        { month: 11, label: 'พ.ย.', wastePct: 0, consumption: 0, wasteKg: 0 },
+        { month: 12, label: 'ธ.ค.', wastePct: 0, consumption: 0, wasteKg: 0 }
       ];
 
-      const dataToUse = (yearlyData && yearlyData.length > 0) ? yearlyData : fallbackYearly;
+      const rawDataToUse = (yearlyData && yearlyData.length > 0) ? normalizeYearlyTrendLabels(yearlyData) : fallbackYearly;
+      const rangedData = filterYearlyRange(rawDataToUse, activeRange);
       // กรองเฉพาะเดือนที่มีข้อมูลจริง (ถ้าอันไหนยังไม่มีข้อมูล ไม่ต้องโชว์)
-      const filteredYearlyData = dataToUse.filter(d => (Number(d.consumption) > 0 || Number(d.output) > 0 || Number(d.daysCount) > 0 || Number(d.wasteKg) > 0 || Number(d.wastePct) > 0));
-      const finalYearlyData = filteredYearlyData.length > 0 ? filteredYearlyData : dataToUse;
+      const filteredYearlyData = rangedData.filter(d => (Number(d.consumption) > 0 || Number(d.output) > 0 || Number(d.daysCount) > 0 || Number(d.wasteKg) > 0 || Number(d.wastePct) > 0));
+      const finalYearlyData = filteredYearlyData.length > 0 ? filteredYearlyData : rangedData;
 
-      // คำนวณค่าเฉลี่ย % Waste ทั้งปี (ถ่วงน้ำหนักตาม Consumption จริง)
+      // คำนวณค่าเฉลี่ย % Waste ช่วงที่เลือก/ทั้งปี (ถ่วงน้ำหนักตาม Consumption จริง)
       let sumCon = 0, sumWasteKg = 0;
       const nonZeroPcts = [];
       finalYearlyData.forEach(d => {
@@ -5407,18 +5869,19 @@
         ? parseFloat(((sumWasteKg / sumCon) * 100).toFixed(2))
         : (nonZeroPcts.length > 0 ? parseFloat((nonZeroPcts.reduce((a, b) => a + b, 0) / nonZeroPcts.length).toFixed(2)) : 0);
 
+      const summaryAvgLabel = activeRange === 'all' ? 'เฉลี่ยทั้งปี' : 'เฉลี่ยช่วงที่เลือก';
       const avgBadge = document.getElementById('yearly-chart-avg-badge');
       if (avgBadge) {
         const isPassAvg = yearlyAvgPct <= TARGETS.allWaste;
         avgBadge.className = isPassAvg
           ? 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-black bg-emerald-50 text-emerald-800 border border-emerald-200'
           : 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-black bg-rose-50 text-rose-800 border border-rose-200';
-        avgBadge.textContent = `เฉลี่ยทั้งปี: ${yearlyAvgPct.toFixed(2)}%`;
+        avgBadge.textContent = `${summaryAvgLabel}: ${yearlyAvgPct.toFixed(2)}%`;
       }
 
       const chartItems = [...finalYearlyData];
       if (yearlyAvgPct > 0 || finalYearlyData.length > 0) {
-        chartItems.push({ label: 'เฉลี่ยทั้งปี', wastePct: yearlyAvgPct, consumption: sumCon, wasteKg: sumWasteKg, isYearlyAvg: true });
+        chartItems.push({ label: summaryAvgLabel, wastePct: yearlyAvgPct, consumption: sumCon, wasteKg: sumWasteKg, isYearlyAvg: true });
       }
 
       const labels = chartItems.map(d => d.label);
@@ -5489,7 +5952,7 @@
                   const kg = item.wasteKg ? ` (Waste: ${Number(Math.round(item.wasteKg)).toLocaleString()} กก.)` : '';
                   if (item.isYearlyAvg) {
                     const conTxt = item.consumption ? ` • Con: ${Number(Math.round(item.consumption)).toLocaleString()} กก.` : '';
-                    return ` เฉลี่ยทั้งปี: ${val.toFixed(2)}% [${status}]${kg}${conTxt}`;
+                    return ` ${item.label}: ${val.toFixed(2)}% [${status}]${kg}${conTxt}`;
                   }
                   return ` % Waste: ${val.toFixed(2)}% [${status}]${kg}`;
                 }
@@ -5570,7 +6033,7 @@
               ticks: {
                 font: { family: "'Prompt', sans-serif", size: 14, weight: 'bold' },
                 color: function(ctx) {
-                  return ctx.tick?.label === 'เฉลี่ยทั้งปี' ? '#1d4ed8' : '#0f172a';
+                  return (ctx.tick?.label === 'เฉลี่ยทั้งปี' || ctx.tick?.label === 'เฉลี่ยช่วงที่เลือก') ? '#1d4ed8' : '#0f172a';
                 }
               }
             }
@@ -5586,7 +6049,7 @@
         return;
       }
 
-      const currentMachine = (document.getElementById('selectedMachine')?.value || 'BHS').toUpperCase();
+      const currentMachine = (window.chartFilters?.yearly?.machine || document.getElementById('selectedMachine')?.value || 'BHS').toUpperCase();
       const now = new Date();
       const dateStr = now.toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric' });
 
@@ -5650,13 +6113,15 @@
               },
               backgroundColor: function(context) {
                 const val = context.dataset.data[context.dataIndex];
-                const isYearlyAvg = context.chart.data.labels[context.dataIndex] === 'เฉลี่ยทั้งปี';
+                const lbl = context.chart.data.labels[context.dataIndex];
+                const isYearlyAvg = (lbl === 'เฉลี่ยทั้งปี' || lbl === 'เฉลี่ยช่วงที่เลือก');
                 if (isYearlyAvg) return (val <= TARGETS.allWaste) ? '#047857' : '#b91c1c';
                 return val > 0 ? '#ffffff' : null;
               },
               borderColor: function(context) {
                 const val = context.dataset.data[context.dataIndex];
-                const isYearlyAvg = context.chart.data.labels[context.dataIndex] === 'เฉลี่ยทั้งปี';
+                const lbl = context.chart.data.labels[context.dataIndex];
+                const isYearlyAvg = (lbl === 'เฉลี่ยทั้งปี' || lbl === 'เฉลี่ยช่วงที่เลือก');
                 if (isYearlyAvg) return '#f59e0b';
                 if (val === 0) return null;
                 return (val <= TARGETS.allWaste) ? '#16a34a' : '#dc2626';
@@ -5666,7 +6131,8 @@
               padding: { top: 10, bottom: 10, left: 26, right: 26 },
               color: function(context) {
                 const val = context.dataset.data[context.dataIndex];
-                const isYearlyAvg = context.chart.data.labels[context.dataIndex] === 'เฉลี่ยทั้งปี';
+                const lbl = context.chart.data.labels[context.dataIndex];
+                const isYearlyAvg = (lbl === 'เฉลี่ยทั้งปี' || lbl === 'เฉลี่ยช่วงที่เลือก');
                 if (isYearlyAvg) return '#ffffff';
                 if (val === 0) return '#94a3b8';
                 return (val <= TARGETS.allWaste) ? '#15803d' : '#b91c1c';
@@ -5717,7 +6183,8 @@
               ticks: {
                 font: { family: "'Prompt', sans-serif", size: 40, weight: '900' },
                 color: function(ctx) {
-                  return ctx.tick?.label === 'เฉลี่ยทั้งปี' ? '#1d4ed8' : '#0f172a';
+                  const lbl = ctx.tick?.label;
+                  return (lbl === 'เฉลี่ยทั้งปี' || lbl === 'เฉลี่ยช่วงที่เลือก') ? '#1d4ed8' : '#0f172a';
                 },
                 padding: 20
               }
@@ -6282,6 +6749,10 @@
     function setWasteAllTrendColor(color) {
       if (!color) return;
       currentWasteAllTrendColor = color;
+      if (window.chartFilters?.waTrend) {
+        window.chartFilters.waTrend.color = color;
+        window.chartFilters.waTrend.customized = true;
+      }
       try {
         localStorage.setItem('waste_all_trend_custom_color', color);
       } catch (e) {}
@@ -6301,27 +6772,90 @@
       const accentBar = document.getElementById('waste-all-trend-accent-bar');
       if (accentBar) accentBar.style.backgroundColor = color;
 
-      const machData = wasteAllMachineCache[wasteAllActiveMachine];
-      if (machData) {
-        renderWasteAllCharts(machData);
-      }
+      renderWasteAllTrendLineChartOnly();
+    }
+
+    function setWasteAllBarGranularity(view) {
+      if (!['daily', 'weekly', 'monthly'].includes(view)) return;
+      if (!window.chartFilters) return;
+      window.chartFilters.waBar.granularity = view;
+      window.chartFilters.waBar.customized = true;
+
+      const activeClass = 'px-3.5 py-1.5 rounded-lg bg-rose-600 text-white font-black shadow-xs transition cursor-pointer';
+      const inActiveClass = 'px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 font-bold transition cursor-pointer';
+      ['daily', 'weekly', 'monthly'].forEach(v => {
+        const btnBar = document.getElementById(`btn-waste-all-gran-${v}-bar`);
+        if (btnBar) btnBar.className = (v === view) ? activeClass : inActiveClass;
+      });
+
+      renderWasteAllBarChartOnly();
+    }
+
+    function onWasteAllBarFilterChange() {
+      if (!window.chartFilters) return;
+      const mach = (document.getElementById('wa-bar-machine')?.value || wasteAllActiveMachine || 'BHS').toUpperCase();
+      const month = parseInt(document.getElementById('wa-bar-month')?.value || getRealtimeMonth(), 10);
+      window.chartFilters.waBar.machine = mach;
+      window.chartFilters.waBar.month = month;
+      window.chartFilters.waBar.customized = true;
+      renderWasteAllBarChartOnly();
+    }
+
+    function setWasteAllTrendGranularity(view) {
+      if (!['daily', 'weekly', 'monthly'].includes(view)) return;
+      if (!window.chartFilters) return;
+      window.chartFilters.waTrend.granularity = view;
+      window.chartFilters.waTrend.customized = true;
+
+      const activeClass = 'px-4 py-1.5 rounded-lg bg-rose-600 text-white font-black shadow-xs transition cursor-pointer';
+      const inActiveClass = 'px-4 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 font-bold transition cursor-pointer';
+      ['daily', 'weekly', 'monthly'].forEach(v => {
+        const btnTrend = document.getElementById(`btn-waste-all-gran-${v}-trend`);
+        if (btnTrend) btnTrend.className = (v === view) ? activeClass : inActiveClass;
+      });
+
+      renderWasteAllTrendLineChartOnly();
+    }
+
+    function onWasteAllTrendFilterChange() {
+      if (!window.chartFilters) return;
+      const mach = (document.getElementById('wa-trend-machine')?.value || wasteAllActiveMachine || 'BHS').toUpperCase();
+      const month = parseInt(document.getElementById('wa-trend-month')?.value || getRealtimeMonth(), 10);
+      window.chartFilters.waTrend.machine = mach;
+      window.chartFilters.waTrend.month = month;
+      window.chartFilters.waTrend.customized = true;
+      renderWasteAllTrendLineChartOnly();
     }
 
     function setWasteAllGranularity(view) {
+      if (!['daily', 'weekly', 'monthly'].includes(view)) return;
       currentWasteAllGranularity = view;
+
+      const activeClass = 'px-3.5 py-1.5 rounded-lg bg-rose-600 text-white font-black shadow-xs transition cursor-pointer';
+      const inActiveClass = 'px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 font-bold transition cursor-pointer';
+      const activeTrendClass = 'px-4 py-1.5 rounded-lg bg-rose-600 text-white font-black shadow-xs transition cursor-pointer';
+      const inActiveTrendClass = 'px-4 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 font-bold transition cursor-pointer';
 
       ['daily', 'weekly', 'monthly'].forEach(v => {
         const btnTop = document.getElementById(`btn-waste-all-gran-${v}-top`);
-        const btnBar = document.getElementById(`btn-waste-all-gran-${v}-bar`);
-        const btnTrend = document.getElementById(`btn-waste-all-gran-${v}-trend`);
-        const isActive = (v === view);
-        const activeClass = 'px-3.5 py-1.5 rounded-lg bg-rose-600 text-white font-black shadow-xs transition cursor-pointer';
-        const inActiveClass = 'px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 font-bold transition cursor-pointer';
-
-        if (btnTop) btnTop.className = isActive ? activeClass : inActiveClass;
-        if (btnBar) btnBar.className = isActive ? activeClass : inActiveClass;
-        if (btnTrend) btnTrend.className = isActive ? 'px-4 py-1.5 rounded-lg bg-rose-600 text-white font-black shadow-xs transition cursor-pointer' : 'px-4 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 font-bold transition cursor-pointer';
+        if (btnTop) btnTop.className = (v === view) ? activeClass : inActiveClass;
       });
+
+      if (window.chartFilters?.waBar && !window.chartFilters.waBar.customized) {
+        window.chartFilters.waBar.granularity = view;
+        ['daily', 'weekly', 'monthly'].forEach(v => {
+          const btnBar = document.getElementById(`btn-waste-all-gran-${v}-bar`);
+          if (btnBar) btnBar.className = (v === view) ? activeClass : inActiveClass;
+        });
+      }
+
+      if (window.chartFilters?.waTrend && !window.chartFilters.waTrend.customized) {
+        window.chartFilters.waTrend.granularity = view;
+        ['daily', 'weekly', 'monthly'].forEach(v => {
+          const btnTrend = document.getElementById(`btn-waste-all-gran-${v}-trend`);
+          if (btnTrend) btnTrend.className = (v === view) ? activeTrendClass : inActiveTrendClass;
+        });
+      }
 
       const machData = wasteAllMachineCache[wasteAllActiveMachine];
       if (machData) {
@@ -6331,11 +6865,13 @@
 
     function renderWasteAllSection(data, summary, yearly) {
       const mainMachine = (document.getElementById('selectedMachine')?.value || 'BHS').toUpperCase();
-      
+
       wasteAllMachineCache[mainMachine] = {
         data: data || [],
         summary: summary || null,
-        yearlyTrend: yearly || []
+        yearlyTrend: yearly || [],
+        weightData: currentWeightData || [],
+        weightSummary: currentWeightSummary || null
       };
 
       if (!wasteAllActiveMachine || wasteAllActiveMachine === mainMachine) {
@@ -6357,6 +6893,9 @@
         updateWasteAllActiveView(activeData);
       }
 
+      if (!window.chartFilters?.machineCompare?.customized || !machineCompareChartInstance) {
+        renderMachineCompareChart();
+      }
       loadAllMachinesSummary();
     }
 
@@ -6373,6 +6912,17 @@
         }
       });
 
+      if (window.chartFilters?.waBar && !window.chartFilters.waBar.customized) {
+        window.chartFilters.waBar.machine = wasteAllActiveMachine;
+        const barSel = document.getElementById('wa-bar-machine');
+        if (barSel) barSel.value = wasteAllActiveMachine;
+      }
+      if (window.chartFilters?.waTrend && !window.chartFilters.waTrend.customized) {
+        window.chartFilters.waTrend.machine = wasteAllActiveMachine;
+        const trSel = document.getElementById('wa-trend-machine');
+        if (trSel) trSel.value = wasteAllActiveMachine;
+      }
+
       if (wasteAllMachineCache[wasteAllActiveMachine]) {
         updateWasteAllActiveView(wasteAllMachineCache[wasteAllActiveMachine]);
         renderWasteAllMachineCards();
@@ -6381,16 +6931,20 @@
 
       try {
         const curMo = parseInt(document.getElementById('selectedMonth')?.value || getRealtimeMonth());
-        const res = await fetch(`api.php?machine=${wasteAllActiveMachine}&month=${curMo}`);
-        const json = await res.json();
+        const json = await fetchMachineMonthPayload(wasteAllActiveMachine, curMo);
         if (json && json.success) {
           wasteAllMachineCache[wasteAllActiveMachine] = {
             data: json.data || [],
             summary: json.summary || null,
-            yearlyTrend: json.yearlyTrend || []
+            yearlyTrend: json.yearlyTrend || [],
+            weightData: json.weightData || [],
+            weightSummary: json.weightSummary || null
           };
           updateWasteAllActiveView(wasteAllMachineCache[wasteAllActiveMachine]);
           renderWasteAllMachineCards();
+          if (!window.chartFilters?.machineCompare?.customized) {
+            renderMachineCompareChart();
+          }
         }
       } catch (err) {
         console.error('Error fetching machine for waste all:', err);
@@ -6402,33 +6956,786 @@
       const machines = ['BHS', 'ISOWA', 'YUELI', 'TOTAL'];
 
       await Promise.all(machines.map(async (m) => {
-        if (!wasteAllMachineCache[m]) {
-          const cachedFull = fullDashboardApiCache[`${m}_${curMo}`];
-          if (cachedFull && cachedFull.success) {
+        if (!wasteAllMachineCache[m] || !wasteAllMachineCache[m].weightData) {
+          const json = await fetchMachineMonthPayload(m, curMo);
+          if (json && json.success) {
             wasteAllMachineCache[m] = {
-              data: cachedFull.data || [],
-              summary: cachedFull.summary || null,
-              yearlyTrend: cachedFull.yearlyTrend || []
+              data: json.data || [],
+              summary: json.summary || null,
+              yearlyTrend: json.yearlyTrend || [],
+              weightData: json.weightData || [],
+              weightSummary: json.weightSummary || null
             };
-            return;
-          }
-          try {
-            const res = await fetch(`api.php?machine=${m}&month=${curMo}`);
-            const json = await res.json();
-            if (json && json.success) {
-              fullDashboardApiCache[`${m}_${curMo}`] = json;
-              wasteAllMachineCache[m] = {
-                data: json.data || [],
-                summary: json.summary || null,
-                yearlyTrend: json.yearlyTrend || []
-              };
-            }
-          } catch (err) {
-            console.error('Error loading summary machine:', m, err);
           }
         }
       }));
       renderWasteAllMachineCards();
+      if (!window.chartFilters?.machineCompare?.customized) {
+        renderMachineCompareChart();
+      }
+    }
+
+    // ========================================================
+    // กราฟเปรียบเทียบ Waste 3 เครื่องจักร (BHS vs ISOWA vs YUELI)
+    // ========================================================
+    let machineCompareChartInstance = null;
+    let machineComparePeriod = 'monthly'; // 'monthly' | 'daily'
+    let machineCompareMetric = 'pd';      // 'pd' | 'all' | 'kg'
+    let machineCompareType = 'bar';       // 'bar' | 'line'
+
+    function setMachineComparePeriod(p) {
+      if (!['monthly', 'daily'].includes(p)) return;
+      machineComparePeriod = p;
+      if (window.chartFilters?.machineCompare) {
+        window.chartFilters.machineCompare.period = p;
+        window.chartFilters.machineCompare.customized = true;
+      }
+      ['monthly', 'daily'].forEach(k => {
+        const btn = document.getElementById(`btn-mc-period-${k}`);
+        if (!btn) return;
+        btn.className = (k === p)
+          ? 'px-3 py-1.5 rounded-lg bg-blue-600 text-white font-black shadow-2xs transition cursor-pointer'
+          : 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer';
+      });
+      renderMachineCompareChart();
+    }
+
+    function setMachineCompareMetric(m) {
+      if (!['pd', 'all', 'kg'].includes(m)) return;
+      machineCompareMetric = m;
+      if (window.chartFilters?.machineCompare) {
+        window.chartFilters.machineCompare.metric = m;
+        window.chartFilters.machineCompare.customized = true;
+      }
+      ['pd', 'all', 'kg'].forEach(k => {
+        const btn = document.getElementById(`btn-mc-metric-${k}`);
+        if (!btn) return;
+        btn.className = (k === m)
+          ? 'px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-black shadow-2xs transition cursor-pointer'
+          : 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer';
+      });
+      renderMachineCompareChart();
+    }
+
+    function setMachineCompareType(t) {
+      if (!['bar', 'line'].includes(t)) return;
+      machineCompareType = t;
+      if (window.chartFilters?.machineCompare) {
+        window.chartFilters.machineCompare.type = t;
+        window.chartFilters.machineCompare.customized = true;
+      }
+      ['bar', 'line'].forEach(k => {
+        const btn = document.getElementById(`btn-mc-type-${k}`);
+        if (!btn) return;
+        btn.className = (k === t)
+          ? 'px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-black shadow-2xs transition cursor-pointer'
+          : 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer';
+      });
+      renderMachineCompareChart();
+    }
+
+    function onMachineCompareFilterChange() {
+      if (!window.chartFilters?.machineCompare) return;
+      const moEl = document.getElementById('mc-filter-month');
+      const rngEl = document.getElementById('mc-filter-range');
+      if (moEl) window.chartFilters.machineCompare.month = parseInt(moEl.value || getRealtimeMonth(), 10);
+      if (rngEl) window.chartFilters.machineCompare.range = rngEl.value || 'all';
+      window.chartFilters.machineCompare.customized = true;
+      renderMachineCompareChart();
+    }
+
+    function toggleMachineCompareMachine(mach) {
+      const mKey = String(mach || '').toUpperCase();
+      if (!['BHS', 'ISOWA', 'YUELI'].includes(mKey)) return;
+      const mc = window.chartFilters?.machineCompare;
+      if (!mc) return;
+
+      const enabledCount = ['BHS', 'ISOWA', 'YUELI'].filter(m => mc.machines[m] !== false).length;
+      if (mc.machines[mKey] !== false && enabledCount <= 1) {
+        window.ActionToast?.info('เลือกเครื่องจักรอย่างน้อย 1 เครื่อง', 'ต้องเปิดแสดงผลอย่างน้อย 1 เครื่องจักรในการเปรียบเทียบ', 2400);
+        return;
+      }
+
+      mc.machines[mKey] = !(mc.machines[mKey] !== false);
+      mc.customized = true;
+
+      const activeBtnClasses = {
+        BHS: 'px-2.5 py-1 rounded-lg bg-blue-600 text-white font-black shadow-2xs transition cursor-pointer',
+        ISOWA: 'px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-black shadow-2xs transition cursor-pointer',
+        YUELI: 'px-2.5 py-1 rounded-lg bg-amber-500 text-white font-black shadow-2xs transition cursor-pointer'
+      };
+      const mutedClass = 'px-2.5 py-1 rounded-lg bg-slate-200 text-slate-500 font-bold opacity-60 line-through transition cursor-pointer';
+      const btn = document.getElementById(`btn-mc-toggle-${mKey}`);
+      if (btn) btn.className = mc.machines[mKey] !== false ? activeBtnClasses[mKey] : mutedClass;
+
+      renderMachineCompareChart();
+    }
+
+    async function renderMachineCompareChart() {
+      const chartEl = document.getElementById('machineCompareWasteChart');
+      if (!chartEl || typeof Chart === 'undefined') return;
+
+      const mc = window.chartFilters?.machineCompare || {
+        month: parseInt(document.getElementById('selectedMonth')?.value || getRealtimeMonth(), 10),
+        range: 'all',
+        period: machineComparePeriod,
+        metric: machineCompareMetric,
+        type: machineCompareType,
+        machines: { BHS: true, ISOWA: true, YUELI: true }
+      };
+
+      const ALL_MACHINES = ['BHS', 'ISOWA', 'YUELI'];
+      const ACTIVE_MACHINES = ALL_MACHINES.filter(m => mc.machines?.[m] !== false);
+      const MACHINES = ACTIVE_MACHINES.length > 0 ? ACTIVE_MACHINES : ALL_MACHINES;
+      const M_STYLES = {
+        BHS:   { fill: 'rgba(37, 99, 235, 0.88)',  solid: '#2563eb', border: '#1d4ed8', cardBg: 'from-blue-50 to-white border-blue-200',     dot: 'bg-blue-600',    text: 'text-blue-700' },
+        ISOWA: { fill: 'rgba(5, 150, 105, 0.88)',  solid: '#059669', border: '#047857', cardBg: 'from-emerald-50 to-white border-emerald-200', dot: 'bg-emerald-600', text: 'text-emerald-700' },
+        YUELI: { fill: 'rgba(245, 158, 11, 0.90)', solid: '#f59e0b', border: '#d97706', cardBg: 'from-amber-50 to-white border-amber-200',    dot: 'bg-amber-500',   text: 'text-amber-700' }
+      };
+
+      const isDaily = (mc.period === 'daily');
+      const isKg = (mc.metric === 'kg');
+      const isAllMetric = (mc.metric === 'all');
+      const mcType = mc.type || 'bar';
+      const mcMonth = parseInt(mc.month || getRealtimeMonth(), 10);
+      const mcRange = mc.range || 'all';
+
+      const rangeSelEl = document.getElementById('mc-filter-range');
+      if (rangeSelEl) {
+        rangeSelEl.disabled = isDaily;
+        rangeSelEl.classList.toggle('opacity-50', isDaily);
+      }
+
+      const loadingEl = document.getElementById('machine-compare-loading');
+      const needFetch = ALL_MACHINES.some(m => !fullDashboardApiCache[`${m}_${mcMonth}`]);
+      if (loadingEl && needFetch) loadingEl.classList.remove('hidden');
+
+      const payloads = await Promise.all(ALL_MACHINES.map(m => fetchMachineMonthPayload(m, mcMonth)));
+      const payloadMap = {};
+      ALL_MACHINES.forEach((m, idx) => {
+        if (payloads[idx]) payloadMap[m] = payloads[idx];
+      });
+      if (loadingEl) loadingEl.classList.add('hidden');
+
+      const targetPct = isAllMetric ? TARGET_WASTE_ALL : TARGETS.allWaste;
+      const metricTitle = isKg ? 'น้ำหนัก Waste PD (กก.)' : (isAllMetric ? '% Waste ALL (Con - Out)' : '% Waste PD (Target 5.00%)');
+      const rangeTitleMap = {
+        all: '12 เดือน',
+        h1: 'ครึ่งปีแรก (ม.ค.–มิ.ย.)',
+        h2: 'ครึ่งปีหลัง (ก.ค.–ธ.ค.)',
+        q1: 'Q1 (ม.ค.–มี.ค.)',
+        q2: 'Q2 (เม.ย.–มิ.ย.)',
+        q3: 'Q3 (ก.ค.–ก.ย.)',
+        q4: 'Q4 (ต.ค.–ธ.ค.)'
+      };
+
+      // อัปเดต Header badges / subtitles
+      const targetPill = document.getElementById('machine-compare-target-pill');
+      if (targetPill) {
+        if (isKg) {
+          targetPill.textContent = 'หน่วย: กิโลกรัม (กก.)';
+          targetPill.className = 'px-2.5 py-0.5 rounded-full text-xs font-black bg-indigo-50 text-indigo-800 border border-indigo-200';
+        } else {
+          targetPill.textContent = `Target: ${targetPct.toFixed(2)}%`;
+          targetPill.className = isAllMetric
+            ? 'px-2.5 py-0.5 rounded-full text-xs font-black bg-rose-50 text-rose-800 border border-rose-200'
+            : 'px-2.5 py-0.5 rounded-full text-xs font-black bg-amber-50 text-amber-800 border border-amber-200';
+        }
+      }
+      const subEl = document.getElementById('machine-compare-subtitle');
+      if (subEl) {
+        const moFull = CHART_THAI_MONTH_FULL[mcMonth - 1] || `เดือน ${mcMonth}`;
+        subEl.textContent = isDaily
+          ? `เปรียบเทียบ ${metricTitle} รายวัน เดือน${moFull} 2026 แยก ${MACHINES.join(' / ')} พร้อมสรุปประจำเดือน`
+          : `เปรียบเทียบ ${metricTitle} รายเดือน (${rangeTitleMap[mcRange] || '12 เดือน'}) แยก ${MACHINES.join(' / ')} พร้อมสรุป`;
+      }
+      const hintEl = document.getElementById('machine-compare-legend-hint');
+      if (hintEl) {
+        const sumHint = isKg
+          ? (isDaily ? 'รวมเดือนนี้' : (mcRange === 'all' ? 'รวมทั้งปี' : 'รวมช่วงที่เลือก'))
+          : (isDaily ? 'เฉลี่ยเดือนนี้' : (mcRange === 'all' ? 'เฉลี่ยทั้งปี' : 'เฉลี่ยช่วงที่เลือก'));
+        hintEl.textContent = mcType === 'line'
+          ? `• แนวโน้มเปรียบเทียบ ${MACHINES.length} เครื่อง${isKg ? '' : ` • เส้นประแดง = Target ${targetPct.toFixed(2)}%`}`
+          : `• ${isKg ? 'แกนขวา = ' : 'กรอบทองด้านขวา = '}สรุป${sumHint} แยก ${MACHINES.length} เครื่อง${isKg ? '' : ` • เส้นประแดง = Target ${targetPct.toFixed(2)}%`}`;
+      }
+
+      // เตรียมข้อมูลแยกเครื่อง
+      const periodLabels = [];
+      const perMachineSeries = { BHS: [], ISOWA: [], YUELI: [] };
+      const perMachineKg = { BHS: [], ISOWA: [], YUELI: [] };
+      const machTotals = {
+        BHS:   { con: 0, pdKg: 0, allKg: 0, pdPct: 0, allPct: 0 },
+        ISOWA: { con: 0, pdKg: 0, allKg: 0, pdPct: 0, allPct: 0 },
+        YUELI: { con: 0, pdKg: 0, allKg: 0, pdPct: 0, allPct: 0 }
+      };
+
+      if (!isDaily) {
+        // ===== โหมดรายเดือน (กรองช่วงได้อิสระ) =====
+        const monthEntries = [];
+        for (let m = 1; m <= 12; m++) {
+          let anyActive = false;
+          const mItems = {};
+          ALL_MACHINES.forEach(mach => {
+            const cache = payloadMap[mach] || wasteAllMachineCache[mach] || {};
+            const normY = normalizeYearlyTrendLabels(cache.yearlyTrend || []);
+            const yItem = normY.find(y => Number(y.month) === m);
+            const hasActive = Boolean(yItem && (
+              Number(yItem.consumption) > 0 || Number(yItem.output) > 0 ||
+              Number(yItem.wasteKg) > 0 || Number(yItem.wastePct) > 0 || Number(yItem.daysCount) > 0
+            ));
+            if (hasActive) anyActive = true;
+            mItems[mach] = yItem || null;
+          });
+          if (anyActive) {
+            monthEntries.push({ month: m, label: CHART_THAI_MONTH_SHORT[m - 1], mItems });
+          }
+        }
+
+        const rangedEntries = filterYearlyRange(monthEntries, mcRange);
+        rangedEntries.forEach(entry => {
+          periodLabels.push(entry.label);
+          ALL_MACHINES.forEach(mach => {
+            const yItem = entry.mItems[mach];
+            const c = Number(yItem?.consumption) || 0;
+            const o = Number(yItem?.output) || 0;
+            const pdKg = Number(yItem?.wasteKg) || 0;
+            const pdPct = (c > 0 && pdKg > 0 && !(Number(yItem?.wastePct) > 0))
+              ? Number(((pdKg / c) * 100).toFixed(2))
+              : (Number(yItem?.wastePct) || 0);
+            const allKg = c > 0 ? Math.max(0, c - o) : 0;
+            const allPct = c > 0 ? Number(((allKg / c) * 100).toFixed(2)) : 0;
+
+            machTotals[mach].con += c;
+            machTotals[mach].pdKg += pdKg;
+            machTotals[mach].allKg += allKg;
+
+            const chosenVal = isKg ? Math.round(pdKg) : (isAllMetric ? allPct : pdPct);
+            const chosenKg = isAllMetric ? Math.round(allKg) : Math.round(pdKg);
+            perMachineSeries[mach].push(chosenVal);
+            perMachineKg[mach].push(chosenKg);
+          });
+        });
+      } else {
+        // ===== โหมดรายวัน (เดือน mcMonth) =====
+        const daySet = new Set();
+        ALL_MACHINES.forEach(mach => {
+          const cache = payloadMap[mach] || wasteAllMachineCache[mach] || {};
+          (cache.data || []).forEach((r, idx) => {
+            const dayNum = parseInt(String(r.date || '').split('/')[0], 10) || (idx + 1);
+            if ((Number(r.consumption) || 0) > 0 || (Number(r.output) || 0) > 0 || (Number(r.allWaste) || 0) > 0) {
+              daySet.add(dayNum);
+            }
+          });
+        });
+        if (daySet.size === 0) {
+          const ref = (payloadMap.BHS?.data || wasteAllMachineCache.BHS?.data || currentData || []);
+          ref.forEach((r, idx) => {
+            const dayNum = parseInt(String(r.date || '').split('/')[0], 10) || (idx + 1);
+            daySet.add(dayNum);
+          });
+        }
+        const sortedDays = Array.from(daySet).sort((a, b) => a - b);
+
+        sortedDays.forEach(dayNum => {
+          periodLabels.push(String(dayNum));
+          ALL_MACHINES.forEach(mach => {
+            const cache = payloadMap[mach] || wasteAllMachineCache[mach] || {};
+            const rows = cache.data || [];
+            const wRows = cache.weightData || [];
+            const rIdx = rows.findIndex((r, idx) => (parseInt(String(r.date || '').split('/')[0], 10) || (idx + 1)) === dayNum);
+            const row = rIdx >= 0 ? rows[rIdx] : null;
+            const wRow = rIdx >= 0 ? wRows[rIdx] : null;
+
+            const c = Math.max(0, Number(row?.consumption) || 0);
+            const o = Math.max(0, Number(row?.output) || 0);
+            const pdPct = Number(row?.allWaste) || 0;
+            const pdKg = Number(wRow?.totalWeight) > 0 ? Number(wRow.totalWeight) : (c > 0 && pdPct > 0 ? Math.round(c * pdPct / 100) : 0);
+            const allKg = c > 0 ? Math.max(0, c - o) : 0;
+            const allPct = c > 0 ? Number(((allKg / c) * 100).toFixed(2)) : 0;
+
+            machTotals[mach].con += c;
+            machTotals[mach].pdKg += pdKg;
+            machTotals[mach].allKg += allKg;
+
+            const chosenVal = isKg ? Math.round(pdKg) : (isAllMetric ? allPct : pdPct);
+            const chosenKg = isAllMetric ? Math.round(allKg) : Math.round(pdKg);
+            perMachineSeries[mach].push(chosenVal);
+            perMachineKg[mach].push(chosenKg);
+          });
+        });
+      }
+
+      // คำนวณสรุป weighted % ของแต่ละเครื่อง
+      ALL_MACHINES.forEach(mach => {
+        const t = machTotals[mach];
+        const cache = payloadMap[mach] || wasteAllMachineCache[mach] || {};
+        if (isDaily && cache.summary && Number(cache.summary.allWaste) > 0 && t.con > 0) {
+          t.pdPct = Number(cache.summary.allWaste);
+          if (cache.weightSummary && Number(cache.weightSummary.totalAll) > 0) {
+            t.pdKg = Number(cache.weightSummary.totalAll);
+          }
+        } else {
+          t.pdPct = t.con > 0 ? Number(((t.pdKg / t.con) * 100).toFixed(2)) : 0;
+        }
+        t.allPct = t.con > 0 ? Number(((t.allKg / t.con) * 100).toFixed(2)) : 0;
+      });
+
+      // อัปเดต KPI Cards ด้านบน (เฉพาะเครื่องที่เปิดแสดงผล + รวม)
+      const kpiGrid = document.getElementById('machine-compare-kpi-grid');
+      if (kpiGrid) {
+        const totalConSel = MACHINES.reduce((s, m) => s + machTotals[m].con, 0);
+        const totalPdKgSel = MACHINES.reduce((s, m) => s + machTotals[m].pdKg, 0);
+        const totalAllKgSel = MACHINES.reduce((s, m) => s + machTotals[m].allKg, 0);
+        const totalPdPctSel = totalConSel > 0 ? Number(((totalPdKgSel / totalConSel) * 100).toFixed(2)) : 0;
+        const totalAllPctSel = totalConSel > 0 ? Number(((totalAllKgSel / totalConSel) * 100).toFixed(2)) : 0;
+
+        let bestMachine = null;
+        let bestScore = Infinity;
+        MACHINES.forEach(m => {
+          const val = isAllMetric ? machTotals[m].allPct : machTotals[m].pdPct;
+          if (machTotals[m].con > 0 && val > 0 && val < bestScore) {
+            bestScore = val;
+            bestMachine = m;
+          }
+        });
+
+        const buildCardHtml = (title, styleObj, tObj, isTotalCard) => {
+          const pctVal = isAllMetric ? tObj.allPct : tObj.pdPct;
+          const kgVal = isAllMetric ? tObj.allKg : tObj.pdKg;
+          const hasData = tObj.con > 0;
+          const isPass = pctVal <= targetPct;
+          const isBest = (!isTotalCard && title === bestMachine);
+
+          const primaryDisplay = !hasData ? '-' : (isKg ? `${Math.round(kgVal).toLocaleString()} กก.` : `${pctVal.toFixed(2)}%`);
+          const subDisplay = !hasData
+            ? 'ยังไม่มีข้อมูลการผลิต'
+            : (isKg
+              ? `คิดเป็น ${pctVal.toFixed(2)}% • Con ${Math.round(tObj.con).toLocaleString()} กก.`
+              : `Waste ${Math.round(kgVal).toLocaleString()} กก. | Con ${Math.round(tObj.con).toLocaleString()} กก.`);
+
+          const statusPill = !hasData
+            ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-500">รอข้อมูล</span>`
+            : isKg
+              ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-indigo-100 text-indigo-800">${isDaily ? 'สะสมเดือนนี้' : (mcRange === 'all' ? 'สะสมทั้งปี' : 'สะสมช่วงที่เลือก')}</span>`
+              : isPass
+                ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800">ได้เป้า ✅</span>`
+                : `<span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-100 text-rose-800">เกินเป้า ❌</span>`;
+
+          const bestBadge = isBest
+            ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-100 text-amber-800 border border-amber-300">🏆 ดีที่สุด</span>`
+            : '';
+
+          return `
+            <div class="p-3.5 rounded-xl border bg-gradient-to-br ${styleObj.cardBg} shadow-2xs transition hover:shadow-xs">
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="inline-flex items-center gap-1.5 text-xs font-black text-slate-800">
+                  <span class="w-2.5 h-2.5 rounded-full ${styleObj.dot}"></span>
+                  ${title}
+                </span>
+                <div class="flex items-center gap-1">
+                  ${bestBadge}
+                  ${statusPill}
+                </div>
+              </div>
+              <div class="text-xl font-black ${styleObj.text} leading-tight">${primaryDisplay}</div>
+              <div class="text-[11px] text-slate-500 font-medium mt-1 truncate">${subDisplay}</div>
+            </div>
+          `;
+        };
+
+        kpiGrid.innerHTML = [
+          ...MACHINES.map(m => buildCardHtml(m, M_STYLES[m], machTotals[m], false)),
+          buildCardHtml(`รวม ${MACHINES.length} เครื่อง (TOTAL)`, {
+            cardBg: 'from-slate-50 to-indigo-50/40 border-slate-300',
+            dot: 'bg-slate-800',
+            text: 'text-slate-900'
+          }, { con: totalConSel, pdKg: totalPdKgSel, allKg: totalAllKgSel, pdPct: totalPdPctSel, allPct: totalAllPctSel }, true)
+        ].join('');
+      }
+
+      // ประกอบ Labels + Datasets ของกราฟ Chart.js
+      const isLine = (mcType === 'line');
+      const summarySlotLabel = isKg
+        ? (isDaily ? 'รวมเดือนนี้' : (mcRange === 'all' ? 'รวมทั้งปี' : 'รวมช่วงที่เลือก'))
+        : (isDaily ? 'เฉลี่ยเดือนนี้' : (mcRange === 'all' ? 'เฉลี่ยทั้งปี' : 'เฉลี่ยช่วงที่เลือก'));
+
+      const labels = isLine ? [...periodLabels] : [...periodLabels, summarySlotLabel];
+      const pCount = periodLabels.length;
+      const summaryIdx = pCount;
+      const datasets = [];
+      const chartPlugins = (typeof ChartDataLabels !== 'undefined') ? [ChartDataLabels] : [];
+
+      // คำนวณ stagger offset ล่วงหน้าสำหรับ % Bar mode เพื่อไม่ให้ป้ายตัวเลขซ้อนกันเมื่อค่าใกล้เคียงกัน <= 1.6%
+      const staggerOffsets = {};
+      if (!isLine && !isKg) {
+        const seriesFull = {};
+        MACHINES.forEach(m => {
+          const avgVal = isAllMetric ? machTotals[m].allPct : machTotals[m].pdPct;
+          seriesFull[m] = [...perMachineSeries[m], avgVal];
+        });
+        for (let i = 0; i <= pCount; i++) {
+          const pts = MACHINES
+            .map((m, idx) => ({ mach: m, idx, val: Number(seriesFull[m][i]) || 0 }))
+            .filter(p => p.val > 0)
+            .sort((a, b) => (a.val - b.val) || (a.idx - b.idx));
+          const steps = [2, 16, 30];
+          let level = 0;
+          pts.forEach((p, rank) => {
+            if (rank === 0) {
+              level = 0;
+            } else if (Math.abs(p.val - pts[rank - 1].val) <= 1.6) {
+              level = Math.min(2, level + 1);
+            } else {
+              level = 0;
+            }
+            staggerOffsets[`${p.mach}_${i}`] = steps[level];
+          });
+        }
+      }
+
+      if (isLine) {
+        MACHINES.forEach(mach => {
+          const st = M_STYLES[mach];
+          const vals = perMachineSeries[mach];
+          const kgs = perMachineKg[mach];
+          datasets.push({
+            type: 'line',
+            label: mach,
+            data: vals,
+            kgList: kgs,
+            borderColor: st.solid,
+            backgroundColor: st.solid,
+            borderWidth: 3,
+            tension: 0.3,
+            fill: false,
+            pointRadius: isDaily ? 3.5 : 5,
+            pointHoverRadius: 7.5,
+            pointBackgroundColor: st.solid,
+            pointBorderColor: '#ffffff',
+            pointBorderWidth: 2,
+            datalabels: {
+              clip: false,
+              display: (ctx) => !isDaily && Number(ctx.dataset.data[ctx.dataIndex]) > 0,
+              anchor: 'end',
+              align: 'top',
+              offset: 3,
+              backgroundColor: 'rgba(255,255,255,0.9)',
+              borderColor: st.solid,
+              borderWidth: 1,
+              borderRadius: 4,
+              padding: { top: 1, bottom: 1, left: 4, right: 4 },
+              color: st.border,
+              font: { family: "'Prompt', sans-serif", size: 9, weight: 'bold' },
+              formatter: (v) => isKg
+                ? (v >= 1000000 ? `${(v / 1000000).toFixed(2)}M` : `${Math.round(v / 1000)}k`)
+                : `${Number(v).toFixed(2)}%`
+            }
+          });
+        });
+      } else if (!isKg) {
+        MACHINES.forEach(mach => {
+          const st = M_STYLES[mach];
+          const t = machTotals[mach];
+          const avgVal = isAllMetric ? t.allPct : t.pdPct;
+          const avgKgVal = isAllMetric ? t.allKg : t.pdKg;
+          const dataArr = [...perMachineSeries[mach], avgVal];
+          const kgArr = [...perMachineKg[mach], Math.round(avgKgVal)];
+          const bgArr = dataArr.map((_, i) => i === summaryIdx ? st.solid : st.fill);
+          const brArr = dataArr.map((_, i) => i === summaryIdx ? '#f59e0b' : st.border);
+          const bwArr = dataArr.map((_, i) => i === summaryIdx ? 2.5 : 1);
+
+          datasets.push({
+            type: 'bar',
+            label: mach,
+            data: dataArr,
+            kgList: kgArr,
+            backgroundColor: bgArr,
+            borderColor: brArr,
+            borderWidth: bwArr,
+            borderRadius: 5,
+            barPercentage: 0.86,
+            categoryPercentage: 0.82,
+            datalabels: {
+              clip: false,
+              display: (ctx) => {
+                const v = Number(ctx.dataset.data[ctx.dataIndex]) || 0;
+                if (v <= 0) return false;
+                return isDaily ? (ctx.dataIndex === summaryIdx) : true;
+              },
+              anchor: 'end',
+              align: 'top',
+              offset: (ctx) => staggerOffsets[`${mach}_${ctx.dataIndex}`] ?? 2,
+              backgroundColor: (ctx) => ctx.dataIndex === summaryIdx ? st.solid : 'rgba(255,255,255,0.92)',
+              borderColor: (ctx) => ctx.dataIndex === summaryIdx ? '#f59e0b' : st.border,
+              borderWidth: (ctx) => ctx.dataIndex === summaryIdx ? 1.5 : 1,
+              borderRadius: 4,
+              padding: { top: 1, bottom: 1, left: 2.5, right: 2.5 },
+              color: (ctx) => ctx.dataIndex === summaryIdx ? '#ffffff' : st.border,
+              font: (ctx) => ({
+                family: "'Prompt', sans-serif",
+                size: ctx.dataIndex === summaryIdx ? 8.2 : 7.8,
+                weight: '900'
+              }),
+              formatter: (v, ctx) => ctx.dataIndex === summaryIdx
+                ? `${Number(v).toFixed(2)}%`
+                : `${Number(v).toFixed(1)}%`
+            }
+          });
+        });
+      } else {
+        const fmtKgShort = (v) => {
+          if (v >= 1000000) return `${(v / 1000000).toFixed(2)}M`;
+          if (v >= 1000) return `${Math.round(v / 1000)}k`;
+          return `${Math.round(v)}`;
+        };
+
+        MACHINES.forEach(mach => {
+          const st = M_STYLES[mach];
+          const t = machTotals[mach];
+          const totKgVal = Math.round(isAllMetric ? t.allKg : t.pdKg);
+
+          datasets.push({
+            type: 'bar',
+            label: mach,
+            data: [...perMachineSeries[mach], null],
+            kgList: [...perMachineKg[mach], null],
+            backgroundColor: st.fill,
+            borderColor: st.border,
+            borderWidth: 1,
+            borderRadius: 5,
+            yAxisID: 'y',
+            skipNull: true,
+            barPercentage: 0.86,
+            categoryPercentage: 0.82,
+            datalabels: {
+              clip: false,
+              display: (ctx) => {
+                if (isDaily) return false;
+                const v = ctx.dataset.data[ctx.dataIndex];
+                return v !== null && v !== undefined && Number(v) > 0;
+              },
+              anchor: 'end',
+              align: 'top',
+              offset: 2,
+              backgroundColor: 'rgba(255,255,255,0.92)',
+              borderColor: st.border,
+              borderWidth: 1,
+              borderRadius: 4,
+              padding: { top: 1, bottom: 1, left: 3, right: 3 },
+              color: st.border,
+              font: { family: "'Prompt', sans-serif", size: 8, weight: '800' },
+              formatter: (v) => fmtKgShort(Number(v) || 0)
+            }
+          });
+
+          datasets.push({
+            type: 'bar',
+            label: `${mach} (รวม)`,
+            data: [...Array(pCount).fill(null), totKgVal],
+            kgList: [...Array(pCount).fill(null), totKgVal],
+            backgroundColor: st.solid,
+            borderColor: '#f59e0b',
+            borderWidth: 2.5,
+            borderRadius: 5,
+            yAxisID: 'yTotal',
+            skipNull: true,
+            barPercentage: 0.86,
+            categoryPercentage: 0.82,
+            datalabels: {
+              clip: false,
+              display: (ctx) => ctx.dataset.data[ctx.dataIndex] !== null && Number(ctx.dataset.data[ctx.dataIndex]) > 0,
+              anchor: 'end',
+              align: 'top',
+              offset: 3,
+              backgroundColor: st.solid,
+              borderColor: '#f59e0b',
+              borderWidth: 1.5,
+              borderRadius: 4,
+              padding: { top: 2, bottom: 2, left: 4, right: 4 },
+              color: '#ffffff',
+              font: { family: "'Prompt', sans-serif", size: 9, weight: '900' },
+              formatter: (v) => fmtKgShort(Number(v) || 0)
+            }
+          });
+        });
+      }
+
+      const scalesCfg = {
+        x: {
+          grid: { display: false },
+          ticks: {
+            font: { family: "'Prompt', sans-serif", size: isDaily ? 10 : 11, weight: 'bold' },
+            color: (ctx) => (!isLine && ctx.index === summaryIdx) ? '#1d4ed8' : '#0f172a'
+          }
+        },
+        y: {
+          beginAtZero: true,
+          grace: '20%',
+          grid: { color: '#f1f5f9' },
+          title: {
+            display: true,
+            text: isKg ? (isDaily ? 'น้ำหนักรายวัน (กก.)' : 'น้ำหนักรายเดือน (กก.)') : '% Waste',
+            font: { family: "'Prompt', sans-serif", size: 11, weight: 'bold' },
+            color: '#475569'
+          },
+          ticks: {
+            font: { family: "'Prompt', sans-serif", size: 11, weight: '600' },
+            color: '#475569',
+            callback: (v) => isKg ? Number(v).toLocaleString() : `${Number(v).toFixed(1)}%`
+          }
+        }
+      };
+
+      if (!isLine && isKg) {
+        scalesCfg.yTotal = {
+          position: 'right',
+          beginAtZero: true,
+          grace: '20%',
+          grid: { drawOnChartArea: false },
+          title: {
+            display: true,
+            text: `${summarySlotLabel} (กก.)`,
+            font: { family: "'Prompt', sans-serif", size: 11, weight: 'bold' },
+            color: '#4338ca'
+          },
+          ticks: {
+            font: { family: "'Prompt', sans-serif", size: 11, weight: '700' },
+            color: '#4338ca',
+            callback: (v) => v >= 1000000 ? `${(v / 1000000).toFixed(1)}M` : Number(v).toLocaleString()
+          }
+        };
+      }
+
+      const annotationCfg = !isKg ? {
+        annotations: {
+          targetLine: {
+            type: 'line',
+            yMin: targetPct,
+            yMax: targetPct,
+            borderColor: '#ef4444',
+            borderWidth: 2,
+            borderDash: [7, 5]
+          }
+        }
+      } : {};
+
+      machineCompareChartInstance = safeCreateChart(chartEl, {
+        type: isLine ? 'line' : 'bar',
+        plugins: chartPlugins,
+        data: { labels, datasets },
+        options: {
+          devicePixelRatio: Math.max(window.devicePixelRatio || 1, 2.5),
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: { padding: { top: 46, left: 8, right: 16, bottom: 8 } },
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: {
+              display: true,
+              position: 'top',
+              labels: {
+                font: { family: "'Prompt', sans-serif", size: 11.5, weight: 'bold' },
+                boxWidth: 14,
+                padding: 14,
+                filter: (item) => !item.text.includes('(รวม)')
+              }
+            },
+            tooltip: {
+              backgroundColor: '#0f172a',
+              titleFont: { family: "'Prompt', sans-serif", size: 12.5, weight: 'bold' },
+              bodyFont: { family: "'Prompt', sans-serif", size: 11.5 },
+              padding: 10,
+              cornerRadius: 8,
+              callbacks: {
+                title: (items) => {
+                  const lbl = items[0]?.label || '';
+                  return isDaily && !lbl.includes('เดือนนี้') ? `วันที่ ${lbl}` : lbl;
+                },
+                label: (ctx) => {
+                  if (ctx.raw === null || ctx.raw === undefined) return null;
+                  const machName = ctx.dataset.label.replace(' (รวม)', '');
+                  const val = Number(ctx.raw) || 0;
+                  const kg = ctx.dataset.kgList ? Number(ctx.dataset.kgList[ctx.dataIndex] || 0) : 0;
+                  if (isKg) {
+                    const pctRef = ctx.dataIndex === summaryIdx
+                      ? (isAllMetric ? machTotals[machName]?.allPct : machTotals[machName]?.pdPct) || 0
+                      : 0;
+                    const pctTxt = (ctx.dataIndex === summaryIdx && pctRef > 0) ? ` (${pctRef.toFixed(2)}%)` : '';
+                    return ` ${machName}: ${Math.round(val).toLocaleString()} กก.${pctTxt}`;
+                  }
+                  const status = val > 0 ? (val <= targetPct ? ' ✅' : ' ❌') : '';
+                  return ` ${machName}: ${val.toFixed(2)}%${status} (${Math.round(kg).toLocaleString()} กก.)`;
+                }
+              }
+            },
+            annotation: annotationCfg
+          },
+          scales: scalesCfg
+        }
+      }, machineCompareChartInstance);
+    }
+
+    async function exportMachineCompareChart(btn) {
+      const card = document.getElementById('machine-compare-card');
+      if (!card || typeof html2canvas === 'undefined') return;
+
+      const origHtml = btn ? btn.innerHTML : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> <span>กำลังบันทึก 4K...</span>';
+      }
+
+      try {
+        if (document.fonts) await document.fonts.ready;
+        const scale = typeof window.computeUltraHdScale === 'function'
+          ? window.computeUltraHdScale(card.scrollWidth || card.offsetWidth || 1200, card.scrollHeight || card.offsetHeight || 700, 6.0)
+          : 4.5;
+
+        const capturedCanvas = await html2canvas(card, {
+          scale: scale,
+          useCORS: true,
+          allowTaint: false,
+          backgroundColor: '#ffffff',
+          imageTimeout: 20000,
+          logging: false,
+          ignoreElements: el => el.getAttribute('data-html2canvas-ignore') === 'true',
+          onclone: (clonedDoc) => {
+            const origC = card.querySelector('canvas');
+            if (origC && origC.id) {
+              const clonedC = clonedDoc.getElementById(origC.id);
+              if (clonedC) {
+                clonedC.width = origC.width;
+                clonedC.height = origC.height;
+                const ctx = clonedC.getContext('2d');
+                if (ctx) ctx.drawImage(origC, 0, 0);
+              }
+            }
+          }
+        });
+
+        const mc = window.chartFilters?.machineCompare || { period: machineComparePeriod, metric: machineCompareMetric, month: getRealtimeMonth(), range: 'all' };
+        const scopeSlug = mc.period === 'daily' ? `M${mc.month}` : (mc.range || 'all');
+        const now = new Date();
+        const dateStr = `${now.getFullYear()}${(now.getMonth() + 1).toString().padStart(2, '0')}${now.getDate().toString().padStart(2, '0')}_${now.getHours().toString().padStart(2, '0')}${now.getMinutes().toString().padStart(2, '0')}`;
+        const filename = `Waste_Compare_3Machines_${mc.period}_${mc.metric}_${scopeSlug}_UltraHD_${dateStr}.png`;
+        if (typeof window.downloadCanvasAsPngBlob === 'function') {
+          const info = await window.downloadCanvasAsPngBlob(capturedCanvas, filename);
+          window.ActionToast?.success('บันทึกภาพ Ultra-HD สำเร็จ', `${info.width}×${info.height} px • ${info.sizeMB} MB (${scale}x)`, 3800);
+        } else {
+          const link = document.createElement('a');
+          link.download = filename;
+          link.href = capturedCanvas.toDataURL('image/png', 1.0);
+          link.click();
+        }
+      } catch (err) {
+        console.error('Error exporting machine compare chart:', err);
+        alert('เกิดข้อผิดพลาดในการบันทึกภาพ กรุณาลองใหม่อีกครั้ง');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = origHtml;
+        }
+      }
     }
 
     function renderWasteAllMachineCards() {
@@ -6535,8 +7842,8 @@
       safeSetText('waste-all-kpi-waste-kg', wasteKg.toLocaleString());
       safeSetText('waste-all-kpi-pct', `${wastePct.toFixed(2)}%`);
       safeSetText('waste-all-kpi-machine-1', wasteAllActiveMachine);
-      safeSetText('waste-all-daily-chart-mach', wasteAllActiveMachine);
-      safeSetText('waste-all-trend-line-mach', wasteAllActiveMachine);
+      if (!window.chartFilters?.waBar?.customized) safeSetText('waste-all-daily-chart-mach', wasteAllActiveMachine);
+      if (!window.chartFilters?.waTrend?.customized) safeSetText('waste-all-trend-line-mach', wasteAllActiveMachine);
 
       const statusBadge = document.getElementById('waste-all-kpi-status-badge');
       const pctCard = document.getElementById('waste-all-pct-card');
@@ -6569,8 +7876,50 @@
     // รองรับ Daily, Weekly, Monthly พร้อมเปลี่ยนสีเส้นและตัวเลขชัดเจน
     // ========================================================
     function renderWasteAllCharts(machData) {
+      if (!window.chartFilters?.waBar?.customized) {
+        renderWasteAllBarChartOnly(machData);
+      }
+      if (!window.chartFilters?.waTrend?.customized) {
+        renderWasteAllTrendLineChartOnly(machData);
+      }
+    }
+
+    async function renderWasteAllBarChartOnly(overrideMachData = null) {
+      const st = window.chartFilters?.waBar || { machine: wasteAllActiveMachine, month: getRealtimeMonth(), granularity: currentWasteAllGranularity };
+      let machData = overrideMachData;
+      if (!machData) {
+        machData = await fetchMachineMonthPayload(st.machine, st.month);
+      }
+      if (!machData) return;
+      const mach = overrideMachData ? wasteAllActiveMachine : st.machine;
+      const mo = overrideMachData ? parseInt(document.getElementById('selectedMonth')?.value || getRealtimeMonth(), 10) : parseInt(st.month, 10);
+      const gran = overrideMachData ? currentWasteAllGranularity : (st.granularity || 'daily');
+      safeSetText('waste-all-daily-chart-mach', mach);
+      safeSetText('waste-all-bar-month-badge', gran === 'monthly' ? 'รายเดือน 2026' : `${CHART_THAI_MONTH_FULL[mo - 1] || ''} 2026`);
+      const series = buildWasteAllSeries(machData, gran);
+      renderWasteAllBarChart(series.barLabels, series.barVals, series.barTrendPoints);
+    }
+
+    async function renderWasteAllTrendLineChartOnly(overrideMachData = null) {
+      const st = window.chartFilters?.waTrend || { machine: wasteAllActiveMachine, month: getRealtimeMonth(), granularity: currentWasteAllGranularity };
+      let machData = overrideMachData;
+      if (!machData) {
+        machData = await fetchMachineMonthPayload(st.machine, st.month);
+      }
+      if (!machData) return;
+      const mach = overrideMachData ? wasteAllActiveMachine : st.machine;
+      const mo = overrideMachData ? parseInt(document.getElementById('selectedMonth')?.value || getRealtimeMonth(), 10) : parseInt(st.month, 10);
+      const gran = overrideMachData ? currentWasteAllGranularity : (st.granularity || 'daily');
+      safeSetText('waste-all-trend-line-mach', mach);
+      safeSetText('waste-all-trend-month-badge', gran === 'monthly' ? 'รายเดือน 2026' : `${CHART_THAI_MONTH_FULL[mo - 1] || ''} 2026`);
+      const series = buildWasteAllSeries(machData, gran);
+      renderWasteAllTrendLineChart(series.trendPoints, mach, st.color || currentWasteAllTrendColor);
+    }
+
+    function buildWasteAllSeries(machData, granularity) {
       const data = machData.data || [];
-      const yearly = machData.yearlyTrend || [];
+      const yearly = normalizeYearlyTrendLabels(machData.yearlyTrend || []);
+      const currentWasteAllGranularity = granularity || 'daily';
 
       let labels = [];
       let barValues = [];
@@ -6664,11 +8013,7 @@
         barTrendPoints.push({ label: 'เฉลี่ยทั้งปี', pct: yearlyPct, kg: yearlyKg, isYearlyAvg: true });
       }
 
-      // 1. เรนเดอร์ Bar Chart
-      renderWasteAllBarChart(barLabels, barVals, barTrendPoints);
-
-      // 2. เรนเดอร์ Trend Line Chart
-      renderWasteAllTrendLineChart(trendPoints);
+      return { barLabels, barVals, barTrendPoints, trendPoints };
     }
 
     // ========================================================
@@ -6794,11 +8139,11 @@
     }
     // ใหญ่ขึ้น ชัดเจน เปลี่ยนสีเส้นได้ ป้าย 2 บรรทัด (% และ kg)
     // ========================================================
-    function renderWasteAllTrendLineChart(points) {
+    function renderWasteAllTrendLineChart(points, machineLabel = wasteAllActiveMachine, customColor = currentWasteAllTrendColor) {
       const chartEl = document.getElementById('wasteAllTrendLineChart');
       if (!chartEl || typeof Chart === 'undefined') return;
 
-      const chosenColor = currentWasteAllTrendColor || '#e11d48';
+      const chosenColor = customColor || '#e11d48';
 
       const safePoints = (points || []).map(p => ({
         label: p.label || '',
@@ -6812,7 +8157,7 @@
 
       const datasets = [
         {
-          label: `Actual % Waste ALL (${wasteAllActiveMachine})`,
+          label: `Actual % Waste ALL (${machineLabel})`,
           data: yValues,
           weightKgList: kgList,
           borderColor: chosenColor,
@@ -7075,7 +8420,7 @@
       try {
         await window.captureElementUltraHd(
           card,
-          `Waste_ALL_Bar_${wasteAllActiveMachine}_${currentWasteAllGranularity}.png`,
+          `Waste_ALL_Bar_${window.chartFilters?.waBar?.machine || wasteAllActiveMachine}_M${window.chartFilters?.waBar?.month || ''}_${window.chartFilters?.waBar?.granularity || currentWasteAllGranularity}.png`,
           { backgroundColor: '#ffffff', preferredScale: 6.0 }
         );
       } catch (e) {
@@ -7089,7 +8434,7 @@
       try {
         await window.captureElementUltraHd(
           card,
-          `Waste_ALL_Trend_Line_${wasteAllActiveMachine}_${currentWasteAllGranularity}.png`,
+          `Waste_ALL_Trend_Line_${window.chartFilters?.waTrend?.machine || wasteAllActiveMachine}_M${window.chartFilters?.waTrend?.month || ''}_${window.chartFilters?.waTrend?.granularity || currentWasteAllGranularity}.png`,
           { backgroundColor: '#ffffff', preferredScale: 6.0 }
         );
       } catch (e) {
@@ -7247,6 +8592,15 @@
     let deptRangeEnd = 999;
     let deptComparisonChartInstance = null;
     let deptDailyWasteChartInstance = null;
+    // ตัวช่วยอ่านค่า global (ใช้ภายใน buildDeptViewData ที่ shadow ชื่อตัวแปร)
+    window.__deptGlobalGran = () => activeDeptGranularity || 'daily';
+    window.__deptGlobalTab = () => activeDeptTab || 'ALL_DEPTS';
+    window.__deptGlobalItem = () => activeDeptItemFilter || 'ALL';
+    window.__deptGlobalData = () => currentData || [];
+    window.__deptGlobalWeightData = () => currentWeightData || [];
+    window.__deptGlobalYearly = () => currentYearlyTrend || [];
+    window.__deptGlobalSummary = () => currentSummary || null;
+    window.__deptGlobalWeightSummary = () => currentWeightSummary || null;
 
     function setDeptGranularity(gran) {
       if (!['daily', 'weekly', 'monthly'].includes(gran)) return;
@@ -7266,7 +8620,8 @@
             ? 'px-3.5 py-1.5 rounded-lg bg-emerald-600 text-white font-black shadow-xs transition cursor-pointer'
             : 'px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 font-bold transition cursor-pointer';
         }
-        if (btnChart) {
+        if (btnChart && !window.chartFilters?.deptDaily?.customized) {
+          if (window.chartFilters?.deptDaily) window.chartFilters.deptDaily.granularity = gran;
           btnChart.className = isActive
             ? 'px-3 py-1 rounded-lg bg-emerald-600 text-white font-black shadow-xs transition cursor-pointer'
             : 'px-3 py-1 rounded-lg text-slate-600 hover:text-slate-900 font-bold transition cursor-pointer';
@@ -7470,7 +8825,13 @@
     }
 
     // แปลงข้อมูลตามตัวกรอง รายวัน / ราย Week / รายเดือน พร้อมกรองตามช่วงข้อมูล (Data Range)
-    function buildDeptViewData(dw) {
+    function buildDeptViewData(dw, opts = {}) {
+      const activeDeptGranularity = opts.granularity || window.__deptGlobalGran();
+      const currentData = opts.data || window.__deptGlobalData();
+      const currentWeightData = opts.weightData || window.__deptGlobalWeightData();
+      const currentYearlyTrend = normalizeYearlyTrendLabels(opts.yearlyTrend || window.__deptGlobalYearly() || []);
+      const currentSummary = opts.summary || window.__deptGlobalSummary();
+      const currentWeightSummary = opts.weightSummary || window.__deptGlobalWeightSummary();
       const allSubKeys = [];
       ['PD', 'PL', 'RM', 'WH', 'LTS', 'MK', 'DIFF'].forEach(gk => {
         DEPT_DEFINITIONS[gk].items.forEach(it => allSubKeys.push(it.key));
@@ -7591,7 +8952,9 @@
       }
 
       // ซิงค์ตัวเลือกช่วงข้อมูล (Data Range) และตัดข้อมูลตามช่วงที่เลือก
-      const { sIdx, eIdx, isFullRange } = syncDeptRangeSelectors(fullRowsKg);
+      const { sIdx, eIdx, isFullRange } = opts.skipRangeSelectors
+        ? { sIdx: 0, eIdx: Math.max(0, fullRowsKg.length - 1), isFullRange: true }
+        : syncDeptRangeSelectors(fullRowsKg);
       const rowsKg = fullRowsKg.slice(sIdx, eIdx + 1);
       const rowsPct = fullRowsPct.slice(sIdx, eIdx + 1);
 
@@ -7655,7 +9018,15 @@
         }
       });
 
-      populateDeptItemFilterDropdown(deptKey);
+      if (!window.chartFilters?.deptDaily?.customized) {
+        if (window.chartFilters?.deptDaily) {
+          window.chartFilters.deptDaily.dept = deptKey;
+          window.chartFilters.deptDaily.item = 'ALL';
+        }
+        const ddSel = document.getElementById('dept-daily-dept');
+        if (ddSel) ddSel.value = deptKey;
+        populateDeptItemFilterDropdown(deptKey);
+      }
       renderDeptWasteSection(currentDeptWaste, currentData, currentSummary, currentWeightSummary);
     }
 
@@ -7675,7 +9046,7 @@
       renderDeptDailyTable(currentDeptWaste || buildFallbackDeptWaste(currentData, currentSummary, currentWeightSummary));
     }
 
-    function populateDeptItemFilterDropdown(deptKey) {
+    function populateDeptItemFilterDropdown(deptKey, selectedVal = null) {
       const sel = document.getElementById('deptItemFilterSelect');
       if (!sel) return;
       const def = DEPT_DEFINITIONS[deptKey] || DEPT_DEFINITIONS.ALL_DEPTS;
@@ -7684,13 +9055,77 @@
         html += `<option value="${it.key}">${it.label} (Target ${it.target.toFixed(2)}%)</option>`;
       });
       sel.innerHTML = html;
-      sel.value = activeDeptItemFilter;
+      sel.value = selectedVal !== null ? selectedVal : activeDeptItemFilter;
     }
 
     function onDeptItemFilterChange(val) {
-      activeDeptItemFilter = val || 'ALL';
-      const dw = currentDeptWaste || buildFallbackDeptWaste(currentData, currentSummary, currentWeightSummary);
-      renderDeptDailyChart(dw);
+      const st = window.chartFilters?.deptDaily;
+      if (!st) return;
+      st.item = val || 'ALL';
+      st.customized = true;
+      renderDeptDailyChartOnly();
+    }
+
+    function onDeptDailyChartFilterChange() {
+      const st = window.chartFilters?.deptDaily;
+      if (!st) return;
+      st.machine = (document.getElementById('dept-daily-machine')?.value || st.machine || 'BHS').toUpperCase();
+      st.month = parseInt(document.getElementById('dept-daily-month')?.value || st.month || getRealtimeMonth(), 10);
+      st.customized = true;
+      renderDeptDailyChartOnly();
+    }
+
+    function onDeptDailyDeptSelectChange(deptKey) {
+      const st = window.chartFilters?.deptDaily;
+      if (!st || !DEPT_DEFINITIONS[deptKey]) return;
+      st.dept = deptKey;
+      st.item = 'ALL';
+      st.customized = true;
+      populateDeptItemFilterDropdown(deptKey, 'ALL');
+      renderDeptDailyChartOnly();
+    }
+
+    function styleDeptChartGranButtons(gran) {
+      ['daily', 'weekly', 'monthly'].forEach(g => {
+        const btnChart = document.getElementById(`btn-dept-gran-${g}-chart`);
+        if (btnChart) {
+          btnChart.className = (g === gran)
+            ? 'px-3 py-1 rounded-lg bg-emerald-600 text-white font-black shadow-xs transition cursor-pointer'
+            : 'px-3 py-1 rounded-lg text-slate-600 hover:text-slate-900 font-bold transition cursor-pointer';
+        }
+      });
+    }
+
+    function setDeptChartGranularity(gran) {
+      if (!['daily', 'weekly', 'monthly'].includes(gran)) return;
+      const st = window.chartFilters?.deptDaily;
+      if (!st) return;
+      st.granularity = gran;
+      st.customized = true;
+      styleDeptChartGranButtons(gran);
+      renderDeptDailyChartOnly();
+    }
+
+    async function renderDeptDailyChartOnly() {
+      const st = window.chartFilters?.deptDaily;
+      if (!st) return;
+      const payload = await fetchMachineMonthPayload(st.machine, st.month);
+      if (!payload) return;
+      const dw = payload.deptWaste || buildFallbackDeptWaste(payload.data || [], payload.summary, payload.weightSummary);
+      const mo = parseInt(st.month, 10);
+      const gran = st.granularity || 'daily';
+      safeSetText('dept-chart-machine-name', `${st.machine} (${gran === 'monthly' ? 'รายเดือน 2026' : (CHART_THAI_MONTH_FULL[mo - 1] || '')})`);
+      renderDeptDailyChart(dw, {
+        dept: st.dept || 'ALL_DEPTS',
+        item: st.item || 'ALL',
+        granularity: gran,
+        data: payload.data || [],
+        weightData: payload.weightData || [],
+        summary: payload.summary,
+        weightSummary: payload.weightSummary,
+        yearlyTrend: payload.yearlyTrend || [],
+        skipRangeSelectors: true
+      });
     }
 
     function renderDeptWasteSection(deptWaste, data = currentData, summary = currentSummary, weightSummary = currentWeightSummary) {
@@ -7708,8 +9143,13 @@
       safeSetText('dept-header-month', activeDeptGranularity === 'monthly' ? 'ภาพรวมรายเดือน ปี 2026' : `เดือน ${monthName} 2026`);
       safeSetText('dept-comp-table-machine', machine);
       safeSetText('dept-comp-th-machine', machine);
-      safeSetText('dept-comp-chart-machine', machine);
-      safeSetText('dept-chart-machine-name', machine);
+      if (!window.chartFilters?.deptComp?.customized) {
+        safeSetText('dept-comp-chart-machine', machine);
+        safeSetText('dept-comp-chart-month-badge', `${monthName} 2026`);
+      }
+      if (!window.chartFilters?.deptDaily?.customized) {
+        safeSetText('dept-chart-machine-name', machine);
+      }
 
       const sel = document.getElementById('deptItemFilterSelect');
       if (sel && sel.options.length <= 1) {
@@ -7718,7 +9158,9 @@
 
       renderDeptComparisonTableAndChart(dw, summary, weightSummary);
       renderDeptDailyTable(dw);
-      renderDeptDailyChart(dw);
+      if (!window.chartFilters?.deptDaily?.customized) {
+        renderDeptDailyChart(dw);
+      }
     }
 
     function renderDeptComparisonTableAndChart(dw, summary, weightSummary) {
@@ -7859,7 +9301,59 @@
         `;
       }
 
-      // วาดกราฟเปรียบเทียบแผนก (Target vs Actual)
+      // วาดกราฟเปรียบเทียบแผนก (Target vs Actual) — ข้ามหากผู้ใช้ตั้งตัวกรองเฉพาะกราฟนี้แล้ว
+      if (window.chartFilters?.deptComp?.customized) return;
+      renderDeptComparisonChartCanvas(compList);
+    }
+
+    function buildDeptCompList(dw, viewData, useFilteredRange) {
+      const rawComp = dw.comparison || [];
+      const labelOverride = { PD: 'Waste Production', PL: 'Waste Planning', RM: 'Waste RM', MK: 'Waste Maketting', WH: 'Waste WH', LTS: 'Waste LTS', DIFF: 'Diff waste' };
+      return ['PD', 'PL', 'RM', 'MK', 'WH', 'LTS', 'DIFF'].map(k => {
+        const found = rawComp.find(c => c.key === k);
+        const def = DEPT_DEFINITIONS[k];
+        const targetVal = found ? Number(found.target || 0) : (def ? def.target : 0);
+        const actualPct = useFilteredRange
+          ? Number(viewData.groupTotalsPct?.[k] ?? (found ? found.actualPct : 0))
+          : Number(found ? found.actualPct : (viewData.groupTotalsPct?.[k] || 0));
+        const actualKg = useFilteredRange
+          ? Number(viewData.groupTotalsKg?.[k] ?? (found ? found.actualKg : 0))
+          : Number(found ? found.actualKg : (viewData.groupTotalsKg?.[k] || 0));
+        return { key: k, code: labelOverride[k] || k, nameTh: (found && found.nameTh) ? found.nameTh : (def ? def.titleTh : ''), target: targetVal, actualPct, actualKg };
+      });
+    }
+
+    async function renderDeptCompChartOnly() {
+      const st = window.chartFilters?.deptComp;
+      if (!st) return;
+      const payload = await fetchMachineMonthPayload(st.machine, st.month);
+      if (!payload) return;
+      const dw = payload.deptWaste || buildFallbackDeptWaste(payload.data || [], payload.summary, payload.weightSummary);
+      const viewData = buildDeptViewData(dw, {
+        granularity: 'daily',
+        data: payload.data || [],
+        weightData: payload.weightData || [],
+        summary: payload.summary,
+        weightSummary: payload.weightSummary,
+        yearlyTrend: payload.yearlyTrend || [],
+        skipRangeSelectors: true
+      });
+      const compList = buildDeptCompList(dw, viewData, false);
+      safeSetText('dept-comp-chart-machine', st.machine);
+      safeSetText('dept-comp-chart-month-badge', `${CHART_THAI_MONTH_FULL[parseInt(st.month, 10) - 1] || ''} 2026`);
+      renderDeptComparisonChartCanvas(compList);
+    }
+
+    function onDeptCompChartFilterChange() {
+      const st = window.chartFilters?.deptComp;
+      if (!st) return;
+      st.machine = (document.getElementById('dept-comp-machine')?.value || st.machine || 'BHS').toUpperCase();
+      st.month = parseInt(document.getElementById('dept-comp-month')?.value || st.month || getRealtimeMonth(), 10);
+      st.customized = true;
+      renderDeptCompChartOnly();
+    }
+
+    function renderDeptComparisonChartCanvas(compList) {
       const canvas = document.getElementById('deptComparisonChart');
       if (!canvas || typeof Chart === 'undefined') return;
 
@@ -8157,11 +9651,14 @@
       tfoot.innerHTML = `<tr class="bg-slate-100 text-slate-900 border-t-2 border-slate-400 text-xs">${footCells}</tr>`;
     }
 
-    function renderDeptDailyChart(dw) {
+    function renderDeptDailyChart(dw, opts = null) {
       const chartEl = document.getElementById('deptDailyWasteChart');
       if (!chartEl || typeof Chart === 'undefined') return;
 
-      const viewData = buildDeptViewData(dw);
+      const activeDeptTab = (opts && opts.dept) || window.__deptGlobalTab();
+      const activeDeptItemFilter = (opts && opts.item) || window.__deptGlobalItem();
+      const activeDeptGranularity = (opts && opts.granularity) || window.__deptGlobalGran();
+      const viewData = buildDeptViewData(dw, opts || {});
       const def = DEPT_DEFINITIONS[activeDeptTab] || DEPT_DEFINITIONS.ALL_DEPTS;
       const dailyPctList = viewData.rowsPct || [];
 
@@ -8380,9 +9877,10 @@
     async function downloadDeptCompChartImage() {
       const card = document.getElementById('dept-comp-chart-card');
       if (!card) return;
-      const machine = (document.getElementById('selectedMachine')?.value || 'BHS').toUpperCase();
+      const cf = window.chartFilters?.deptComp;
+      const machine = (cf?.machine || document.getElementById('selectedMachine')?.value || 'BHS').toUpperCase();
       try {
-        await window.captureElementUltraHd(card, `Dept_Summary_Chart_${machine}_${getDeptRangeFileSlug()}.png`, { backgroundColor: '#ffffff', preferredScale: 6.0 });
+        await window.captureElementUltraHd(card, `Dept_Summary_Chart_${machine}_M${cf?.month || ''}.png`, { backgroundColor: '#ffffff', preferredScale: 6.0 });
       } catch (e) {
         console.error('Error downloading dept comp chart:', e);
       }
@@ -8422,9 +9920,10 @@
     async function downloadDeptDailyChartImage() {
       const card = document.getElementById('dept-daily-chart-card');
       if (!card) return;
-      const machine = (document.getElementById('selectedMachine')?.value || 'BHS').toUpperCase();
+      const df = window.chartFilters?.deptDaily;
+      const machine = (df?.machine || document.getElementById('selectedMachine')?.value || 'BHS').toUpperCase();
       try {
-        await window.captureElementUltraHd(card, `Dept_Detail_Chart_${activeDeptTab}_${machine}_${getDeptRangeFileSlug()}.png`, { backgroundColor: '#ffffff', preferredScale: 6.0 });
+        await window.captureElementUltraHd(card, `Dept_Detail_Chart_${df?.dept || activeDeptTab}_${machine}_M${df?.month || ''}_${df?.granularity || activeDeptGranularity}.png`, { backgroundColor: '#ffffff', preferredScale: 6.0 });
       } catch (e) {
         console.error('Error downloading dept daily chart:', e);
       }
