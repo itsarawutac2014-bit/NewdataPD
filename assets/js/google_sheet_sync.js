@@ -54,6 +54,7 @@ const GoogleSheetSync = (function() {
     const modalIds = [
       'cellEditModal',
       'bulkAttendanceModal',
+      'annualHolidayManagerModal',
       'addEmployeeModal',
       'editEmployeeModal',
       'global-quick-edit-emp-modal',
@@ -290,6 +291,22 @@ const GoogleSheetSync = (function() {
   }
 
   /**
+   * ซิงค์รอบกะทำงานประจำวัน (เช้า / ดึก / PM) ลงคอลัมน์ L ("รอบกะทำงาน") ในแท็บ Attendance
+   */
+  async function syncDailyShifts(shifts) {
+    if (!hasWebhook() || !Array.isArray(shifts) || shifts.length === 0) return false;
+    showToast(`กำลังอัปเดตตารางกะทำงาน ${shifts.length} วันลง Google Sheet...`, 'info');
+    const res = await postToWebhook({
+      action: 'save_daily_shifts',
+      shifts: shifts
+    });
+    if (res.success) {
+      showToast(`อัปเดตรอบกะทำงาน ${shifts.length} วันลง Google Sheet แล้ว ✅`, 'success');
+    }
+    return res.success;
+  }
+
+  /**
    * ซิงค์บันทึกการทำงานทั้งหมดในเครื่อง (LocalStorage) ขึ้นแท็บ Attendance ใน Google Sheet ทันที (เขียนทับไม่ซ้ำ)
    */
   async function syncAllLocalAttendance() {
@@ -312,6 +329,7 @@ const GoogleSheetSync = (function() {
     const labelMap = {
       present: 'มา',
       holiday_work: 'มาทำงานวันหยุด',
+      annual_holiday: 'วันหยุดประจำปี',
       holiday: 'วันหยุด',
       vacation: 'พักร้อน',
       sick: 'ลาป่วย',
@@ -324,11 +342,17 @@ const GoogleSheetSync = (function() {
 
     const rawAtt = store.attendance || {};
     const rows = Array.isArray(rawAtt) ? rawAtt : Object.values(rawAtt);
+    const localShifts = store.dailyShifts || store.daily_shifts || {};
     const records = [];
     rows.forEach(r => {
       if (!r || !r.work_date || !r.status) return;
       const emp = empById[String(r.employee_id)];
       if (!emp || !emp.employee_code) return;
+      const machUp = String(emp.machine || '').toUpperCase();
+      const shUp = String(emp.shift || '').toUpperCase();
+      const sType = (typeof localShifts === 'object' && !Array.isArray(localShifts))
+        ? (localShifts[`${machUp}_${shUp}_${r.work_date}`] || '')
+        : '';
       records.push({
         work_date: r.work_date,
         employee_code: String(emp.employee_code).trim(),
@@ -340,15 +364,29 @@ const GoogleSheetSync = (function() {
         status: r.status,
         status_label: labelMap[r.status] || r.status,
         days_count: parseFloat(r.days_count || 1.0),
-        remarks: r.remarks || ''
+        remarks: r.remarks || '',
+        shift_type: sType
       });
     });
 
-    if (records.length === 0) {
+    const shiftList = [];
+    if (typeof localShifts === 'object' && !Array.isArray(localShifts)) {
+      Object.entries(localShifts).forEach(([k, val]) => {
+        const parts = String(k).split('_');
+        if (parts.length === 3 && val) {
+          shiftList.push({ machine: parts[0], shift_group: parts[1], work_date: parts[2], shift_type: val });
+        }
+      });
+    }
+
+    if (records.length === 0 && shiftList.length === 0) {
       showToast('ไม่พบรายการลงเวลาทำงานในเครื่องสำหรับซิงค์', 'warning');
       return false;
     }
-    return await syncBulkAttendance(records);
+    let ok = true;
+    if (records.length > 0) ok = await syncBulkAttendance(records);
+    if (shiftList.length > 0) await syncDailyShifts(shiftList);
+    return ok;
   }
 
   /**
@@ -397,6 +435,177 @@ const GoogleSheetSync = (function() {
    * และ fallback ไปที่ Webhook URL หากมี
    */
   const DEFAULT_SHEET_ID = '1viioRJ5I3BmqiD7KLwSG9_uNQ_9u_a8LYR-4GaPGuYI';
+  const ANNUAL_HOLIDAYS_GID = '734199425';
+
+  function parseAnnualHolidaysGvizTable(table) {
+    const holidays = {};
+    if (!table) return holidays;
+
+    const THAI_MONTH_MAP = {
+      'มกราคม': 1, 'ม.ค.': 1, 'ม.ค': 1,
+      'กุมภาพันธ์': 2, 'ก.พ.': 2, 'ก.พ': 2,
+      'มีนาคม': 3, 'มี.ค.': 3, 'มี.ค': 3,
+      'เมษายน': 4, 'เม.ย.': 4, 'เม.ย': 4,
+      'พฤษภาคม': 5, 'พ.ค.': 5, 'พ.ค': 5,
+      'มิถุนายน': 6, 'มิ.ย.': 6, 'มิ.ย': 6,
+      'กรกฎาคม': 7, 'ก.ค.': 7, 'ก.ค': 7,
+      'สิงหาคม': 8, 'ส.ค.': 8, 'ส.ค': 8,
+      'กันยายน': 9, 'ก.ย.': 9, 'ก.ย': 9,
+      'ตุลาคม': 10, 'ต.ค.': 10, 'ต.ค': 10,
+      'พฤศจิกายน': 11, 'พ.ย.': 11, 'พ.ย': 11,
+      'ธันวาคม': 12, 'ธ.ค.': 12, 'ธ.ค': 12
+    };
+    const monthKeys = Object.keys(THAI_MONTH_MAP);
+    const pad = n => String(n).padStart(2, '0');
+    const toAdYear = (yNum) => {
+      const n = parseInt(yNum, 10);
+      if (!n || isNaN(n)) return null;
+      return n >= 2400 ? n - 543 : n;
+    };
+
+    const cols = Array.isArray(table.cols) ? table.cols : [];
+    const rows = Array.isArray(table.rows) ? table.rows : [];
+    const colYearState = {};
+
+    const parseRawText = (rawText, colIdx) => {
+      const txt = String(rawText || '').trim();
+      if (!txt) return;
+
+      // ตรวจสอบหัวข้อปี เช่น "ปี 2569" หรือ "2026"
+      const yearHeaderMatch = txt.match(/^(?:ปี\s*)?(2[05]\d{2})$/);
+      if (yearHeaderMatch) {
+        const ad = toAdYear(yearHeaderMatch[1]);
+        if (ad) colYearState[colIdx] = ad;
+        return;
+      }
+
+      const activeYear = colYearState[colIdx] || 2026;
+      const lines = txt.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+
+      // รูปแบบหลักจากชีต: บรรทัดแรกชื่อเดือน, บรรทัดถัดมาวันที่ (01..31), บรรทัดสุดท้ายชื่อวันหยุด
+      if (lines.length >= 2) {
+        const mKey = monthKeys.find(k => lines[0].includes(k));
+        if (mKey) {
+          const mo = THAI_MONTH_MAP[mKey];
+          let dayNum = null;
+          let nameParts = [];
+          for (let i = 1; i < lines.length; i++) {
+            const dMatch = lines[i].match(/^(\d{1,2})$/);
+            if (dayNum === null && dMatch) {
+              dayNum = parseInt(dMatch[1], 10);
+            } else {
+              const inlineDay = lines[i].match(/^(\d{1,2})\s+(.+)$/);
+              if (dayNum === null && inlineDay) {
+                dayNum = parseInt(inlineDay[1], 10);
+                nameParts.push(inlineDay[2].trim());
+              } else {
+                nameParts.push(lines[i]);
+              }
+            }
+          }
+          if (dayNum >= 1 && dayNum <= 31) {
+            const dateStr = `${activeYear}-${pad(mo)}-${pad(dayNum)}`;
+            const holidayName = nameParts.join(' ').trim() || 'วันหยุดประจำปี';
+            holidays[dateStr] = { date: dateStr, name: holidayName, source: 'sheet' };
+            return;
+          }
+        }
+      }
+
+      // รูปแบบสำรองกรณีเขียนบรรทัดเดียว เช่น "YYYY-MM-DD ชื่อวันหยุด" หรือ "1 มกราคม 2569 วันขึ้นปีใหม่"
+      const isoMatch = txt.match(/\b(\d{4})-(\d{1,2})-(\d{1,2})\b/);
+      if (isoMatch) {
+        const ad = toAdYear(isoMatch[1]) || activeYear;
+        const dateStr = `${ad}-${pad(isoMatch[2])}-${pad(isoMatch[3])}`;
+        const hName = txt.replace(isoMatch[0], '').trim() || 'วันหยุดประจำปี';
+        holidays[dateStr] = { date: dateStr, name: hName, source: 'sheet' };
+        return;
+      }
+
+      const dmyMatch = txt.match(/\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/);
+      if (dmyMatch) {
+        const ad = toAdYear(dmyMatch[3]) || activeYear;
+        const dateStr = `${ad}-${pad(dmyMatch[2])}-${pad(dmyMatch[1])}`;
+        const hName = txt.replace(dmyMatch[0], '').trim() || 'วันหยุดประจำปี';
+        holidays[dateStr] = { date: dateStr, name: hName, source: 'sheet' };
+        return;
+      }
+
+      const singleLineThai = txt.match(/^(\d{1,2})\s+([^\s\d]+)(?:\s+(2[05]\d{2}))?\s*(.*)$/);
+      if (singleLineThai) {
+        const mKey = monthKeys.find(k => singleLineThai[2].includes(k));
+        if (mKey) {
+          const dayNum = parseInt(singleLineThai[1], 10);
+          const ad = (singleLineThai[3] ? toAdYear(singleLineThai[3]) : null) || activeYear;
+          if (dayNum >= 1 && dayNum <= 31) {
+            const dateStr = `${ad}-${pad(THAI_MONTH_MAP[mKey])}-${pad(dayNum)}`;
+            const hName = (singleLineThai[4] || '').trim() || 'วันหยุดประจำปี';
+            holidays[dateStr] = { date: dateStr, name: hName, source: 'sheet' };
+          }
+        }
+      }
+    };
+
+    cols.forEach((col, cIdx) => {
+      if (col && col.label) parseRawText(col.label, cIdx);
+    });
+
+    rows.forEach((row) => {
+      const cells = Array.isArray(row.c) ? row.c : [];
+      cells.forEach((cell, cIdx) => {
+        if (!cell) return;
+        const val = cell.f || cell.v;
+        if (val !== null && val !== undefined) parseRawText(val, cIdx);
+      });
+    });
+
+    return holidays;
+  }
+
+  function fetchAnnualHolidaysSheetDirectGviz() {
+    return new Promise((resolve) => {
+      const cbName = '__hol_gviz_cb_' + Math.random().toString(36).slice(2);
+      const script = document.createElement('script');
+      let done = false;
+      const cleanup = () => {
+        try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+        if (script.parentNode) script.parentNode.removeChild(script);
+      };
+      const timer = setTimeout(() => {
+        if (done) return;
+        done = true;
+        cleanup();
+        resolve({ ok: false, holidays: {} });
+      }, 10000);
+
+      window[cbName] = function (resp) {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        cleanup();
+        try {
+          if (!resp || !resp.table) {
+            resolve({ ok: false, holidays: {} });
+            return;
+          }
+          const holidays = parseAnnualHolidaysGvizTable(resp.table);
+          resolve({ ok: true, holidays });
+        } catch (e) {
+          resolve({ ok: false, holidays: {} });
+        }
+      };
+
+      script.onerror = () => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        cleanup();
+        resolve({ ok: false, holidays: {} });
+      };
+      script.src = `https://docs.google.com/spreadsheets/d/${DEFAULT_SHEET_ID}/gviz/tq?tqx=responseHandler:${cbName}&gid=${ANNUAL_HOLIDAYS_GID}&_t=${Date.now()}`;
+      document.head.appendChild(script);
+    });
+  }
 
   function fetchEmployeesSheetDirectGviz() {
     return new Promise((resolve) => {
@@ -473,12 +682,22 @@ const GoogleSheetSync = (function() {
     if (s === 'business_leave' || s === 'personal_leave' || s.includes('ลากิจ')) return 'business_leave';
     if (s === 'absent' || s.includes('ขาด')) return 'absent';
     if (s === 'late' || s.includes('มาสาย')) return 'late';
+    if (s === 'annual_holiday' || s.includes('วันหยุดประจำปี') || s.includes('หยุดประจำปี') || s.includes('นักขัตฤกษ์')) return 'annual_holiday';
     if (s === 'holiday' || s.includes('วันหยุด')) return 'holiday';
     if (s === 'ordination_leave' || s.includes('ลาบวช')) return 'ordination_leave';
     if (s === 'caregiver_leave' || s.includes('เฝ้าไข้')) return 'caregiver_leave';
     if (s === 'maternity_leave' || s.includes('ลาคลอด')) return 'maternity_leave';
     if (s === 'other_leave' || s.includes('ลาอื่นๆ')) return 'other_leave';
     return s;
+  }
+
+  function normalizeShiftTypeLabel(val) {
+    const raw = String(val || '').trim();
+    if (!raw) return '';
+    if (raw.includes('เช้า')) return 'เช้า';
+    if (raw.includes('ดึก')) return 'ดึก';
+    if (raw.toUpperCase() === 'PM' || raw.toUpperCase().includes('PM')) return 'PM';
+    return '';
   }
 
   function fetchAttendanceSheetDirectGviz() {
@@ -494,7 +713,7 @@ const GoogleSheetSync = (function() {
         if (done) return;
         done = true;
         cleanup();
-        resolve({ ok: false, rows: [] });
+        resolve({ ok: false, rows: [], dailyShifts: {} });
       }, 10000);
 
       window[cbName] = function (resp) {
@@ -504,7 +723,7 @@ const GoogleSheetSync = (function() {
         cleanup();
         try {
           if (!resp || !resp.table) {
-            resolve({ ok: false, rows: [] });
+            resolve({ ok: false, rows: [], dailyShifts: {} });
             return;
           }
           const rows = Array.isArray(resp.table.rows) ? resp.table.rows : [];
@@ -518,12 +737,21 @@ const GoogleSheetSync = (function() {
             return c.f ? String(c.f).trim() : String(c.v).trim();
           };
           const dedupMap = {};
+          const dailyShifts = {};
           rows.forEach((row) => {
             const cells = row.c || [];
             const workDate = cellVal(cells[0]);
             const empCode = cellVal(cells[1]);
             if (!workDate || !empCode || workDate === 'วันที่' || empCode === 'รหัสพนักงาน') return;
-            const statusKey = mapThaiStatusToKey(cellVal(cells[7]));
+            const machine = cellVal(cells[4]).toUpperCase();
+            const shiftGrp = cellVal(cells[5]).toUpperCase();
+            const shiftType = normalizeShiftTypeLabel(cellVal(cells[11]));
+            if (machine && shiftGrp && shiftType) {
+              dailyShifts[`${machine}_${shiftGrp}_${workDate}`] = shiftType;
+            }
+            const rawStatus = cellVal(cells[7]);
+            if (empCode.toUpperCase().startsWith('SHIFT_') || rawStatus === 'ตารางกะทำงาน') return;
+            const statusKey = mapThaiStatusToKey(rawStatus);
             if (!statusKey) return;
             const daysCnt = parseFloat(cellVal(cells[8])) || 1.0;
             const remarks = cellVal(cells[9]) || '';
@@ -536,9 +764,9 @@ const GoogleSheetSync = (function() {
               remarks: remarks
             };
           });
-          resolve({ ok: true, rows: Object.values(dedupMap) });
+          resolve({ ok: true, rows: Object.values(dedupMap), dailyShifts });
         } catch (e) {
-          resolve({ ok: false, rows: [] });
+          resolve({ ok: false, rows: [], dailyShifts: {} });
         }
       };
 
@@ -547,7 +775,7 @@ const GoogleSheetSync = (function() {
         done = true;
         clearTimeout(timer);
         cleanup();
-        resolve({ ok: false, rows: [] });
+        resolve({ ok: false, rows: [], dailyShifts: {} });
       };
       script.src = `https://docs.google.com/spreadsheets/d/${DEFAULT_SHEET_ID}/gviz/tq?tqx=responseHandler:${cbName}&sheet=Attendance&_t=${Date.now()}`;
       document.head.appendChild(script);
@@ -563,8 +791,12 @@ const GoogleSheetSync = (function() {
       if (showNotification) {
         showToast('กำลังดึงข้อมูลล่าสุดจาก Google Sheet...', 'info');
       }
-      // 1. ดึงตรงจากแท็บ Employees และ Attendance ของ Google Sheet ทันที
-      const [empData, attRes] = await Promise.all([fetchEmployeesSheetDirectGviz(), fetchAttendanceSheetDirectGviz()]);
+      // 1. ดึงตรงจากแท็บ Employees, Attendance และ วันหยุดประจำปี ของ Google Sheet ทันที
+      const [empData, attRes, holRes] = await Promise.all([
+        fetchEmployeesSheetDirectGviz(),
+        fetchAttendanceSheetDirectGviz(),
+        fetchAnnualHolidaysSheetDirectGviz()
+      ]);
       let data = empData;
       let hasAuthoritativeAttendance = false;
       let sheetAttendanceRows = [];
@@ -672,11 +904,35 @@ const GoogleSheetSync = (function() {
           store.attendance = attMap;
         }
 
+        if (holRes && holRes.ok && holRes.holidays && Object.keys(holRes.holidays).length > 0) {
+          store.annual_holidays = holRes.holidays;
+        }
+
+        const sheetDailyShifts = (attRes && attRes.ok && attRes.dailyShifts)
+          ? attRes.dailyShifts
+          : (data && data.daily_shifts && typeof data.daily_shifts === 'object' ? data.daily_shifts : {});
+        const mergedShifts = (store.dailyShifts && typeof store.dailyShifts === 'object' && !Array.isArray(store.dailyShifts))
+          ? { ...store.dailyShifts }
+          : {};
+        if (store.daily_shifts && typeof store.daily_shifts === 'object' && !Array.isArray(store.daily_shifts)) {
+          Object.assign(mergedShifts, store.daily_shifts);
+        }
+        Object.entries(sheetDailyShifts).forEach(([k, v]) => {
+          if (v) mergedShifts[k] = v;
+        });
+        store.dailyShifts = mergedShifts;
+        store.daily_shifts = mergedShifts;
+
         const nowIso = new Date().toISOString();
         store.synced_from_sheet = true;
         store.last_sheet_sync = nowIso;
 
-        const nextHash = JSON.stringify({ e: store.employees, a: store.attendance || {} });
+        const nextHash = JSON.stringify({
+          e: store.employees,
+          a: store.attendance || {},
+          h: store.annual_holidays || {},
+          ds: store.dailyShifts || {}
+        });
         const changed = (nextHash !== lastSnapshotHash);
         lastSnapshotHash = nextHash;
 
@@ -689,7 +945,14 @@ const GoogleSheetSync = (function() {
           fetch('employees_api.php', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ action: 'save_all', employees: store.employees, attendance: store.attendance })
+            body: JSON.stringify({
+              action: 'save_all',
+              employees: store.employees,
+              attendance: store.attendance,
+              daily_shifts: store.dailyShifts || {},
+              annual_holidays: store.annual_holidays || {},
+              custom_holidays: store.custom_holidays || {}
+            })
           }).catch(() => {});
         } catch(e) {}
 
@@ -1030,11 +1293,13 @@ const GoogleSheetSync = (function() {
     syncAttendance,
     deleteAttendance,
     syncBulkAttendance,
+    syncDailyShifts,
     syncAllLocalAttendance,
     syncAllEmployees,
     syncAvatarLinksFromDrive,
     repairSheet,
     pullDataFromSheet,
+    fetchAnnualHolidaysSheetDirectGviz,
     startLiveSync,
     stopLiveSync,
     openSettingsModal,

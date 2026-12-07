@@ -330,21 +330,7 @@ function setupSheetAndSeedEmployees() {
 
   // 2. เตรียมแท็บ บันทึกการทำงาน (บันทึกการทำงาน / Attendance)
   var attSheet = getAttendanceSheet(ss);
-  if (attSheet.getLastRow() === 0) {
-    var attHeaders = [
-      'วันที่', 'รหัสพนักงาน', 'ชื่อ-นามสกุล', 'ชื่อเล่น', 
-      'เครื่องจักร', 'กะ', 'จุดประจำการ', 'สถานะการปฏิบัติงาน', 
-      'จำนวนวัน', 'หมายเหตุ', 'เวลาที่บันทึก'
-    ];
-    attSheet.getRange(1, 1, 1, attHeaders.length).setValues([attHeaders]);
-    attSheet.getRange(1, 1, 1, attHeaders.length)
-      .setFontWeight('bold')
-      .setBackground('#10b981')
-      .setFontColor('#ffffff')
-      .setHorizontalAlignment('center');
-    attSheet.setFrozenRows(1);
-    attSheet.autoResizeColumns(1, attHeaders.length);
-  }
+  ensureAttendanceSheetHeader(attSheet);
 
   Logger.log('ลงข้อมูลพนักงาน 41 คนในแท็บ ' + empSheet.getName() + ' เรียบร้อยแล้ว!');
 }
@@ -602,6 +588,17 @@ function doPost(e) {
       result.message = 'ลบรายการบันทึกการทำงาน ' + delCount + ' แถวเรียบร้อยแล้ว';
     }
 
+    // 3.3 บันทึกกะทำงานประจำวัน (☀️ เช้า / 🌙 ดึก / 🌆 PM) ลงคอลัมน์ L ("รอบกะทำงาน") ในแท็บ Attendance
+    else if (action === 'save_daily_shifts') {
+      var sheet = getAttendanceSheet(ss);
+      var shifts = payload.shifts || [];
+      var shRes = upsertDailyShiftsInAttendance(sheet, shifts);
+      result.updated = shRes.updated;
+      result.inserted = shRes.inserted;
+      result.removed = shRes.removed;
+      result.message = 'อัปเดตตารางกะทำงาน ' + shifts.length + ' รายการลงคอลัมน์ L (รอบกะทำงาน) สำเร็จ';
+    }
+
     // 4. ระบบ Machine BHS Performance: สร้างแท็บฐานข้อมูลใหม่ 3 แท็บ (Machine_Reports, Machine_Records, Machine_Targets)
     else if (action === 'setup_machine_tabs') {
       var setupRes = setupMachineDatabaseTabs();
@@ -681,17 +678,13 @@ function doPost(e) {
  * - หากมีข้อมูลของ "วันที่เดียวกัน + รหัสพนักงานเดียวกัน" อยู่แล้ว จะเขียนทับแถวเดิมทันที (ไม่เพิ่มแถวซ้ำ)
  * - ล้างแถวซ้ำเก่าที่อาจค้างอยู่ให้อัตโนมัติ (เก็บแถวล่าสุดไว้)
  */
-function upsertAttendanceRecords(sheet, incomingRecords) {
-  var timestamp = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd HH:mm:ss');
-  var numCols = 11;
-
-  // สร้าง Header ถ้าชีตยังว่าง
+function ensureAttendanceSheetHeader(sheet) {
+  var headers = [
+    'วันที่', 'รหัสพนักงาน', 'ชื่อ-นามสกุล', 'ชื่อเล่น',
+    'เครื่องจักร', 'กะ', 'จุดประจำการ', 'สถานะการปฏิบัติงาน',
+    'จำนวนวัน', 'หมายเหตุ', 'เวลาที่บันทึก', 'รอบกะทำงาน'
+  ];
   if (sheet.getLastRow() === 0) {
-    var headers = [
-      'วันที่', 'รหัสพนักงาน', 'ชื่อ-นามสกุล', 'ชื่อเล่น',
-      'เครื่องจักร', 'กะ', 'จุดประจำการ', 'สถานะการปฏิบัติงาน',
-      'จำนวนวัน', 'หมายเหตุ', 'เวลาที่บันทึก'
-    ];
     sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
     sheet.getRange(1, 1, 1, headers.length)
       .setFontWeight('bold')
@@ -699,7 +692,29 @@ function upsertAttendanceRecords(sheet, incomingRecords) {
       .setFontColor('#ffffff')
       .setHorizontalAlignment('center');
     sheet.setFrozenRows(1);
+    return;
   }
+  var colLHeader = String(sheet.getRange(1, 12).getValue() || '').trim();
+  if (!colLHeader) {
+    sheet.getRange(1, 12).setValue('รอบกะทำงาน')
+      .setFontWeight('bold')
+      .setBackground('#10b981')
+      .setFontColor('#ffffff')
+      .setHorizontalAlignment('center');
+  }
+}
+
+/**
+ * ฟังก์ชันหลัก: บันทึก/เขียนทับข้อมูลลงแท็บ Attendance โดยยึดคีย์ (วันที่ + รหัสพนักงาน)
+ * - หากมีข้อมูลของ "วันที่เดียวกัน + รหัสพนักงานเดียวกัน" อยู่แล้ว จะเขียนทับแถวเดิมทันที (ไม่เพิ่มแถวซ้ำ)
+ * - ล้างแถวซ้ำเก่าที่อาจค้างอยู่ให้อัตโนมัติ (เก็บแถวล่าสุดไว้)
+ * - เก็บคอลัมน์ L (รอบกะทำงาน: เช้า / ดึก / PM) ครบ 12 คอลัมน์
+ */
+function upsertAttendanceRecords(sheet, incomingRecords) {
+  var timestamp = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd HH:mm:ss');
+  var numCols = 12;
+
+  ensureAttendanceSheetHeader(sheet);
 
   var existingRows = [];
   var keyToIndex = {};
@@ -709,6 +724,7 @@ function upsertAttendanceRecords(sheet, incomingRecords) {
     var rawData = sheet.getRange(2, 1, oldLastRow - 1, numCols).getValues();
     for (var i = 0; i < rawData.length; i++) {
       var row = rawData[i];
+      while (row.length < numCols) row.push('');
       var dStr = formatGasDate(row[0]);
       var cStr = String(row[1] || '').trim();
       if (!dStr && !cStr) continue;
@@ -716,7 +732,9 @@ function upsertAttendanceRecords(sheet, incomingRecords) {
       row[1] = cStr;
       var k = dStr + '_' + cStr;
       if (keyToIndex.hasOwnProperty(k)) {
-        // ล้างแถวซ้ำเก่าโดยเขียนทับตำแหน่งเดิมด้วยข้อมูลแถวที่ใหม่กว่า
+        if (!row[11] && existingRows[keyToIndex[k]][11]) {
+          row[11] = existingRows[keyToIndex[k]][11];
+        }
         existingRows[keyToIndex[k]] = row;
       } else {
         keyToIndex[k] = existingRows.length;
@@ -735,6 +753,12 @@ function upsertAttendanceRecords(sheet, incomingRecords) {
     var codeStr = String(rec.employee_code || '').trim();
     if (!dateStr || !codeStr) continue;
 
+    var key = dateStr + '_' + codeStr;
+    var prevShiftType = (keyToIndex.hasOwnProperty(key) && existingRows[keyToIndex[key]])
+      ? String(existingRows[keyToIndex[key]][11] || '').trim()
+      : '';
+    var shiftTypeVal = String(rec.shift_type || '').trim() || prevShiftType;
+
     var newRow = [
       dateStr,
       codeStr,
@@ -746,10 +770,10 @@ function upsertAttendanceRecords(sheet, incomingRecords) {
       rec.status_label || rec.status || 'มา',
       Number(rec.days_count || 1.0),
       rec.remarks || '',
-      timestamp
+      timestamp,
+      shiftTypeVal
     ];
 
-    var key = dateStr + '_' + codeStr;
     if (keyToIndex.hasOwnProperty(key)) {
       existingRows[keyToIndex[key]] = newRow;
       overwritten++;
@@ -760,20 +784,124 @@ function upsertAttendanceRecords(sheet, incomingRecords) {
     }
   }
 
-  // เขียนข้อมูลชุดสะอาดที่ไม่มีแถวซ้ำกลับลงชีตในครั้งเดียว
   if (existingRows.length > 0) {
-    // ตั้งฟอร์แมตคอลัมน์ A (วันที่) และ B (รหัสพนักงาน) เป็นข้อความ Plain Text ป้องกัน Date Object
     sheet.getRange(2, 1, existingRows.length, 2).setNumberFormat('@');
     sheet.getRange(2, 1, existingRows.length, numCols).setValues(existingRows);
   }
 
-  // ลบแถวส่วนเกินด้านล่างที่เหลือจากแถวซ้ำเดิม
   var newLastRow = existingRows.length + 1;
   if (oldLastRow > newLastRow) {
     sheet.deleteRows(newLastRow + 1, oldLastRow - newLastRow);
   }
 
   return { overwritten: overwritten, inserted: inserted, total: existingRows.length };
+}
+
+/**
+ * อัปเดตคอลัมน์ L ("รอบกะทำงาน") ลงในแท็บ Attendance สำหรับทุกวันที่มีการตั้งกะ เช้า / ดึก / PM
+ * (อัปเดตทั้งแถวพนักงานที่มีอยู่แล้วในวันนั้น และบันทึกแถวอ้างอิงกะทำงานหากวันนั้นยังไม่มีใครลงเวลา)
+ */
+function upsertDailyShiftsInAttendance(sheet, shifts) {
+  var timestamp = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd HH:mm:ss');
+  var numCols = 12;
+  ensureAttendanceSheetHeader(sheet);
+
+  var shiftMap = {};
+  var normalizedList = [];
+  for (var s = 0; s < (shifts || []).length; s++) {
+    var it = shifts[s];
+    if (!it || !it.work_date) continue;
+    var dStr = formatGasDate(it.work_date);
+    var mStr = String(it.machine || 'BHS').trim().toUpperCase();
+    var gStr = String(it.shift_group || it.shift || 'A').trim().toUpperCase();
+    var sType = String(it.shift_type || '').trim();
+    if (!dStr || !mStr || !gStr) continue;
+    var mKey = dStr + '_' + mStr + '_' + gStr;
+    shiftMap[mKey] = sType;
+    normalizedList.push({ dStr: dStr, mStr: mStr, gStr: gStr, sType: sType });
+  }
+
+  var oldLastRow = sheet.getLastRow();
+  var keptRows = [];
+  var scheduleKeyToIdx = {};
+  var updated = 0;
+  var inserted = 0;
+  var removed = 0;
+
+  if (oldLastRow > 1) {
+    var rawData = sheet.getRange(2, 1, oldLastRow - 1, numCols).getValues();
+    for (var i = 0; i < rawData.length; i++) {
+      var row = rawData[i];
+      while (row.length < numCols) row.push('');
+      var dStr = formatGasDate(row[0]);
+      var cStr = String(row[1] || '').trim();
+      if (!dStr && !cStr) continue;
+      row[0] = dStr;
+      row[1] = cStr;
+      var rowM = String(row[4] || '').trim().toUpperCase();
+      var rowG = String(row[5] || '').trim().toUpperCase();
+      var mKey = dStr + '_' + rowM + '_' + rowG;
+      var isScheduleRow = (cStr.indexOf('SHIFT_') === 0 || String(row[7] || '').trim() === 'ตารางกะทำงาน');
+
+      if (shiftMap.hasOwnProperty(mKey)) {
+        var nextType = shiftMap[mKey];
+        if (isScheduleRow && !nextType) {
+          removed++;
+          continue;
+        }
+        row[11] = nextType;
+        row[10] = timestamp;
+        updated++;
+      }
+
+      if (isScheduleRow) {
+        if (scheduleKeyToIdx.hasOwnProperty(mKey)) {
+          keptRows[scheduleKeyToIdx[mKey]] = row;
+          continue;
+        }
+        scheduleKeyToIdx[mKey] = keptRows.length;
+      }
+      keptRows.push(row);
+    }
+  }
+
+  for (var j = 0; j < normalizedList.length; j++) {
+    var item = normalizedList[j];
+    if (!item.sType) continue;
+    var sKey = item.dStr + '_' + item.mStr + '_' + item.gStr;
+    var schedCode = 'SHIFT_' + item.mStr + '_' + item.gStr;
+    var schedRow = [
+      item.dStr,
+      schedCode,
+      'ตารางกะทำงาน (' + item.mStr + ' กะ ' + item.gStr + ')',
+      '-',
+      item.mStr,
+      item.gStr,
+      'ตารางกะ',
+      'ตารางกะทำงาน',
+      0,
+      'กำหนดรอบกะทำงาน',
+      timestamp,
+      item.sType
+    ];
+    if (scheduleKeyToIdx.hasOwnProperty(sKey)) {
+      keptRows[scheduleKeyToIdx[sKey]] = schedRow;
+    } else {
+      scheduleKeyToIdx[sKey] = keptRows.length;
+      keptRows.push(schedRow);
+      inserted++;
+    }
+  }
+
+  if (keptRows.length > 0) {
+    sheet.getRange(2, 1, keptRows.length, 2).setNumberFormat('@');
+    sheet.getRange(2, 1, keptRows.length, numCols).setValues(keptRows);
+  }
+  var newLastRow = keptRows.length + 1;
+  if (oldLastRow > newLastRow) {
+    sheet.deleteRows(newLastRow + 1, oldLastRow - newLastRow);
+  }
+  return { updated: updated, inserted: inserted, removed: removed };
 }
 
 /**
@@ -791,13 +919,14 @@ function deleteAttendanceRecords(sheet, recordsToDelete) {
     deleteKeys[dk] = true;
   }
 
-  var numCols = 11;
+  var numCols = 12;
   var rawData = sheet.getRange(2, 1, oldLastRow - 1, numCols).getValues();
   var keptRows = [];
   var deletedCount = 0;
 
   for (var i = 0; i < rawData.length; i++) {
     var row = rawData[i];
+    while (row.length < numCols) row.push('');
     var dStr = formatGasDate(row[0]);
     var cStr = String(row[1] || '').trim();
     var k = dStr + '_' + cStr;
@@ -895,13 +1024,25 @@ function doGet(e) {
   }
 
   var attendance = [];
+  var dailyShifts = {};
   if (attSheet && attSheet.getLastRow() > 1) {
-    var aData = attSheet.getRange(2, 1, attSheet.getLastRow() - 1, 10).getValues();
+    var attCols = Math.max(12, attSheet.getLastColumn());
+    var aData = attSheet.getRange(2, 1, attSheet.getLastRow() - 1, attCols).getValues();
     for (var j = 0; j < aData.length; j++) {
+      var wDate = formatGasDate(aData[j][0]);
+      var eCode = String(aData[j][1] || '').trim();
+      var mach = String(aData[j][4] || '').trim().toUpperCase();
+      var grp = String(aData[j][5] || '').trim().toUpperCase();
+      var rawStatus = String(aData[j][7] || '').trim();
+      var sType = String(aData[j][11] || '').trim();
+      if (wDate && mach && grp && (sType === 'เช้า' || sType === 'ดึก' || sType === 'PM')) {
+        dailyShifts[mach + '_' + grp + '_' + wDate] = sType;
+      }
+      if (eCode.indexOf('SHIFT_') === 0 || rawStatus === 'ตารางกะทำงาน') continue;
       attendance.push({
-        work_date: formatGasDate(aData[j][0]),
-        employee_code: String(aData[j][1]),
-        status: aData[j][7],
+        work_date: wDate,
+        employee_code: eCode,
+        status: rawStatus,
         days_count: aData[j][8],
         remarks: aData[j][9]
       });
@@ -911,7 +1052,8 @@ function doGet(e) {
   return ContentService.createTextOutput(JSON.stringify({
     success: true,
     employees: employees,
-    attendance: attendance
+    attendance: attendance,
+    daily_shifts: dailyShifts
   })).setMimeType(ContentService.MimeType.JSON);
 }
 

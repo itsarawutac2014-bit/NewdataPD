@@ -301,8 +301,8 @@
     const gvizKey2 = `${sheetId}__sheet=${encodeURIComponent('Waste ')}`;
     const hasLiveGvizInMemory = Boolean(gvizCache[gvizKey1]?.data && gvizCache[gvizKey2]?.data);
 
-    // ถ้ายังไม่ได้โหลด Google Sheet สดเข้าหน่วยความจำ ให้ส่งข้อมูลจาก Precomputed Snapshot ทันที (0ms) พร้อมดึงสดเบื้องหลังทันที
-    if (!forceRefresh && !hasLiveGvizInMemory && sheetId === DEFAULT_SHEET_ID) {
+    // ถ้ายังไม่ได้โหลด Google Sheet สดเข้าหน่วยความจำ (และไม่ได้ขอ live=1) ให้ส่งข้อมูลจาก Precomputed Snapshot ทันที (0ms) พร้อมดึงสดเบื้องหลัง
+    if (!forceRefresh && !params.has('live') && !hasLiveGvizInMemory && sheetId === DEFAULT_SHEET_ID) {
       // ดึงข้อมูลสดเบื้องหลังทันที และเมื่อเสร็จแล้วจะคำนวณและส่ง staticApi:dataUpdated ให้หน้าเว็บอัปเดตอัตโนมัติ (Stale-While-Revalidate)
       setTimeout(async () => {
         try {

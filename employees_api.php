@@ -180,6 +180,8 @@ if ($method === 'GET') {
         'employees' => $store['employees'] ?? [],
         'attendance' => $store['attendance'] ?? [],
         'daily_shifts' => $store['daily_shifts'] ?? [],
+        'annual_holidays' => $store['annual_holidays'] ?? [],
+        'custom_holidays' => $store['custom_holidays'] ?? [],
         'updated_at' => $store['updated_at'] ?? null
     ], JSON_UNESCAPED_UNICODE);
     exit;
@@ -210,6 +212,12 @@ if ($method === 'POST') {
         }
         if (isset($payload['daily_shifts'])) {
             $store['daily_shifts'] = $payload['daily_shifts'];
+        }
+        if (isset($payload['annual_holidays'])) {
+            $store['annual_holidays'] = $payload['annual_holidays'];
+        }
+        if (isset($payload['custom_holidays'])) {
+            $store['custom_holidays'] = $payload['custom_holidays'];
         }
         $store['updated_at'] = date('Y-m-d H:i:s');
         saveStore($dataFile, $store);

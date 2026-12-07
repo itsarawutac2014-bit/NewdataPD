@@ -2626,8 +2626,9 @@
       const mo = parseInt(month, 10) || getRealtimeMonth();
       const key = `${mach}_${mo}`;
 
-      if (!forceRefresh && fullDashboardApiCache[key] && fullDashboardApiCache[key].success) {
-        const cached = fullDashboardApiCache[key];
+      const cached = fullDashboardApiCache[key];
+      const cachedHasData = cached && cached.success && !cached._isStaticSnapshot && cached.source !== 'precomputed_snapshot';
+      if (!forceRefresh && cachedHasData) {
         if (cached.yearlyTrend) cached.yearlyTrend = normalizeYearlyTrendLabels(cached.yearlyTrend);
         return cached;
       }
@@ -2639,17 +2640,21 @@
       const rawUrl = localStorage.getItem('bhs_sheet_csv_url') || defaultSheetUrl;
       const idMatch = rawUrl.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
       const sheetId = idMatch ? idMatch[1] : '1viioRJ5I3BmqiD7KLwSG9_uNQ_9u_a8LYR-4GaPGuYI';
-      const refreshParam = forceRefresh ? '&refresh=1' : '';
+      const refreshParam = forceRefresh ? '&refresh=1' : '&live=1';
 
       const p = fetch(`api.php?sheetId=${sheetId}&machine=${encodeURIComponent(mach)}&month=${mo}${refreshParam}&_t=${Date.now()}`)
         .then(r => r.json())
         .then(res => {
           if (res && res.success) {
+            const isSnap = res.source === 'precomputed_snapshot';
+            res._isStaticSnapshot = isSnap;
             if (Array.isArray(res.yearlyTrend)) {
               res.yearlyTrend = normalizeYearlyTrendLabels(res.yearlyTrend);
             }
-            fullDashboardApiCache[key] = res;
-            if (res.data) {
+            if (!isSnap || !fullDashboardApiCache[key] || fullDashboardApiCache[key]._isStaticSnapshot) {
+              fullDashboardApiCache[key] = res;
+            }
+            if (res.data && (!isSnap || !monthlyBreakdownCache[key])) {
               monthlyBreakdownCache[key] = {
                 data: res.data,
                 summary: res.summary,
@@ -2662,6 +2667,9 @@
         })
         .catch(err => {
           console.error('fetchMachineMonthPayload error:', key, err);
+          if (fullDashboardApiCache[key] && fullDashboardApiCache[key].success) {
+            return fullDashboardApiCache[key];
+          }
           return null;
         })
         .finally(() => {
@@ -2741,6 +2749,7 @@
                 if (!val.deptWaste.monthlyKg) val.deptWaste.monthlyKg = sh.deptMonthlyKg || [];
               }
             }
+            if (val) val._isStaticSnapshot = true;
             if (!fullDashboardApiCache[k]) fullDashboardApiCache[k] = val;
             if (!monthlyBreakdownCache[k] && val && val.data) {
               monthlyBreakdownCache[k] = {
@@ -2950,6 +2959,23 @@
     window.addEventListener('staticApi:dataUpdated', (e) => {
       const d = e.detail;
       if (!d || !d.data) return;
+      if (d.endpoint === 'api.php' && d.machine && d.month) {
+        const upKey = `${String(d.machine).toUpperCase()}_${parseInt(d.month, 10)}`;
+        const isSnap = d.data.source === 'precomputed_snapshot';
+        d.data._isStaticSnapshot = isSnap;
+        if (Array.isArray(d.data.yearlyTrend)) {
+          d.data.yearlyTrend = normalizeYearlyTrendLabels(d.data.yearlyTrend);
+        }
+        if (!isSnap) {
+          fullDashboardApiCache[upKey] = d.data;
+          monthlyBreakdownCache[upKey] = {
+            data: d.data.data || [],
+            summary: d.data.summary || null,
+            weightData: d.data.weightData || [],
+            weightSummary: d.data.weightSummary || null
+          };
+        }
+      }
       const curMach = (document.getElementById('selectedMachine')?.value || 'BHS').toUpperCase();
       const curMo = parseInt(document.getElementById('selectedMonth')?.value || String(getRealtimeMonth()), 10);
       if (d.endpoint === 'api.php' && d.machine === curMach && d.month === curMo) {
@@ -2960,6 +2986,20 @@
         };
         applyApiResponseToDashboard(d.data, d.machine, d.month, monthNames[d.month] || `เดือน ${d.month}`);
         updateStatusBadge(`ข้อมูลเครื่อง ${d.machine} (${monthNames[d.month] || d.month}) จาก Google Sheet ล่าสุด (อัปเดตอัตโนมัติ)`, 'emerald');
+      } else if (d.endpoint === 'api.php' && parseInt(d.month, 10) === curMo && d.data.source !== 'precomputed_snapshot') {
+        wasteAllMachineCache[String(d.machine).toUpperCase()] = {
+          month: curMo,
+          _isStaticSnapshot: false,
+          data: d.data.data || [],
+          summary: d.data.summary || null,
+          yearlyTrend: d.data.yearlyTrend || [],
+          weightData: d.data.weightData || [],
+          weightSummary: d.data.weightSummary || null
+        };
+        renderWasteAllMachineCards();
+        if (!window.chartFilters?.machineCompare?.customized) {
+          renderMachineCompareChart();
+        }
       }
     });
 
@@ -3041,10 +3081,14 @@
       }
 
       const cacheKey = `${machine.toUpperCase()}_${monthNum}`;
+      const isSnap = Boolean(res._isStaticSnapshot || res.source === 'precomputed_snapshot');
+      res._isStaticSnapshot = isSnap;
       if (Array.isArray(res.yearlyTrend)) {
         res.yearlyTrend = normalizeYearlyTrendLabels(res.yearlyTrend);
       }
-      fullDashboardApiCache[cacheKey] = res;
+      if (!isSnap || !fullDashboardApiCache[cacheKey] || fullDashboardApiCache[cacheKey]._isStaticSnapshot) {
+        fullDashboardApiCache[cacheKey] = res;
+      }
       monthlyBreakdownCache[cacheKey] = {
         data: res.data,
         summary: res.summary,
@@ -6865,8 +6909,11 @@
 
     function renderWasteAllSection(data, summary, yearly) {
       const mainMachine = (document.getElementById('selectedMachine')?.value || 'BHS').toUpperCase();
+      const curMo = parseInt(document.getElementById('selectedMonth')?.value || getRealtimeMonth(), 10);
 
       wasteAllMachineCache[mainMachine] = {
+        month: curMo,
+        _isStaticSnapshot: false,
         data: data || [],
         summary: summary || null,
         yearlyTrend: yearly || [],
@@ -6923,17 +6970,21 @@
         if (trSel) trSel.value = wasteAllActiveMachine;
       }
 
-      if (wasteAllMachineCache[wasteAllActiveMachine]) {
+      const curMo = parseInt(document.getElementById('selectedMonth')?.value || getRealtimeMonth(), 10);
+      if (wasteAllMachineCache[wasteAllActiveMachine] &&
+          wasteAllMachineCache[wasteAllActiveMachine].month === curMo &&
+          !wasteAllMachineCache[wasteAllActiveMachine]._isStaticSnapshot) {
         updateWasteAllActiveView(wasteAllMachineCache[wasteAllActiveMachine]);
         renderWasteAllMachineCards();
         return;
       }
 
       try {
-        const curMo = parseInt(document.getElementById('selectedMonth')?.value || getRealtimeMonth());
         const json = await fetchMachineMonthPayload(wasteAllActiveMachine, curMo);
         if (json && json.success) {
           wasteAllMachineCache[wasteAllActiveMachine] = {
+            month: curMo,
+            _isStaticSnapshot: Boolean(json._isStaticSnapshot),
             data: json.data || [],
             summary: json.summary || null,
             yearlyTrend: json.yearlyTrend || [],
@@ -6952,14 +7003,17 @@
     }
 
     async function loadAllMachinesSummary() {
-      const curMo = parseInt(document.getElementById('selectedMonth')?.value || getRealtimeMonth());
+      const curMo = parseInt(document.getElementById('selectedMonth')?.value || getRealtimeMonth(), 10);
       const machines = ['BHS', 'ISOWA', 'YUELI', 'TOTAL'];
 
       await Promise.all(machines.map(async (m) => {
-        if (!wasteAllMachineCache[m] || !wasteAllMachineCache[m].weightData) {
+        const c = wasteAllMachineCache[m];
+        if (!c || c.month !== curMo || c._isStaticSnapshot || !c.weightData) {
           const json = await fetchMachineMonthPayload(m, curMo);
           if (json && json.success) {
             wasteAllMachineCache[m] = {
+              month: curMo,
+              _isStaticSnapshot: Boolean(json._isStaticSnapshot),
               data: json.data || [],
               summary: json.summary || null,
               yearlyTrend: json.yearlyTrend || [],
@@ -7071,9 +7125,12 @@
       renderMachineCompareChart();
     }
 
+    let machineCompareRenderSeq = 0;
+
     async function renderMachineCompareChart() {
       const chartEl = document.getElementById('machineCompareWasteChart');
       if (!chartEl || typeof Chart === 'undefined') return;
+      const mySeq = ++machineCompareRenderSeq;
 
       const mc = window.chartFilters?.machineCompare || {
         month: parseInt(document.getElementById('selectedMonth')?.value || getRealtimeMonth(), 10),
@@ -7107,10 +7164,11 @@
       }
 
       const loadingEl = document.getElementById('machine-compare-loading');
-      const needFetch = ALL_MACHINES.some(m => !fullDashboardApiCache[`${m}_${mcMonth}`]);
+      const needFetch = ALL_MACHINES.some(m => !fullDashboardApiCache[`${m}_${mcMonth}`] || fullDashboardApiCache[`${m}_${mcMonth}`]._isStaticSnapshot);
       if (loadingEl && needFetch) loadingEl.classList.remove('hidden');
 
       const payloads = await Promise.all(ALL_MACHINES.map(m => fetchMachineMonthPayload(m, mcMonth)));
+      if (mySeq !== machineCompareRenderSeq) return;
       const payloadMap = {};
       ALL_MACHINES.forEach((m, idx) => {
         if (payloads[idx]) payloadMap[m] = payloads[idx];
@@ -7394,6 +7452,36 @@
       }
 
       if (isLine) {
+        const lineStaggerOffsets = {};
+        let maxSeriesVal = 0;
+        MACHINES.forEach(m => {
+          (perMachineSeries[m] || []).forEach(v => {
+            const nv = Number(v) || 0;
+            if (nv > maxSeriesVal) maxSeriesVal = nv;
+          });
+        });
+        const closeThreshold = isKg
+          ? Math.max(1000, maxSeriesVal * 0.08)
+          : (isAllMetric ? 2.0 : 1.1);
+        const lineSteps = [6, 24, 42];
+        for (let i = 0; i < pCount; i++) {
+          const pts = MACHINES
+            .map((m, idx) => ({ mach: m, idx, val: Number(perMachineSeries[m][i]) || 0 }))
+            .filter(p => p.val > 0)
+            .sort((a, b) => (a.val - b.val) || (a.idx - b.idx));
+          let level = 0;
+          pts.forEach((p, rank) => {
+            if (rank === 0) {
+              level = 0;
+            } else if (Math.abs(p.val - pts[rank - 1].val) <= closeThreshold) {
+              level = Math.min(2, level + 1);
+            } else {
+              level = 0;
+            }
+            lineStaggerOffsets[`${p.mach}_${i}`] = lineSteps[level];
+          });
+        }
+
         MACHINES.forEach(mach => {
           const st = M_STYLES[mach];
           const vals = perMachineSeries[mach];
@@ -7408,27 +7496,27 @@
             borderWidth: 3,
             tension: 0.3,
             fill: false,
-            pointRadius: isDaily ? 3.5 : 5,
+            pointRadius: isDaily ? 4 : 5,
             pointHoverRadius: 7.5,
             pointBackgroundColor: st.solid,
             pointBorderColor: '#ffffff',
             pointBorderWidth: 2,
             datalabels: {
               clip: false,
-              display: (ctx) => !isDaily && Number(ctx.dataset.data[ctx.dataIndex]) > 0,
+              display: (ctx) => Number(ctx.dataset.data[ctx.dataIndex]) > 0,
               anchor: 'end',
               align: 'top',
-              offset: 3,
-              backgroundColor: 'rgba(255,255,255,0.9)',
+              offset: (ctx) => lineStaggerOffsets[`${mach}_${ctx.dataIndex}`] ?? 6,
+              backgroundColor: 'rgba(255,255,255,0.94)',
               borderColor: st.solid,
-              borderWidth: 1,
+              borderWidth: 1.2,
               borderRadius: 4,
-              padding: { top: 1, bottom: 1, left: 4, right: 4 },
+              padding: { top: 1.5, bottom: 1.5, left: 4, right: 4 },
               color: st.border,
-              font: { family: "'Prompt', sans-serif", size: 9, weight: 'bold' },
+              font: { family: "'Prompt', sans-serif", size: (isDaily && pCount > 15) ? 8.5 : 9.5, weight: '900' },
               formatter: (v) => isKg
-                ? (v >= 1000000 ? `${(v / 1000000).toFixed(2)}M` : `${Math.round(v / 1000)}k`)
-                : `${Number(v).toFixed(2)}%`
+                ? (v >= 1000000 ? `${(v / 1000000).toFixed(2)}M` : (v >= 1000 ? `${Math.round(v / 1000)}k` : `${Math.round(v)}`))
+                : ((isDaily && pCount > 15) ? `${Number(v).toFixed(1)}%` : `${Number(v).toFixed(2)}%`)
             }
           });
         });
@@ -7570,7 +7658,7 @@
         },
         y: {
           beginAtZero: true,
-          grace: '20%',
+          grace: '24%',
           grid: { color: '#f1f5f9' },
           title: {
             display: true,
@@ -7627,7 +7715,7 @@
           devicePixelRatio: Math.max(window.devicePixelRatio || 1, 2.5),
           responsive: true,
           maintainAspectRatio: false,
-          layout: { padding: { top: 46, left: 8, right: 16, bottom: 8 } },
+          layout: { padding: { top: 52, left: 8, right: 16, bottom: 8 } },
           interaction: { mode: 'index', intersect: false },
           plugins: {
             legend: {

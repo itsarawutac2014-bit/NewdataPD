@@ -103,6 +103,15 @@
       background-color: #fff1f2 !important;
       color: #e11d48 !important;
     }
+    .col-annual-holiday {
+      background-color: #fee2e2 !important;
+      border-top: 4px solid #dc2626 !important;
+      color: #991b1b !important;
+    }
+    .cell-annual-holiday {
+      background-color: #fee2e2 !important;
+      color: #991b1b !important;
+    }
     /* กะเช้า: สีเหลือง + ตัวหนังสือสีดำ */
     .col-shift-morning {
       background-color: #fef08a !important;
@@ -406,6 +415,10 @@
         <button type="button" onclick="openBulkAttendanceModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-sm transition">
           <i class="fa-solid fa-user-check"></i> เช็คชื่อมาทำงานหลายคน
         </button>
+        <button type="button" onclick="openAnnualHolidayManagerModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold shadow-sm transition cursor-pointer" title="ดูวันหยุดประจำปีจาก Google Sheet และเพิ่ม/ลบวันหยุดเอง">
+          <i class="fa-solid fa-calendar-check"></i> วันหยุดประจำปี
+          <span id="annual-holiday-count-badge" class="px-1.5 py-0.5 rounded-full bg-white/25 text-white text-[10px] font-black">0</span>
+        </button>
         <div class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border-2 border-orange-300 rounded-xl shadow-2xs text-xs">
           <i class="fa-solid fa-palette text-orange-500"></i>
           <label for="table-color-theme-select" class="font-black text-slate-700">สีตาราง:</label>
@@ -544,6 +557,10 @@
           <span style="color:#e11d48;font-weight:700;">วันหยุด (อาทิตย์)</span>
         </span>
         <span class="inline-flex items-center gap-1.5">
+          <span class="legend-box" style="background:#fee2e2; border-color:#f87171;"></span>
+          <span style="color:#991b1b;font-weight:800;">วันหยุดประจำปี (นักขัตฤกษ์)</span>
+        </span>
+        <span class="inline-flex items-center gap-1.5">
           <span class="legend-box" style="background:#fef08a; border-top:3px solid #eab308;"></span>
           <span style="color:#854d0e;font-weight:700;">☀️ กะเช้า</span>
         </span>
@@ -553,6 +570,9 @@
         </span>
       </div>
     </div>
+
+    <!-- Monthly Annual Holidays Banner -->
+    <div id="month-annual-holidays-banner" class="hidden bg-gradient-to-r from-red-50 via-rose-50 to-amber-50 rounded-2xl border border-red-200 shadow-2xs p-3.5 flex flex-wrap items-center justify-between gap-3"></div>
 
     <!-- Attendance Shift Tables Container -->
     <div id="attendance-tables-container" class="space-y-6">
@@ -634,6 +654,7 @@
       <option value="present">🟢 มาทำงานปกติ</option>
       <option value="holiday_work">💎 มาทำงานวันหยุด</option>
       <option value="holiday">🌸 วันหยุด</option>
+      <option value="annual_holiday">🎌 วันหยุดประจำปี</option>
       <option value="sick_leave">🟡 ลาป่วย</option>
       <option value="annual_leave">🔵 ลาพักร้อน</option>
       <option value="business_leave">🔷 ลากิจ</option>
@@ -677,6 +698,11 @@
         <input type="hidden" id="edit-emp-id">
         <input type="hidden" id="edit-date-str">
 
+        <div id="modal-annual-holiday-info" class="hidden p-2.5 rounded-xl bg-red-50 border border-red-200 text-red-900 text-xs font-bold flex items-center gap-2">
+          <i class="fa-solid fa-calendar-day text-red-600"></i>
+          <span id="modal-annual-holiday-text">วันหยุดประจำปี</span>
+        </div>
+
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-2">เลือกสถานะการปฏิบัติงาน / การลา:</label>
           <div class="grid grid-cols-2 gap-2 text-xs font-bold" id="status-button-group">
@@ -703,6 +729,9 @@
             </button>
             <button type="button" onclick="selectStatusInModal('holiday')" data-status="holiday" class="p-2.5 rounded-xl border border-pink-300 bg-pink-50 text-pink-800 text-left flex items-center gap-2">
               <span class="w-3 h-3 rounded-full bg-pink-500"></span> วันหยุด
+            </button>
+            <button type="button" onclick="selectStatusInModal('annual_holiday')" data-status="annual_holiday" class="p-2.5 rounded-xl border border-red-300 bg-red-50 text-red-800 text-left flex items-center gap-2">
+              <span class="w-3 h-3 rounded-full bg-red-600"></span> วันหยุดประจำปี
             </button>
             <button type="button" onclick="selectStatusInModal('other_leave')" data-status="other_leave" class="p-2.5 rounded-xl border border-purple-300 bg-purple-50 text-purple-800 text-left flex items-center gap-2">
               <span class="w-3 h-3 rounded-full bg-purple-500"></span> ลาอื่นๆ
@@ -790,6 +819,7 @@
               <option value="present">🟢 มาทำงานปกติ (Present)</option>
               <option value="holiday_work">💎 มาทำงานวันหยุด (Holiday Work)</option>
               <option value="holiday">🌸 วันหยุด (Holiday)</option>
+              <option value="annual_holiday">🎌 วันหยุดประจำปี (Annual Holiday)</option>
               <option value="sick_leave">🟡 ลาป่วย (Sick Leave)</option>
               <option value="annual_leave">🔵 ลาพักร้อน (Annual Leave)</option>
               <option value="business_leave">🔷 ลากิจ (Business Leave)</option>
@@ -912,6 +942,80 @@
     </div>
   </div>
 
+  <!-- Modal 4: Annual Holiday Manager (วันหยุดประจำปีจาก Google Sheet + เพิ่มเอง) -->
+  <div id="annualHolidayManagerModal" class="fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs hidden flex items-center justify-center p-4" onclick="if(event.target===this) closeAnnualHolidayManagerModal()">
+    <div class="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="bg-gradient-to-r from-red-600 to-rose-700 p-4 text-white flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2.5">
+          <span class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center text-base">
+            <i class="fa-solid fa-calendar-check"></i>
+          </span>
+          <div>
+            <h4 class="text-sm font-black">จัดการวันหยุดประจำปี <span id="ah-modal-year-label">2569</span></h4>
+            <p class="text-[11px] text-red-100">ดึงอัตโนมัติจากแท็บ "วันหยุดประจำปี" ใน Google Sheet + เพิ่ม/จัดการวันหยุดเอง</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeAnnualHolidayManagerModal()" class="text-white/80 hover:text-white p-1.5 text-lg cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4 overflow-y-auto">
+        <!-- Form: Add Custom Annual Holiday -->
+        <div class="bg-red-50/70 border border-red-200 rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <h5 class="text-xs font-black text-red-950 flex items-center gap-1.5">
+              <i class="fa-solid fa-plus-circle text-red-600"></i> เพิ่มวันหยุดประจำปี / วันหยุดบริษัทเพิ่มเติมเอง
+            </h5>
+            <button type="button" onclick="refreshAnnualHolidaysFromSheet()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black shadow-2xs transition cursor-pointer flex items-center gap-1.5">
+              <i class="fa-solid fa-rotate"></i> ดึงจาก Google Sheet ล่าสุด
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+            <div class="sm:col-span-3">
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">ตั้งแต่วันที่:</label>
+              <input type="date" id="ah-add-start" onchange="onAhStartDateChange()" class="w-full bg-white border border-red-300 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-red-500">
+            </div>
+            <div class="sm:col-span-3">
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">ถึงวันที่ (วันเดียวเลือกซ้ำ):</label>
+              <input type="date" id="ah-add-end" class="w-full bg-white border border-red-300 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-red-500">
+            </div>
+            <div class="sm:col-span-4">
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">ชื่อวันหยุดประจำปี:</label>
+              <input type="text" id="ah-add-name" placeholder="เช่น วันหยุดชดเชย / วันหยุดบริษัท" class="w-full bg-white border border-red-300 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-red-500">
+            </div>
+            <div class="sm:col-span-2">
+              <button type="button" onclick="addCustomAnnualHoliday()" class="w-full py-2 px-3 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-black shadow-xs transition cursor-pointer">
+                <i class="fa-solid fa-plus mr-1"></i> เพิ่ม
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Holiday List for Selected Year -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h5 class="text-xs font-black text-slate-800 flex items-center gap-1.5">
+              <i class="fa-solid fa-list-ul text-red-600"></i>
+              รายการวันหยุดประจำปีทั้งหมดในตาราง (<span id="ah-list-count">0</span> วัน)
+            </h5>
+            <span class="text-[11px] text-slate-500 font-semibold">แสดงผลในตารางเป็น "หยุดประจำปี" อัตโนมัติ (ยกเว้นวันที่มีการลงบันทึกเวลาทำงานจริงทับไว้)</span>
+          </div>
+          <div id="ah-holiday-list" class="max-h-72 overflow-y-auto space-y-1.5 p-2 bg-slate-50 rounded-2xl border border-slate-200 text-xs">
+            <!-- Injected by JS -->
+          </div>
+        </div>
+      </div>
+
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-end shrink-0">
+        <button type="button" onclick="closeAnnualHolidayManagerModal()" class="px-5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-black transition cursor-pointer">
+          ปิดหน้าต่าง
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- ========================================== -->
   <!-- JavaScript Application Logic               -->
   <!-- ========================================== -->
@@ -937,6 +1041,7 @@
       'maternity_leave': { label: 'ลาคลอด', bg: '#fce7f3', text: '#9d174d', border: '#f472b6' },
       'late':           { label: 'มาสาย', bg: '#fde68a', text: '#78350f', border: '#f59e0b' },
       'holiday':        { label: 'วันหยุด', bg: '#fff1f2', text: '#e11d48', border: '#fecdd3' },
+      'annual_holiday': { label: 'หยุดประจำปี', bg: '#fee2e2', text: '#991b1b', border: '#f87171' },
       'other_leave':    { label: 'ลาอื่นๆ', bg: '#f3e8ff', text: '#6b21a8', border: '#c084fc' }
     };
 
@@ -995,11 +1100,271 @@
 
     // 2. Data Store with LocalStorage Persistence
     const STORAGE_KEY = 'datamanbhs_attendance_v1';
+    const DEFAULT_ANNUAL_HOLIDAYS = {
+      '2025-12-27': { date: '2025-12-27', name: 'วันสิ้นปี', source: 'sheet' },
+      '2025-12-29': { date: '2025-12-29', name: 'วันสิ้นปี', source: 'sheet' },
+      '2025-12-30': { date: '2025-12-30', name: 'วันสิ้นปี', source: 'sheet' },
+      '2025-12-31': { date: '2025-12-31', name: 'วันสิ้นปี', source: 'sheet' },
+      '2026-01-01': { date: '2026-01-01', name: 'วันขึ้นปีใหม่', source: 'sheet' },
+      '2026-04-11': { date: '2026-04-11', name: 'วันสงกรานต์', source: 'sheet' },
+      '2026-04-13': { date: '2026-04-13', name: 'วันสงกรานต์', source: 'sheet' },
+      '2026-04-14': { date: '2026-04-14', name: 'วันสงกรานต์', source: 'sheet' },
+      '2026-05-01': { date: '2026-05-01', name: 'วันแรงงาน', source: 'sheet' },
+      '2026-06-03': { date: '2026-06-03', name: 'วันเฉลิมพระชนมพรรษาสมเด็จพระราชินี', source: 'sheet' },
+      '2026-07-28': { date: '2026-07-28', name: 'วันเฉลิมพระชนมพรรษา ร.10', source: 'sheet' },
+      '2026-08-10': { date: '2026-08-10', name: 'วันเฉลิมพระชนมพรรษาสมเด็จพระนางเจ้าสิริกิติ์ฯ', source: 'sheet' },
+      '2026-10-12': { date: '2026-10-12', name: 'วันนวมินทรมหาราช', source: 'sheet' },
+      '2026-12-28': { date: '2026-12-28', name: 'วันสิ้นปี', source: 'sheet' },
+      '2026-12-29': { date: '2026-12-29', name: 'วันสิ้นปี', source: 'sheet' },
+      '2026-12-30': { date: '2026-12-30', name: 'วันสิ้นปี', source: 'sheet' },
+      '2026-12-31': { date: '2026-12-31', name: 'วันสิ้นปี', source: 'sheet' }
+    };
     let appData = {
       employees: [],
-      attendance: {},   // key: `${empId}_${dateStr}` => record
-      dailyShifts: {}   // key: `${machine}_${shiftGroup}_${dateStr}` => 'เช้า' | 'ดึก' | 'PM'
+      attendance: {},       // key: `${empId}_${dateStr}` => record
+      dailyShifts: {},      // key: `${machine}_${shiftGroup}_${dateStr}` => 'เช้า' | 'ดึก' | 'PM'
+      annualHolidays: {},   // key: `YYYY-MM-DD` => { date, name, source: 'sheet' }
+      customHolidays: {}    // key: `YYYY-MM-DD` => { date, name, source: 'custom', disabled?: boolean }
     };
+
+    function getAnnualHolidayInfo(dateStr) {
+      if (!dateStr) return null;
+      const custom = appData.customHolidays && appData.customHolidays[dateStr];
+      if (custom) {
+        if (custom.disabled) return null;
+        return { date: dateStr, name: custom.name || 'วันหยุดประจำปี', source: 'custom' };
+      }
+      const sheetHol = appData.annualHolidays && appData.annualHolidays[dateStr];
+      if (sheetHol) {
+        return { date: dateStr, name: sheetHol.name || 'วันหยุดประจำปี', source: 'sheet' };
+      }
+      return null;
+    }
+
+    function getMergedAnnualHolidaysForYear(year) {
+      const yrPrefix = `${year}-`;
+      const dates = new Set();
+      Object.keys(appData.annualHolidays || {}).forEach(d => { if (d.startsWith(yrPrefix)) dates.add(d); });
+      Object.keys(appData.customHolidays || {}).forEach(d => { if (d.startsWith(yrPrefix)) dates.add(d); });
+      return Array.from(dates).sort().map(d => {
+        const custom = appData.customHolidays?.[d];
+        const sheetHol = appData.annualHolidays?.[d];
+        if (custom && custom.disabled) {
+          return { date: d, name: custom.name || sheetHol?.name || 'วันหยุดประจำปี', source: 'sheet', disabled: true };
+        }
+        if (custom) {
+          return { date: d, name: custom.name || 'วันหยุดประจำปี', source: 'custom', disabled: false };
+        }
+        return { date: d, name: sheetHol?.name || 'วันหยุดประจำปี', source: 'sheet', disabled: false };
+      });
+    }
+
+    function renderMonthAnnualHolidaysBanner(year, month) {
+      const yearHolidays = getMergedAnnualHolidaysForYear(year).filter(h => !h.disabled);
+      const countBadge = document.getElementById('annual-holiday-count-badge');
+      if (countBadge) countBadge.textContent = String(yearHolidays.length);
+
+      const banner = document.getElementById('month-annual-holidays-banner');
+      if (!banner) return;
+
+      const pad = n => String(n).padStart(2, '0');
+      const moPrefix = `${year}-${pad(month)}-`;
+      const monthHolidays = yearHolidays.filter(h => h.date.startsWith(moPrefix));
+
+      if (monthHolidays.length === 0) {
+        banner.classList.add('hidden');
+        banner.innerHTML = '';
+        return;
+      }
+
+      const chipsHtml = monthHolidays.map(h => {
+        const dayNum = parseInt(h.date.split('-')[2], 10);
+        const srcBadge = h.source === 'custom'
+          ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 text-[9px] font-black">เพิ่มเอง</span>'
+          : '<span class="px-1.5 py-0.5 rounded bg-red-100 text-red-700 border border-red-200 text-[9px] font-black">Google Sheet</span>';
+        return `
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white border border-red-200 shadow-2xs text-xs font-bold text-red-900">
+            <span class="font-black text-red-600">${dayNum} ${THAI_MONTHS[month]}</span>
+            <span>${escapeHtml(h.name)}</span>
+            ${srcBadge}
+          </span>
+        `;
+      }).join('');
+
+      banner.innerHTML = `
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-red-600 text-white text-xs font-black shadow-2xs">
+            <i class="fa-solid fa-calendar-check"></i> วันหยุดประจำปีเดือน ${THAI_MONTHS[month]} ${year + 543} (${monthHolidays.length} วัน)
+          </span>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            ${chipsHtml}
+          </div>
+        </div>
+        <button type="button" onclick="openAnnualHolidayManagerModal()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-red-100 text-red-700 border border-red-300 text-xs font-black shadow-2xs transition cursor-pointer shrink-0">
+          <i class="fa-solid fa-sliders mr-1"></i> จัดการ / เพิ่มวันหยุด
+        </button>
+      `;
+      banner.classList.remove('hidden');
+    }
+
+    function openAnnualHolidayManagerModal() {
+      const yrEl = document.getElementById('filter-year');
+      const year = parseInt(yrEl?.value || String(new Date().getFullYear()), 10);
+      const yrLabel = document.getElementById('ah-modal-year-label');
+      if (yrLabel) yrLabel.textContent = `ปี ${year + 543} (${year})`;
+
+      const defDate = getDefaultFilterDateStr();
+      const sEl = document.getElementById('ah-add-start');
+      const eEl = document.getElementById('ah-add-end');
+      if (sEl && (!sEl.value || !sEl.value.startsWith(`${year}-`))) sEl.value = defDate;
+      if (eEl && (!eEl.value || !eEl.value.startsWith(`${year}-`))) eEl.value = sEl ? sEl.value : defDate;
+
+      renderAnnualHolidayList(year);
+      document.getElementById('annualHolidayManagerModal').classList.remove('hidden');
+    }
+
+    function closeAnnualHolidayManagerModal() {
+      document.getElementById('annualHolidayManagerModal').classList.add('hidden');
+    }
+
+    function onAhStartDateChange() {
+      const sEl = document.getElementById('ah-add-start');
+      const eEl = document.getElementById('ah-add-end');
+      if (sEl && eEl && (!eEl.value || eEl.value < sEl.value)) {
+        eEl.value = sEl.value;
+      }
+    }
+
+    function renderAnnualHolidayList(year) {
+      const listEl = document.getElementById('ah-holiday-list');
+      const countEl = document.getElementById('ah-list-count');
+      if (!listEl) return;
+
+      const items = getMergedAnnualHolidaysForYear(year);
+      const activeCount = items.filter(x => !x.disabled).length;
+      if (countEl) countEl.textContent = String(activeCount);
+
+      if (items.length === 0) {
+        listEl.innerHTML = `<div class="p-6 text-center text-slate-400 font-bold">ยังไม่มีวันหยุดประจำปีในปี ${year + 543}</div>`;
+        return;
+      }
+
+      listEl.innerHTML = items.map(h => {
+        const parts = h.date.split('-');
+        const mo = parseInt(parts[1], 10);
+        const da = parseInt(parts[2], 10);
+        const dateObj = new Date(parseInt(parts[0], 10), mo - 1, da);
+        const dowName = THAI_DAYS[dateObj.getDay()] || '';
+        const isSheet = Boolean(appData.annualHolidays && appData.annualHolidays[h.date]);
+
+        let badgeHtml = '';
+        if (h.disabled) {
+          badgeHtml = `<span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 text-[10px] font-bold">ซ่อนชั่วคราว</span>`;
+        } else if (h.source === 'custom') {
+          badgeHtml = `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-black">เพิ่มเอง</span>`;
+        } else {
+          badgeHtml = `<span class="px-2 py-0.5 rounded-full bg-red-100 text-red-700 border border-red-200 text-[10px] font-black">Google Sheet</span>`;
+        }
+
+        const actionBtn = isSheet
+          ? `<button type="button" onclick="toggleSheetAnnualHoliday('${h.date}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${h.disabled ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-slate-200 hover:bg-slate-300 text-slate-700'}">
+               <i class="fa-solid ${h.disabled ? 'fa-eye' : 'fa-eye-slash'} mr-1"></i>${h.disabled ? 'เปิดใช้งาน' : 'ซ่อนวันหยุด'}
+             </button>`
+          : `<button type="button" onclick="deleteCustomAnnualHoliday('${h.date}')" class="px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 border border-rose-200 text-[11px] font-bold transition cursor-pointer">
+               <i class="fa-solid fa-trash mr-1"></i>ลบ
+             </button>`;
+
+        return `
+          <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border ${h.disabled ? 'bg-slate-100/80 border-slate-200 opacity-65' : 'bg-white border-red-200'}">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="px-2.5 py-1 rounded-lg font-black text-[11px] shrink-0 ${h.disabled ? 'bg-slate-200 text-slate-600' : 'bg-red-600 text-white'}">
+                ${dowName} ${da} ${THAI_MONTHS[mo]}
+              </span>
+              <span class="font-bold text-slate-800 truncate">${escapeHtml(h.name)}</span>
+              ${badgeHtml}
+            </div>
+            <div class="shrink-0 flex items-center gap-1.5">
+              ${actionBtn}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function addCustomAnnualHoliday() {
+      const startStr = document.getElementById('ah-add-start')?.value;
+      const endStr = document.getElementById('ah-add-end')?.value || startStr;
+      const nameInput = document.getElementById('ah-add-name');
+      const holidayName = (nameInput?.value || '').trim() || 'วันหยุดประจำปี (เพิ่มเติม)';
+      if (!startStr) {
+        Swal.fire('กรุณาเลือกวันที่', 'โปรดระบุวันที่เริ่มต้นของวันหยุดประจำปี', 'warning');
+        return;
+      }
+      if (!appData.customHolidays || typeof appData.customHolidays !== 'object') {
+        appData.customHolidays = {};
+      }
+      const dateList = enumerateDateRange(startStr, endStr);
+      dateList.forEach(d => {
+        appData.customHolidays[d] = { date: d, name: holidayName, source: 'custom', disabled: false };
+      });
+      if (nameInput) nameInput.value = '';
+      saveData();
+
+      const year = parseInt(document.getElementById('filter-year')?.value || startStr.slice(0, 4), 10);
+      renderAnnualHolidayList(year);
+      renderDashboard();
+      if (window.ActionToast) {
+        window.ActionToast.success('เพิ่มวันหยุดประจำปีแล้ว', `${holidayName} (${dateList.length} วัน)`);
+      }
+    }
+
+    function deleteCustomAnnualHoliday(dateStr) {
+      if (!dateStr || !appData.customHolidays) return;
+      delete appData.customHolidays[dateStr];
+      saveData();
+      const year = parseInt(document.getElementById('filter-year')?.value || dateStr.slice(0, 4), 10);
+      renderAnnualHolidayList(year);
+      renderDashboard();
+      if (window.ActionToast) {
+        window.ActionToast.warning('ลบวันหยุดประจำปีที่เพิ่มเองแล้ว', formatThaiShortDate(dateStr));
+      }
+    }
+
+    function toggleSheetAnnualHoliday(dateStr) {
+      if (!dateStr) return;
+      if (!appData.customHolidays || typeof appData.customHolidays !== 'object') {
+        appData.customHolidays = {};
+      }
+      const existing = appData.customHolidays[dateStr];
+      const sheetName = appData.annualHolidays?.[dateStr]?.name || 'วันหยุดประจำปี';
+      if (existing && existing.disabled) {
+        delete appData.customHolidays[dateStr];
+      } else {
+        appData.customHolidays[dateStr] = { date: dateStr, name: sheetName, source: 'sheet', disabled: true };
+      }
+      saveData();
+      const year = parseInt(document.getElementById('filter-year')?.value || dateStr.slice(0, 4), 10);
+      renderAnnualHolidayList(year);
+      renderDashboard();
+    }
+
+    async function refreshAnnualHolidaysFromSheet() {
+      if (typeof GoogleSheetSync === 'undefined' || !GoogleSheetSync.fetchAnnualHolidaysSheetDirectGviz) return;
+      const res = await GoogleSheetSync.fetchAnnualHolidaysSheetDirectGviz();
+      if (res && res.ok && res.holidays && Object.keys(res.holidays).length > 0) {
+        appData.annualHolidays = res.holidays;
+        saveData();
+        const year = parseInt(document.getElementById('filter-year')?.value || String(new Date().getFullYear()), 10);
+        renderAnnualHolidayList(year);
+        renderDashboard();
+        const cnt = Object.keys(res.holidays).length;
+        if (window.ActionToast) {
+          window.ActionToast.success('อัปเดตวันหยุดประจำปีจาก Google Sheet สำเร็จ', `โหลดข้อมูล ${cnt} วันหยุดเรียบร้อย`);
+        }
+      } else {
+        Swal.fire('ไม่สามารถดึงข้อมูลได้', 'กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ตหรือสิทธิ์แชร์แท็บ "วันหยุดประจำปี" ใน Google Sheet', 'warning');
+      }
+    }
 
     let doughnutChart = null;
     let selectedEmpIds = new Set();
@@ -1069,7 +1434,9 @@
           return master ? { ...master, ...e, id: master.id } : e;
         }),
         attendance: {},
-        dailyShifts: {}
+        dailyShifts: {},
+        annualHolidays: JSON.parse(JSON.stringify(DEFAULT_ANNUAL_HOLIDAYS)),
+        customHolidays: {}
       };
       const empById = {};
       out.employees.forEach(e => {
@@ -1141,6 +1508,14 @@
         }
         mergeDailyShiftsSource(raw.daily_shifts);
         mergeDailyShiftsSource(raw.dailyShifts);
+        const rawAnnualHol = raw.annual_holidays || raw.annualHolidays;
+        if (rawAnnualHol && typeof rawAnnualHol === 'object' && Object.keys(rawAnnualHol).length > 0) {
+          out.annualHolidays = { ...DEFAULT_ANNUAL_HOLIDAYS, ...rawAnnualHol };
+        }
+        const rawCustomHol = raw.custom_holidays || raw.customHolidays;
+        if (rawCustomHol && typeof rawCustomHol === 'object' && !Array.isArray(rawCustomHol)) {
+          out.customHolidays = { ...rawCustomHol };
+        }
       }
 
       return out;
@@ -1184,7 +1559,9 @@
             action: 'save_all',
             employees: appData.employees || [],
             attendance: appData.attendance || {},
-            daily_shifts: appData.dailyShifts || {}
+            daily_shifts: appData.dailyShifts || {},
+            annual_holidays: appData.annualHolidays || {},
+            custom_holidays: appData.customHolidays || {}
           })
         }).catch(err => console.warn('API sync warning:', err));
       } catch(e) {}
@@ -1406,8 +1783,9 @@
       document.getElementById('title-shift-badge').textContent = shift ? `กะ ${shift}` : 'ทุกกะ';
       document.getElementById('title-month-text').textContent = `${THAI_MONTHS[month]} ${year + 543}`;
 
-      // Calculate days in month
+      // Calculate days in month & Render monthly annual holiday banner
       const daysInMonth = new Date(year, month, 0).getDate();
+      renderMonthAnnualHolidaysBanner(year, month);
 
       // ฟังก์ชันเช็กว่าพนักงานยังปฏิบัติงานอยู่หรือไม่ (ตัดคนที่ ลาออก / ไล่ออก / พักงาน ออก ไม่ให้แสดงในตารางลงชื่อ)
       const isWorkingEmployee = (e) => {
@@ -1489,13 +1867,14 @@
         const dow = dateObj.getDay();
         const isSunday = dow === 0;
         const dateStr = `${year}-${pad(month)}-${pad(d)}`;
+        const annualHol = getAnnualHolidayInfo(dateStr);
 
         // Check daily shift assignment (เช้า / ดึก / PM)
         const shiftMapMachine = currentMachine === 'ALL' ? 'BHS' : currentMachine;
         const dsKey = `${shiftMapMachine}_${shiftKey}_${dateStr}`;
         const shiftType = appData.dailyShifts[dsKey] || null;
 
-        let colClass = isSunday ? 'col-sunday' : '';
+        let colClass = annualHol ? 'col-annual-holiday' : (isSunday ? 'col-sunday' : '');
         let shiftBadge = '';
 
         if (shiftType === 'เช้า') {
@@ -1509,10 +1888,16 @@
           shiftBadge = '🌆 PM';
         }
 
+        const holTagHtml = annualHol
+          ? `<div class="mt-0.5"><span class="inline-block px-1 py-0.5 rounded bg-red-600 text-white text-[9px] font-black leading-none shadow-2xs truncate max-w-[46px]" title="วันหยุดประจำปี: ${escapeHtml(annualHol.name)}">หยุดปี</span></div>`
+          : '';
+        const colTitle = `${THAI_DAYS[dow]} ${d}/${month}/${year+543}${annualHol ? ` [วันหยุดประจำปี: ${annualHol.name}]` : ''}${shiftBadge ? ` [${shiftBadge}]` : ''}`;
+
         headersDays += `
-          <th class="col-day ${colClass}" title="${THAI_DAYS[dow]} ${d}/${month}/${year+543} ${shiftBadge ? `[${shiftBadge}]` : ''}">
+          <th class="col-day ${colClass}" title="${escapeHtml(colTitle)}">
             <span class="day-num font-mono text-sm font-black block">${d}</span>
             <span class="day-name text-[11px] font-bold block opacity-90">${THAI_DAYS[dow]}</span>
+            ${holTagHtml}
             <div class="mt-0.5">
               <button type="button" onclick="cycleShiftType('${shiftMapMachine}', '${shiftKey}', '${dateStr}', event)" 
                       class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-full border shadow-2xs cursor-pointer ${shiftType ? 'bg-white/90 text-slate-900 border-slate-300' : 'bg-slate-200/80 text-slate-700 border-transparent hover:bg-slate-300'}"
@@ -1544,6 +1929,7 @@
           const dateObj = new Date(year, month - 1, d);
           const isSunday = dateObj.getDay() === 0;
           const dateStr = `${year}-${pad(month)}-${pad(d)}`;
+          const annualHol = getAnnualHolidayInfo(dateStr);
           const beforeStart = isDateBeforeEmployeeStart(emp, dateStr);
           const recKey = `${eid}_${dateStr}`;
           const rec = appData.attendance[recKey];
@@ -1592,13 +1978,17 @@
               empSum.business += daysCount;
               empSum.total_leave += daysCount;
               dayTotals[d].leave += 1;
-            } else if (st === 'holiday') {
+            } else if (st === 'holiday' || st === 'annual_holiday') {
               empSum.holiday += daysCount;
             } else {
               empSum.other += daysCount;
               empSum.total_leave += daysCount;
               dayTotals[d].leave += 1;
             }
+          } else if (annualHol) {
+            cellStyle = 'background:#fee2e2; color:#991b1b; border-color:#fca5a5;';
+            cellLabel = '<span style="color:#991b1b;font-size:0.70rem;font-weight:800;line-height:1.15;display:block;">หยุด<br>ประจำปี</span>';
+            empSum.holiday += 1;
           } else if (isSunday) {
             cellStyle = 'background:#fff1f2; color:#e11d48;';
             cellLabel = '<span style="color:#e11d48;font-size:0.76rem;font-weight:800;">วันหยุด</span>';
@@ -1607,9 +1997,15 @@
             cellLabel = '<span style="opacity:0.3;font-size:1.1rem;font-weight:700;">·</span>';
           }
 
+          const defaultModalStatus = annualHol ? 'annual_holiday' : (isSunday ? 'holiday' : 'present');
+          const cellClass = (annualHol && (!st || st === 'annual_holiday'))
+            ? 'cell-annual-holiday'
+            : ((isSunday && (!st || st === 'holiday')) ? 'cell-sunday' : '');
+          const cellTitle = annualHol ? `วันหยุดประจำปี: ${annualHol.name}` : '';
+
           cellsHtml += `
-            <td class="col-day ${(isSunday && (!st || st === 'holiday')) ? 'cell-sunday' : ''}" style="${cellStyle}" 
-                onclick="openCellModal(${eid}, '${dateStr}', '${st || (isSunday ? 'holiday' : 'present')}', '${escapeHtml(emp.first_name)} (${escapeHtml(emp.nickname||'')})', '${escapeHtml(emp.station||'')}')">
+            <td class="col-day ${cellClass}" style="${cellStyle}" ${cellTitle ? `title="${escapeHtml(cellTitle)}"` : ''}
+                onclick="openCellModal(${eid}, '${dateStr}', '${st || defaultModalStatus}', '${escapeHtml(emp.first_name)} (${escapeHtml(emp.nickname||'')})', '${escapeHtml(emp.station||'')}')">
               <span class="cell-badge-full">${cellLabel}</span>
             </td>
           `;
@@ -1683,14 +2079,18 @@
         const dt = dayTotals[d];
         const dateObj = new Date(year, month - 1, d);
         const isSunday = dateObj.getDay() === 0;
+        const dateStr = `${year}-${pad(month)}-${pad(d)}`;
+        const annualHol = getAnnualHolidayInfo(dateStr);
         if (dt.present || dt.absent || dt.leave) {
           daySumCells += `
-            <td style="font-size:0.6rem; line-height:1.2; padding:2px 1px; ${isSunday?'background:#fff1f2;':''}">
+            <td style="font-size:0.6rem; line-height:1.2; padding:2px 1px; ${annualHol ? 'background:#fee2e2;' : (isSunday?'background:#fff1f2;':'')}">
               ${dt.present ? `<span class="text-emerald-700 font-bold block">มา ${dt.present}</span>` : ''}
               ${dt.absent ? `<span class="text-rose-700 font-bold block">ขาด ${dt.absent}</span>` : ''}
               ${dt.leave ? `<span class="text-blue-700 font-bold block">ลา ${dt.leave}</span>` : ''}
             </td>
           `;
+        } else if (annualHol) {
+          daySumCells += `<td style="background:#fee2e2; color:#991b1b; font-size:0.6rem; font-weight:800;" title="วันหยุดประจำปี: ${escapeHtml(annualHol.name)}">หยุดปี</td>`;
         } else if (isSunday) {
           daySumCells += `<td style="background:#fff1f2; color:#e11d48; font-size:0.6rem; font-weight:700;">หยุด</td>`;
         } else {
@@ -1961,6 +2361,12 @@
       if (ic7) ic7.classList.toggle('hidden', d !== 7);
     }
 
+    function getShiftTypeForEmployeeDate(machine, shiftGroup, dateStr) {
+      const m = String(machine || 'BHS').toUpperCase();
+      const s = String(shiftGroup || 'A').toUpperCase();
+      return (appData.dailyShifts && appData.dailyShifts[`${m}_${s}_${dateStr}`]) || '';
+    }
+
     function confirmPickerShift(isClear = false) {
       const { machine, shiftGroup, dateStr, selectedType, selectedDuration } = currentPickerState;
       const parts = dateStr.split('-');
@@ -1971,6 +2377,9 @@
       const pad = n => String(n).padStart(2, '0');
 
       const endDay = selectedDuration === 7 ? Math.min(startDay + 6, daysInMonth) : startDay;
+      const shiftPayload = [];
+      const mUp = String(machine || 'BHS').toUpperCase();
+      const gUp = String(shiftGroup || 'A').toUpperCase();
 
       for (let d = startDay; d <= endDay; d++) {
         const dStr = `${year}-${pad(month)}-${pad(d)}`;
@@ -1980,9 +2389,19 @@
         } else {
           appData.dailyShifts[dKey] = selectedType;
         }
+        shiftPayload.push({
+          work_date: dStr,
+          machine: mUp,
+          shift_group: gUp,
+          shift_type: isClear ? '' : selectedType
+        });
       }
 
       saveData();
+      if (typeof GoogleSheetSync !== 'undefined' && GoogleSheetSync.hasWebhook() && GoogleSheetSync.syncDailyShifts && shiftPayload.length > 0) {
+        if (GoogleSheetSync.markLocalWrite) GoogleSheetSync.markLocalWrite();
+        GoogleSheetSync.syncDailyShifts(shiftPayload);
+      }
       Swal.close();
       renderDashboard();
 
@@ -2050,6 +2469,9 @@
 
     function applyWeekRangeShift(machine, shiftGroup, year, month, startDay, endDay, shiftType) {
       const pad = n => String(n).padStart(2, '0');
+      const shiftPayload = [];
+      const mUp = String(machine || 'BHS').toUpperCase();
+      const gUp = String(shiftGroup || 'A').toUpperCase();
       for (let d = startDay; d <= endDay; d++) {
         const dStr = `${year}-${pad(month)}-${pad(d)}`;
         const dKey = `${machine}_${shiftGroup}_${dStr}`;
@@ -2058,8 +2480,18 @@
         } else {
           delete appData.dailyShifts[dKey];
         }
+        shiftPayload.push({
+          work_date: dStr,
+          machine: mUp,
+          shift_group: gUp,
+          shift_type: shiftType || ''
+        });
       }
       saveData();
+      if (typeof GoogleSheetSync !== 'undefined' && GoogleSheetSync.hasWebhook() && GoogleSheetSync.syncDailyShifts && shiftPayload.length > 0) {
+        if (GoogleSheetSync.markLocalWrite) GoogleSheetSync.markLocalWrite();
+        GoogleSheetSync.syncDailyShifts(shiftPayload);
+      }
       renderDashboard();
       const daysInMonth = new Date(year, month, 0).getDate();
       openWeeklyShiftModal(machine, shiftGroup, month, year, daysInMonth);
@@ -2084,9 +2516,20 @@
 
       const recKey = `${empId}_${dateStr}`;
       const rec = appData.attendance[recKey];
-      const st = rec ? rec.status : currentStatus;
+      const annualHol = getAnnualHolidayInfo(dateStr);
+      const holInfoBox = document.getElementById('modal-annual-holiday-info');
+      const holInfoTxt = document.getElementById('modal-annual-holiday-text');
+      if (holInfoBox && holInfoTxt) {
+        if (annualHol) {
+          holInfoTxt.textContent = `วันหยุดประจำปี: ${annualHol.name} (${annualHol.source === 'custom' ? 'เพิ่มเอง' : 'จาก Google Sheet'})`;
+          holInfoBox.classList.remove('hidden');
+        } else {
+          holInfoBox.classList.add('hidden');
+        }
+      }
+      const st = rec ? rec.status : (currentStatus || (annualHol ? 'annual_holiday' : 'present'));
       const daysCount = rec ? rec.days_count : 1.0;
-      const remarks = rec ? (rec.remarks || '') : '';
+      const remarks = rec ? (rec.remarks || '') : (annualHol ? annualHol.name : '');
 
       selectStatusInModal(st || 'present');
       document.getElementById('edit-days-count').value = String(daysCount);
@@ -2151,7 +2594,8 @@
           status: st,
           status_label: STATUS_MAP[st]?.label || st,
           days_count: daysCount,
-          remarks: remarks
+          remarks: remarks,
+          shift_type: getShiftTypeForEmployeeDate(emp.machine, emp.shift, dateStr)
         });
       }
 
@@ -2337,7 +2781,8 @@
             status: st,
             status_label: STATUS_MAP[st]?.label || st,
             days_count: 1.0,
-            remarks
+            remarks,
+            shift_type: emp ? getShiftTypeForEmployeeDate(emp.machine, emp.shift, dateStr) : ''
           });
         });
       });
@@ -2468,6 +2913,7 @@
                 <option value="present" ${defStatus==='present'?'selected':''}>🟢 มาทำงานปกติ (Present)</option>
                 <option value="holiday_work" ${defStatus==='holiday_work'?'selected':''}>💎 มาทำงานวันหยุด (Holiday Work)</option>
                 <option value="holiday" ${defStatus==='holiday'?'selected':''}>🌸 วันหยุด (Holiday)</option>
+                <option value="annual_holiday" ${defStatus==='annual_holiday'?'selected':''}>🎌 วันหยุดประจำปี (Annual Holiday)</option>
                 <option value="sick_leave" ${defStatus==='sick_leave'?'selected':''}>🟡 ลาป่วย (Sick Leave)</option>
                 <option value="annual_leave" ${defStatus==='annual_leave'?'selected':''}>🔵 ลาพักร้อน (Annual Leave)</option>
                 <option value="business_leave" ${defStatus==='business_leave'?'selected':''}>🔷 ลากิจ (Business Leave)</option>
@@ -2654,10 +3100,10 @@
         if (rec && rec.status) {
           const cnt = parseFloat(rec.days_count || 1.0);
           if (rec.status === 'present' || rec.status === 'holiday_work') pSum += cnt;
-          else if (rec.status === 'holiday') hSum += cnt;
+          else if (rec.status === 'holiday' || rec.status === 'annual_holiday') hSum += cnt;
           else if (rec.status === 'absent') aSum += cnt;
           else lSum += cnt;
-        } else if (isSun) {
+        } else if (isSun || getAnnualHolidayInfo(dateStr)) {
           hSum += 1;
         }
       }
@@ -2845,7 +3291,7 @@
             } else if (st === 'late') {
               leaveCounts.late += cnt;
               stat.late += cnt;
-            } else if (st !== 'holiday') {
+            } else if (st !== 'holiday' && st !== 'annual_holiday') {
               leaveCounts.other_leave += cnt;
               leaveCounts.total_leave += cnt;
               stat.other_leave += cnt;
