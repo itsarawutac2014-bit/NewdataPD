@@ -43,6 +43,19 @@
     * {
       font-family: 'Prompt', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     }
+    @keyframes dashModalSlideDown {
+      from {
+        opacity: 0;
+        transform: translateY(-28px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    .animate-slideDown {
+      animation: dashModalSlideDown 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
   </style>
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col antialiased">
@@ -171,6 +184,7 @@
             <option value="" selected>ทุกกะ</option>
             <option value="A">กะ A</option>
             <option value="B">กะ B</option>
+            <option value="AB">AB (หัวหน้า/สำนักงาน)</option>
             <option value="Normal">กลาง (Normal)</option>
           </select>
         </div>
@@ -512,6 +526,72 @@
 
     </div>
 
+    <!-- ========================================== -->
+    <!-- Per-Employee Attendance & Leave Summary    -->
+    <!-- ========================================== -->
+    <section id="dash-emp-attendance-summary-section" class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+        <div>
+          <h2 class="text-base sm:text-lg font-black text-slate-900 flex items-center gap-2 flex-wrap">
+            <i class="fa-solid fa-table-list text-orange-600"></i>
+            <span>สรุปข้อมูลการมาทำงาน &amp; การลา พนักงานรายคน</span>
+            <span id="emp-summary-period-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-indigo-100 text-indigo-800 border border-indigo-200">-</span>
+            <span id="emp-summary-count-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-slate-100 text-slate-700 border border-slate-200">0 คน</span>
+          </h2>
+          <p class="text-xs text-slate-500 mt-0.5">คลิกที่ตัวกรองสถานะด้านล่าง หรือคลิกที่รายชื่อ/ตัวเลขของพนักงาน เพื่อเปิดป๊อปอัพตรวจสอบวันที่มาทำงาน ลา หรือขาดงาน</p>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <div class="relative">
+            <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input type="text" id="emp-summary-search" oninput="renderEmpAttendanceSummaryTable()" placeholder="ค้นหาชื่อ / ชื่อเล่น / รหัส / จุด..."
+                   class="pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500 w-56 sm:w-64">
+          </div>
+          <select id="emp-summary-sort" onchange="renderEmpAttendanceSummaryTable()" class="bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500 cursor-pointer">
+            <option value="auto">เรียง: ตามตัวกรองที่เลือก (มากสุด)</option>
+            <option value="present">เรียง: มาทำงานมากสุด</option>
+            <option value="total_leave">เรียง: วันลามากสุด</option>
+            <option value="absent">เรียง: ขาดงานมากสุด</option>
+            <option value="code">เรียง: รหัสพนักงาน</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Status Filter Pills -->
+      <div id="emp-summary-status-pills" class="flex items-center gap-1.5 flex-wrap">
+        <!-- Injected by JS -->
+      </div>
+
+      <!-- Responsive Summary Table -->
+      <div class="overflow-x-auto rounded-2xl border border-slate-200 max-h-[600px] overflow-y-auto">
+        <table class="w-full text-xs text-left border-collapse min-w-[1040px]">
+          <thead class="sticky top-0 z-20 bg-slate-800 text-white font-black uppercase tracking-wide shadow-2xs">
+            <tr class="divide-x divide-slate-700">
+              <th class="py-3 px-2.5 text-center w-11">#</th>
+              <th class="py-3 px-3 min-w-[230px]">พนักงาน (คลิกดูประวัติรายวัน)</th>
+              <th class="py-3 px-2 text-center w-14">กะ</th>
+              <th class="py-3 px-2.5 text-center text-emerald-300">มาทำงาน</th>
+              <th class="py-3 px-2.5 text-center text-teal-300">มา(หยุด)</th>
+              <th class="py-3 px-2.5 text-center text-amber-300">ลาป่วย</th>
+              <th class="py-3 px-2.5 text-center text-sky-300">พักร้อน</th>
+              <th class="py-3 px-2.5 text-center text-cyan-300">ลากิจ</th>
+              <th class="py-3 px-2.5 text-center text-fuchsia-300">ลาอื่นๆ</th>
+              <th class="py-3 px-2.5 text-center text-purple-300">รวมวันลา</th>
+              <th class="py-3 px-2.5 text-center text-rose-300">ขาดงาน</th>
+              <th class="py-3 px-2.5 text-center text-yellow-300">มาสาย</th>
+              <th class="py-3 px-2.5 text-center text-pink-300">วันหยุด</th>
+              <th class="py-3 px-2.5 text-center w-24">ตรวจสอบ</th>
+            </tr>
+          </thead>
+          <tbody id="emp-summary-tbody" class="divide-y divide-slate-200 bg-white">
+            <!-- Injected by JS -->
+          </tbody>
+          <tfoot id="emp-summary-tfoot" class="bg-slate-900 text-white font-black sticky bottom-0 z-10">
+            <!-- Injected by JS -->
+          </tfoot>
+        </table>
+      </div>
+    </section>
+
   </main>
 
   <!-- ========================================== -->
@@ -565,6 +645,94 @@
       <button type="button" onclick="closeAvatarModal()" class="w-full py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-bold transition cursor-pointer">
         ปิดหน้าต่าง
       </button>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- Modal: ป๊อปอัพตรวจสอบวันที่มา / ลา / ขาดรายคน -->
+  <!-- ========================================== -->
+  <div id="empAttDetailModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden flex items-start justify-center p-3 sm:p-6 overflow-y-auto" onclick="if(event.target===this) closeEmpAttDetailModal()">
+    <div id="empAttDetailCard" class="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-4xl overflow-hidden my-4 sm:my-6 animate-slideDown">
+      <!-- Gradient Header -->
+      <div class="bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-950 text-white p-4 sm:p-5 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3.5 min-w-0">
+          <img id="modal-att-avatar" src="" alt="" referrerpolicy="no-referrer" class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl object-cover border-2 border-amber-400 shadow-md shrink-0 bg-slate-700">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span id="modal-att-period-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-amber-400 text-slate-950">-</span>
+              <span id="modal-att-machine-shift" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/15 text-slate-100">-</span>
+              <span id="modal-att-station-wrap"></span>
+            </div>
+            <h3 class="text-base sm:text-xl font-black text-white mt-1 truncate">
+              <span id="modal-att-emp-name">-</span>
+              <span id="modal-att-emp-nickname" class="text-amber-300"></span>
+            </h3>
+            <p class="text-xs text-slate-300 font-mono font-semibold" id="modal-att-emp-code">รหัส: -</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <a id="modal-att-full-link" href="attendance.html" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition shadow-xs">
+            <i class="fa-solid fa-calendar-days"></i> ดูตารางเต็ม
+          </a>
+          <button type="button" onclick="closeEmpAttDetailModal()" class="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition cursor-pointer" title="ปิดหน้าต่าง (Esc)">
+            <i class="fa-solid fa-xmark text-base"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Modal Filters Body -->
+      <div class="p-4 sm:p-5 bg-slate-50 border-b border-slate-200 space-y-3">
+        <!-- Category Filter Pills -->
+        <div id="modal-att-cat-pills" class="flex items-center gap-1.5 flex-wrap">
+          <!-- Injected by JS -->
+        </div>
+
+        <!-- Optional 12-Month Strip (when viewing full year) -->
+        <div id="modal-att-month-pills" class="hidden flex items-center gap-1 flex-wrap pt-2 border-t border-slate-200/80">
+          <!-- Injected by JS -->
+        </div>
+
+        <!-- Search & Sort Controls -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
+          <div class="relative flex-1">
+            <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input type="text" id="modal-att-search" oninput="renderEmpAttDetailTable()" placeholder="กรองตามวันที่, สถานะ, เวลาเข้า-ออก หรือหมายเหตุการลา..."
+                   class="w-full pl-8 pr-3 py-1.5 bg-white border border-slate-300 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500">
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span id="modal-att-result-count" class="text-xs font-black text-slate-600 bg-white px-3 py-1.5 rounded-xl border border-slate-200">0 วัน</span>
+            <button type="button" id="modal-att-sort-btn" onclick="toggleEmpAttModalSort()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-xs font-bold text-slate-700 transition cursor-pointer">
+              <i class="fa-solid fa-arrow-down-9-1 mr-1 text-orange-600"></i> ใหม่→เก่า
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Date Table -->
+      <div class="overflow-y-auto max-h-[52vh] bg-white">
+        <table class="w-full text-xs text-left border-collapse">
+          <thead class="sticky top-0 z-10 bg-slate-100 text-slate-700 font-black border-b border-slate-200">
+            <tr>
+              <th class="py-2.5 px-4 w-32">วันที่</th>
+              <th class="py-2.5 px-2.5 text-center w-14">วัน</th>
+              <th class="py-2.5 px-3 w-36">สถานะ</th>
+              <th class="py-2.5 px-2.5 text-center w-24">จำนวนวัน</th>
+              <th class="py-2.5 px-4">หมายเหตุ / เวลาเข้า–ออก</th>
+            </tr>
+          </thead>
+          <tbody id="modal-att-tbody" class="divide-y divide-slate-100">
+            <!-- Injected by JS -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs">
+        <span class="text-slate-500 font-semibold" id="modal-att-summary-footer">-</span>
+        <button type="button" onclick="closeEmpAttDetailModal()" class="px-5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold transition cursor-pointer">
+          ปิดหน้าต่าง
+        </button>
+      </div>
     </div>
   </div>
 
@@ -905,6 +1073,12 @@
 
     let currentDashAttCategory = 'present';
     let lastDashEmpStats = [];
+    let lastDashPeriod = { month: new Date().getMonth() + 1, year: new Date().getFullYear(), machine: 'ALL', shift: '' };
+    let currentEmpSummaryStatus = 'all';
+    let currentModalEmpId = null;
+    let currentModalCat = 'all';
+    let currentModalMonthFilter = 0; // 0 = all months within period
+    let currentModalSortDir = 'desc'; // 'desc' (ใหม่->เก่า) | 'asc'
 
     const DASH_ATT_CAT_META = {
       'present':        { title: 'มาทำงานสูงสุด (Top 5 Present)', unit: 'วัน', badgeBg: 'bg-emerald-100 text-emerald-800 border-emerald-300', textCol: 'text-emerald-700', ringCol: 'ring-2 ring-emerald-500 shadow-sm' },
@@ -916,6 +1090,68 @@
       'total_leave':    { title: 'รวมวันลาสูงสุด (Top 5 Total Leave)', unit: 'วัน', badgeBg: 'bg-purple-100 text-purple-800 border-purple-300', textCol: 'text-purple-700', ringCol: 'ring-2 ring-purple-500 shadow-sm' }
     };
 
+    const STATUS_BADGE_META = {
+      'present':          { label: 'มาทำงาน', cls: 'bg-emerald-100 text-emerald-800 border-emerald-300' },
+      'holiday_work':     { label: 'มา(หยุด)', cls: 'bg-teal-100 text-teal-800 border-teal-300' },
+      'late':             { label: 'มาสาย', cls: 'bg-amber-100 text-amber-900 border-amber-400' },
+      'sick_leave':       { label: 'ลาป่วย', cls: 'bg-amber-100 text-amber-900 border-amber-300' },
+      'annual_leave':     { label: 'พักร้อน', cls: 'bg-sky-100 text-sky-800 border-sky-300' },
+      'business_leave':   { label: 'ลากิจ', cls: 'bg-cyan-100 text-cyan-800 border-cyan-300' },
+      'personal_leave':   { label: 'ลากิจ', cls: 'bg-cyan-100 text-cyan-800 border-cyan-300' },
+      'ordination_leave': { label: 'ลาบวช', cls: 'bg-amber-100 text-amber-900 border-amber-300' },
+      'caregiver_leave':  { label: 'เฝ้าไข้', cls: 'bg-violet-100 text-violet-800 border-violet-300' },
+      'maternity_leave':  { label: 'ลาคลอด', cls: 'bg-pink-100 text-pink-800 border-pink-300' },
+      'other_leave':      { label: 'ลาอื่นๆ', cls: 'bg-purple-100 text-purple-800 border-purple-300' },
+      'absent':           { label: 'ขาดงาน', cls: 'bg-rose-100 text-rose-800 border-rose-300' },
+      'holiday':          { label: 'วันหยุด', cls: 'bg-rose-50 text-rose-700 border-rose-200' },
+      'annual_holiday':   { label: 'หยุดประจำปี', cls: 'bg-red-100 text-red-800 border-red-300' }
+    };
+
+    const SUMMARY_FILTER_DEFS = [
+      { key: 'all',            label: 'ทั้งหมด',        dot: 'bg-slate-600',   activeCls: 'bg-slate-800 text-white border-slate-800 shadow-xs' },
+      { key: 'present',        label: 'มาทำงาน',        dot: 'bg-emerald-500', activeCls: 'bg-emerald-600 text-white border-emerald-600 shadow-xs' },
+      { key: 'holiday_work',   label: 'มา(หยุด)',       dot: 'bg-teal-500',    activeCls: 'bg-teal-600 text-white border-teal-600 shadow-xs' },
+      { key: 'sick_leave',     label: 'ลาป่วย',         dot: 'bg-amber-500',   activeCls: 'bg-amber-500 text-white border-amber-500 shadow-xs' },
+      { key: 'annual_leave',   label: 'พักร้อน',        dot: 'bg-sky-500',     activeCls: 'bg-sky-600 text-white border-sky-600 shadow-xs' },
+      { key: 'business_leave', label: 'ลากิจ',          dot: 'bg-cyan-500',    activeCls: 'bg-cyan-600 text-white border-cyan-600 shadow-xs' },
+      { key: 'other_leave',    label: 'ลาอื่นๆ/เฝ้าไข้', dot: 'bg-fuchsia-500', activeCls: 'bg-fuchsia-600 text-white border-fuchsia-600 shadow-xs' },
+      { key: 'total_leave',    label: 'รวมวันลา',       dot: 'bg-purple-500',  activeCls: 'bg-purple-600 text-white border-purple-600 shadow-xs' },
+      { key: 'absent',         label: 'ขาดงาน',         dot: 'bg-rose-500',    activeCls: 'bg-rose-600 text-white border-rose-600 shadow-xs' },
+      { key: 'late',           label: 'มาสาย',          dot: 'bg-yellow-500',  activeCls: 'bg-amber-600 text-white border-amber-600 shadow-xs' },
+      { key: 'holiday_all',    label: 'วันหยุด/นักขัตฯ', dot: 'bg-pink-500',    activeCls: 'bg-pink-600 text-white border-pink-600 shadow-xs' }
+    ];
+
+    function fmtDayCount(val) {
+      const n = Number(val) || 0;
+      return (Math.abs(n - Math.floor(n)) < 0.001) ? String(Math.floor(n)) : n.toFixed(1);
+    }
+
+    function escapeHtmlSafe(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function matchesAttFilter(rec, cat) {
+      if (!rec) return false;
+      const st = String(rec.status || '');
+      if (cat === 'all') return true;
+      if (cat === 'present') return st === 'present' || st === 'holiday_work' || st === 'late';
+      if (cat === 'holiday_work') return st === 'holiday_work';
+      if (cat === 'sick_leave') return st === 'sick_leave';
+      if (cat === 'annual_leave') return st === 'annual_leave';
+      if (cat === 'business_leave') return st === 'business_leave' || st === 'personal_leave';
+      if (cat === 'other_leave') return ['other_leave', 'ordination_leave', 'caregiver_leave', 'maternity_leave'].includes(st);
+      if (cat === 'total_leave') return ['sick_leave', 'annual_leave', 'business_leave', 'personal_leave', 'other_leave', 'ordination_leave', 'caregiver_leave', 'maternity_leave'].includes(st);
+      if (cat === 'absent') return st === 'absent';
+      if (cat === 'late') return st === 'late';
+      if (cat === 'holiday_all') return st === 'holiday' || st === 'annual_holiday';
+      return st === cat;
+    }
+
     function selectDashAttCategory(cat) {
       currentDashAttCategory = cat || 'present';
       renderDashAttTop5List();
@@ -925,7 +1161,7 @@
       const meta = DASH_ATT_CAT_META[currentDashAttCategory] || DASH_ATT_CAT_META['present'];
       const titleEl = document.getElementById('dash-att-top5-title');
       if (titleEl) {
-        titleEl.innerHTML = `<i class="fa-solid fa-trophy text-amber-500"></i> <span>${meta.title}</span>`;
+        titleEl.innerHTML = `<i class="fa-solid fa-trophy text-amber-500"></i> <span>${meta.title}</span> <span class="text-[11px] font-bold text-orange-600">(คลิกคนเพื่อดูวันที่)</span>`;
       }
 
       document.querySelectorAll('#dash-att-category-buttons button[data-cat]').forEach(btn => {
@@ -953,7 +1189,7 @@
         listEl.innerHTML = `
           <div class="p-6 rounded-2xl bg-slate-50 border border-slate-200 text-center text-xs text-slate-400 font-bold">
             <i class="fa-solid fa-circle-check text-emerald-500 text-lg block mb-1"></i>
-            ไม่มีข้อมูลพนักงานในหมวด "${meta.title}" ของเดือนนี้ (0 ${meta.unit})
+            ไม่มีข้อมูลพนักงานในหมวด "${meta.title}" ของช่วงเวลานี้ (0 ${meta.unit})
           </div>
         `;
         return;
@@ -962,14 +1198,16 @@
       sorted.forEach((item, idx) => {
         const e = item.emp;
         const avatarSrc = getEmployeeAvatarUrl(e.avatar, e.first_name);
-        const fmtVal = (item.val === Math.floor(item.val)) ? String(Math.floor(item.val)) : item.val.toFixed(1);
+        const fmtVal = fmtDayCount(item.val);
         listEl.insertAdjacentHTML('beforeend', `
-          <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 hover:bg-orange-50/50 border border-slate-200 transition shadow-2xs">
-            <div class="flex items-center gap-3.5">
+          <div onclick="openEmpAttDetailModal(${e.id}, '${currentDashAttCategory}')"
+               class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 hover:bg-orange-50/70 border border-slate-200 hover:border-orange-300 transition shadow-2xs cursor-pointer group"
+               title="คลิกเพื่อดูรายการวันที่ของ ${escapeHtmlSafe(e.first_name)}">
+            <div class="flex items-center gap-3.5 min-w-0">
               <span class="w-7 h-7 rounded-full ${idx===0?'bg-amber-500 text-slate-950 font-black shadow-xs':'bg-slate-200 text-slate-700 font-extrabold'} text-xs flex items-center justify-center shrink-0">
                 ${idx+1}
               </span>
-              <div class="relative shrink-0 cursor-pointer" onclick="openAvatarPreview(${e.id})" title="คลิกดูรูปขยาย">
+              <div class="relative shrink-0 cursor-pointer" onclick="event.stopPropagation(); openAvatarPreview(${e.id})" title="คลิกดูรูปขยาย">
                 ${avatarSrc ? `
                   <img src="${avatarSrc}" referrerpolicy="no-referrer" class="w-16 h-16 rounded-2xl object-cover border-2 border-orange-400 hover:scale-110 transition shadow-sm" alt="">
                 ` : `
@@ -978,16 +1216,24 @@
                   </div>
                 `}
               </div>
-              <div>
-                <div class="font-black text-sm sm:text-base text-slate-900 cursor-pointer hover:text-blue-600 hover:underline flex items-center gap-1.5" onclick="openGlobalQuickEditEmployee(${e.id})" title="คลิกเพื่อแก้ไขข้อมูล / รูปพนักงาน"><span>${e.first_name} ${e.last_name || ''}</span> <span class="text-orange-600 font-black">(${e.nickname || ''})</span> <i class="fa-solid fa-pen-to-square text-xs text-blue-500 opacity-75"></i></div>
-                <div class="flex items-center gap-1.5 mt-1">
+              <div class="min-w-0">
+                <div class="font-black text-sm sm:text-base text-slate-900 flex items-center gap-1.5 flex-wrap">
+                  <span class="group-hover:text-orange-700 transition">${escapeHtmlSafe(e.first_name)} ${escapeHtmlSafe(e.last_name || '')}</span>
+                  <span class="text-orange-600 font-black">(${escapeHtmlSafe(e.nickname || '')})</span>
+                  <button type="button" onclick="event.stopPropagation(); openGlobalQuickEditEmployee(${e.id})" class="text-blue-500 hover:text-blue-700 opacity-75 p-0.5 cursor-pointer" title="แก้ไขข้อมูล / รูปพนักงาน">
+                    <i class="fa-solid fa-pen-to-square text-xs"></i>
+                  </button>
+                </div>
+                <div class="flex items-center gap-1.5 mt-1 flex-wrap">
                   ${getVividStationBadgeHtml(e.station || '-', e.station === 'Host' || (e.position && e.position.includes('หัวหน้า')), { size: 'sm' })}
-                  <span class="text-xs font-mono font-bold text-slate-500 cursor-pointer hover:text-blue-600 hover:underline" onclick="openGlobalQuickEditEmployee(${e.id})" title="คลิกเพื่อแก้ไขข้อมูลพนักงาน">${e.employee_code || ''}</span> <span class="text-xs font-bold text-slate-500">&bull; ${e.machine} กะ ${e.shift}</span>
+                  <span class="text-xs font-mono font-bold text-slate-500">${escapeHtmlSafe(e.employee_code || '')}</span>
+                  <span class="text-xs font-bold text-slate-500">&bull; ${escapeHtmlSafe(e.machine)} กะ ${escapeHtmlSafe(e.shift)}</span>
                 </div>
               </div>
             </div>
-            <div class="text-right shrink-0 pl-2">
+            <div class="text-right shrink-0 pl-2 flex flex-col items-end gap-1">
               <span class="px-3 py-1 rounded-xl border font-black text-sm font-num ${meta.badgeBg}">${fmtVal} ${meta.unit}</span>
+              <span class="text-[10px] font-bold text-slate-400 group-hover:text-orange-600 transition">ดูวันที่ <i class="fa-solid fa-chevron-down text-[9px]"></i></span>
             </div>
           </div>
         `);
@@ -997,6 +1243,13 @@
     function renderAttendanceStats(employees, attRecords, month, year) {
       const pad = n => String(n).padStart(2, '0');
       let pDays = 0, hwDays = 0, sDays = 0, aDays = 0, bDays = 0, abDays = 0, tlDays = 0;
+
+      lastDashPeriod = {
+        month,
+        year,
+        machine: document.getElementById('filter-machine')?.value || 'ALL',
+        shift: document.getElementById('filter-shift')?.value || ''
+      };
 
       const daysInMonth = (month > 0) ? new Date(year, month, 0).getDate() : 31;
       const startD = 1;
@@ -1016,13 +1269,24 @@
           sick_leave: 0,
           annual_leave: 0,
           business_leave: 0,
+          other_leave: 0,
           absent: 0,
-          total_leave: 0
+          late: 0,
+          holiday_all: 0,
+          total_leave: 0,
+          records: []
         };
 
         const accumulateRec = (rec) => {
-          if (!rec) return;
+          if (!rec || !rec.status) return;
           const cnt = parseFloat(rec.days_count || 1.0);
+          empStat.records.push({
+            work_date: String(rec.work_date || ''),
+            status: rec.status,
+            days_count: cnt,
+            remarks: rec.remarks || ''
+          });
+
           if (rec.status === 'present') {
             pDays += cnt;
             empStat.present += cnt;
@@ -1031,6 +1295,10 @@
             hwDays += cnt;
             empStat.present += cnt;
             empStat.holiday_work += cnt;
+          } else if (rec.status === 'late') {
+            pDays += cnt;
+            empStat.present += cnt;
+            empStat.late += cnt;
           } else if (rec.status === 'sick_leave') {
             sDays += cnt;
             tlDays += cnt;
@@ -1049,8 +1317,11 @@
           } else if (rec.status === 'absent') {
             abDays += cnt;
             empStat.absent += cnt;
-          } else if (rec.status && rec.status !== 'holiday' && rec.status !== 'late') {
+          } else if (rec.status === 'holiday' || rec.status === 'annual_holiday') {
+            empStat.holiday_all += cnt;
+          } else {
             tlDays += cnt;
+            empStat.other_leave += cnt;
             empStat.total_leave += cnt;
           }
         };
@@ -1068,20 +1339,22 @@
             }
           });
         }
+        empStat.records.sort((a, b) => String(b.work_date).localeCompare(String(a.work_date)));
         lastDashEmpStats.push(empStat);
       });
 
-      document.getElementById('att-stat-present').textContent = `${pDays} วัน`;
+      document.getElementById('att-stat-present').textContent = `${fmtDayCount(pDays)} วัน`;
       const hwEl = document.getElementById('att-stat-holiday-work');
-      if (hwEl) hwEl.textContent = `${hwDays} วัน`;
-      document.getElementById('att-stat-sick').textContent = `${sDays} วัน`;
-      document.getElementById('att-stat-annual').textContent = `${aDays} วัน`;
-      document.getElementById('att-stat-business').textContent = `${bDays} วัน`;
-      document.getElementById('att-stat-absent').textContent = `${abDays} วัน`;
+      if (hwEl) hwEl.textContent = `${fmtDayCount(hwDays)} วัน`;
+      document.getElementById('att-stat-sick').textContent = `${fmtDayCount(sDays)} วัน`;
+      document.getElementById('att-stat-annual').textContent = `${fmtDayCount(aDays)} วัน`;
+      document.getElementById('att-stat-business').textContent = `${fmtDayCount(bDays)} วัน`;
+      document.getElementById('att-stat-absent').textContent = `${fmtDayCount(abDays)} วัน`;
       const tlEl = document.getElementById('att-stat-total-leave');
-      if (tlEl) tlEl.textContent = `${tlDays} วัน`;
+      if (tlEl) tlEl.textContent = `${fmtDayCount(tlDays)} วัน`;
 
       renderDashAttTop5List();
+      renderEmpAttendanceSummaryTable();
 
       const ctx = document.getElementById('attDoughnutChart').getContext('2d');
       if (attChart) attChart.destroy();
@@ -1105,7 +1378,396 @@
           cutout: '70%'
         }
       });
+
+      // If detail modal is currently open during live refresh, keep its contents fresh
+      const modalEl = document.getElementById('empAttDetailModal');
+      if (modalEl && !modalEl.classList.contains('hidden') && currentModalEmpId) {
+        renderEmpAttDetailModalContent();
+      }
     }
+
+    function setEmpSummaryStatusFilter(statusKey) {
+      currentEmpSummaryStatus = statusKey || 'all';
+      renderEmpAttendanceSummaryTable();
+    }
+
+    function renderEmpAttendanceSummaryTable() {
+      const periodBadge = document.getElementById('emp-summary-period-badge');
+      const countBadge = document.getElementById('emp-summary-count-badge');
+      const pillsEl = document.getElementById('emp-summary-status-pills');
+      const tbody = document.getElementById('emp-summary-tbody');
+      const tfoot = document.getElementById('emp-summary-tfoot');
+      if (!tbody) return;
+
+      const thaiYear = (lastDashPeriod.year || 2026) + 543;
+      const periodLabel = (lastDashPeriod.month === 0)
+        ? `สะสมทั้งปี ${thaiYear}`
+        : `เดือน ${THAI_MONTHS[lastDashPeriod.month] || ''} ${thaiYear}`;
+      if (periodBadge) periodBadge.textContent = periodLabel;
+
+      // Render Filter Pills with live counts across currently filtered employees
+      if (pillsEl) {
+        pillsEl.innerHTML = SUMMARY_FILTER_DEFS.map(def => {
+          const isActive = currentEmpSummaryStatus === def.key;
+          let matchedPeople = 0;
+          let sumDays = 0;
+          if (def.key === 'all') {
+            matchedPeople = lastDashEmpStats.length;
+          } else {
+            lastDashEmpStats.forEach(st => {
+              const v = st[def.key] || 0;
+              if (v > 0) {
+                matchedPeople++;
+                sumDays += v;
+              }
+            });
+          }
+          const badgeTxt = def.key === 'all'
+            ? `${matchedPeople} คน`
+            : `${matchedPeople} คน • ${fmtDayCount(sumDays)} วัน`;
+          return `
+            <button type="button" onclick="setEmpSummaryStatusFilter('${def.key}')" data-summary-cat="${def.key}"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer ${isActive ? def.activeCls : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'}">
+              <span class="w-2 h-2 rounded-full ${isActive ? 'bg-white' : def.dot}"></span>
+              <span>${def.label}</span>
+              <span class="px-1.5 py-0.5 rounded-md text-[10px] font-black ${isActive ? 'bg-white/20 text-white' : 'bg-white text-slate-600 border border-slate-200'}">${badgeTxt}</span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      const q = String(document.getElementById('emp-summary-search')?.value || '').trim().toLowerCase();
+      const sortBy = document.getElementById('emp-summary-sort')?.value || 'auto';
+
+      let rows = lastDashEmpStats.filter(st => {
+        if (currentEmpSummaryStatus !== 'all' && (st[currentEmpSummaryStatus] || 0) <= 0) {
+          return false;
+        }
+        if (q) {
+          const e = st.emp;
+          const hay = `${e.first_name || ''} ${e.last_name || ''} ${e.nickname || ''} ${e.employee_code || ''} ${e.station || ''} ${e.machine || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      rows.sort((a, b) => {
+        if (sortBy === 'code') {
+          return String(a.emp.employee_code || '').localeCompare(String(b.emp.employee_code || ''));
+        }
+        const key = (sortBy === 'auto')
+          ? (currentEmpSummaryStatus === 'all' ? 'present' : currentEmpSummaryStatus)
+          : sortBy;
+        const diff = (b[key] || 0) - (a[key] || 0);
+        if (diff !== 0) return diff;
+        return (b.present - a.present) || String(a.emp.employee_code || '').localeCompare(String(b.emp.employee_code || ''));
+      });
+
+      if (countBadge) countBadge.textContent = `${rows.length} คน`;
+
+      if (rows.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="14" class="py-10 text-center text-slate-400 font-bold">
+              <i class="fa-solid fa-filter-circle-xmark text-2xl block mb-1.5 text-slate-300"></i>
+              ไม่พบพนักงานที่ตรงกับเงื่อนไขการกรองใน${periodLabel}
+            </td>
+          </tr>
+        `;
+        if (tfoot) tfoot.innerHTML = '';
+        return;
+      }
+
+      const totals = { present: 0, holiday_work: 0, sick_leave: 0, annual_leave: 0, business_leave: 0, other_leave: 0, total_leave: 0, absent: 0, late: 0, holiday_all: 0 };
+
+      const makeCellBtn = (empId, catKey, val, pillCls, zeroText = '-') => {
+        if (!val || val <= 0) {
+          return `<td class="py-2.5 px-2 text-center text-slate-300 font-bold">${zeroText}</td>`;
+        }
+        return `
+          <td class="py-2.5 px-2 text-center">
+            <button type="button" onclick="event.stopPropagation(); openEmpAttDetailModal(${empId}, '${catKey}')"
+                    class="px-2 py-0.5 rounded-lg border font-black font-num text-xs hover:scale-105 transition cursor-pointer ${pillCls}"
+                    title="คลิกดูวันที่ทั้งหมดในหมวดนี้">
+              ${fmtDayCount(val)}
+            </button>
+          </td>
+        `;
+      };
+
+      tbody.innerHTML = rows.map((st, idx) => {
+        const e = st.emp;
+        Object.keys(totals).forEach(k => { totals[k] += (st[k] || 0); });
+        const avatarSrc = getEmployeeAvatarUrl(e.avatar, e.first_name);
+        const isLeader = (e.station === 'Host' || (e.position && String(e.position).includes('หัวหน้า')));
+        const activeModalCat = currentEmpSummaryStatus === 'all' ? 'all' : currentEmpSummaryStatus;
+        const statusFlag = ['resigned', 'terminated', 'suspended'].includes(String(e.status || '').toLowerCase())
+          ? `<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 text-[9px] font-black">${escapeHtmlSafe(e.status)}</span>`
+          : '';
+
+        return `
+          <tr onclick="openEmpAttDetailModal(${e.id}, '${activeModalCat}')"
+              class="hover:bg-orange-50/60 transition cursor-pointer divide-x divide-slate-100">
+            <td class="py-2.5 px-2.5 text-center font-black text-slate-400">${idx + 1}</td>
+            <td class="py-2.5 px-3">
+              <div class="flex items-center gap-2.5">
+                <img src="${avatarSrc}" referrerpolicy="no-referrer" class="w-9 h-9 rounded-xl object-cover border border-orange-300 shrink-0 bg-orange-50" alt="" onerror="this.style.display='none'">
+                <div class="min-w-0">
+                  <div class="font-black text-slate-900 truncate flex items-center gap-1">
+                    <span>${escapeHtmlSafe(e.first_name)} ${escapeHtmlSafe(e.last_name || '')}</span>
+                    ${e.nickname ? `<span class="text-orange-600">(${escapeHtmlSafe(e.nickname)})</span>` : ''}
+                    ${statusFlag}
+                  </div>
+                  <div class="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                    ${getVividStationBadgeHtml(e.station || '-', isLeader, { size: 'sm' })}
+                    <span class="font-mono text-[10px] font-bold text-slate-500">${escapeHtmlSafe(e.employee_code || '')}</span>
+                    <span class="text-[10px] font-bold text-slate-400">&bull; ${escapeHtmlSafe(e.machine || '')}</span>
+                  </div>
+                </div>
+              </div>
+            </td>
+            <td class="py-2.5 px-2 text-center">
+              <span class="px-2 py-0.5 rounded-md text-[11px] font-black ${e.shift === 'A' ? 'bg-blue-600 text-white' : (e.shift === 'B' ? 'bg-rose-600 text-white' : 'bg-slate-600 text-white')}">${escapeHtmlSafe(e.shift || '-')}</span>
+            </td>
+            ${makeCellBtn(e.id, 'present', st.present, 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100')}
+            ${makeCellBtn(e.id, 'holiday_work', st.holiday_work, 'bg-teal-50 text-teal-800 border-teal-200 hover:bg-teal-100')}
+            ${makeCellBtn(e.id, 'sick_leave', st.sick_leave, 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100')}
+            ${makeCellBtn(e.id, 'annual_leave', st.annual_leave, 'bg-sky-50 text-sky-800 border-sky-300 hover:bg-sky-100')}
+            ${makeCellBtn(e.id, 'business_leave', st.business_leave, 'bg-cyan-50 text-cyan-800 border-cyan-300 hover:bg-cyan-100')}
+            ${makeCellBtn(e.id, 'other_leave', st.other_leave, 'bg-fuchsia-50 text-fuchsia-800 border-fuchsia-300 hover:bg-fuchsia-100')}
+            ${makeCellBtn(e.id, 'total_leave', st.total_leave, 'bg-purple-100 text-purple-900 border-purple-300 hover:bg-purple-200')}
+            ${makeCellBtn(e.id, 'absent', st.absent, 'bg-rose-100 text-rose-900 border-rose-300 hover:bg-rose-200')}
+            ${makeCellBtn(e.id, 'late', st.late, 'bg-yellow-100 text-amber-900 border-amber-300 hover:bg-yellow-200')}
+            ${makeCellBtn(e.id, 'holiday_all', st.holiday_all, 'bg-pink-50 text-pink-800 border-pink-200 hover:bg-pink-100')}
+            <td class="py-2.5 px-2.5 text-center">
+              <button type="button" onclick="event.stopPropagation(); openEmpAttDetailModal(${e.id}, '${activeModalCat}')"
+                      class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-orange-600 text-white text-[11px] font-bold transition cursor-pointer whitespace-nowrap">
+                ดูวันที่ <i class="fa-solid fa-chevron-down text-[9px] ml-0.5"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      if (tfoot) {
+        tfoot.innerHTML = `
+          <tr class="divide-x divide-slate-700 text-xs">
+            <td colspan="3" class="py-3 px-4 text-right text-amber-300">รวม (${rows.length} คน)</td>
+            <td class="py-3 px-2 text-center font-num text-emerald-300">${fmtDayCount(totals.present)}</td>
+            <td class="py-3 px-2 text-center font-num text-teal-300">${fmtDayCount(totals.holiday_work)}</td>
+            <td class="py-3 px-2 text-center font-num text-amber-300">${fmtDayCount(totals.sick_leave)}</td>
+            <td class="py-3 px-2 text-center font-num text-sky-300">${fmtDayCount(totals.annual_leave)}</td>
+            <td class="py-3 px-2 text-center font-num text-cyan-300">${fmtDayCount(totals.business_leave)}</td>
+            <td class="py-3 px-2 text-center font-num text-fuchsia-300">${fmtDayCount(totals.other_leave)}</td>
+            <td class="py-3 px-2 text-center font-num text-purple-300">${fmtDayCount(totals.total_leave)}</td>
+            <td class="py-3 px-2 text-center font-num text-rose-300">${fmtDayCount(totals.absent)}</td>
+            <td class="py-3 px-2 text-center font-num text-yellow-300">${fmtDayCount(totals.late)}</td>
+            <td class="py-3 px-2 text-center font-num text-pink-300">${fmtDayCount(totals.holiday_all)}</td>
+            <td class="py-3 px-2 text-center text-slate-400">วัน</td>
+          </tr>
+        `;
+      }
+    }
+
+    function openEmpAttDetailModal(empId, initialCat = 'all') {
+      currentModalEmpId = empId;
+      currentModalCat = initialCat || 'all';
+      currentModalMonthFilter = 0;
+      const searchEl = document.getElementById('modal-att-search');
+      if (searchEl) searchEl.value = '';
+
+      renderEmpAttDetailModalContent();
+
+      const modal = document.getElementById('empAttDetailModal');
+      const card = document.getElementById('empAttDetailCard');
+      if (modal) modal.classList.remove('hidden');
+      if (card) {
+        card.classList.remove('animate-slideDown');
+        void card.offsetWidth;
+        card.classList.add('animate-slideDown');
+      }
+    }
+
+    function closeEmpAttDetailModal() {
+      const modal = document.getElementById('empAttDetailModal');
+      if (modal) modal.classList.add('hidden');
+      currentModalEmpId = null;
+    }
+
+    function setEmpAttModalCategory(cat) {
+      currentModalCat = cat || 'all';
+      renderEmpAttDetailModalContent();
+    }
+
+    function setEmpAttModalMonthFilter(mo) {
+      currentModalMonthFilter = parseInt(mo, 10) || 0;
+      renderEmpAttDetailTable();
+      renderEmpAttDetailMonthPills();
+    }
+
+    function toggleEmpAttModalSort() {
+      currentModalSortDir = (currentModalSortDir === 'desc') ? 'asc' : 'desc';
+      const btn = document.getElementById('modal-att-sort-btn');
+      if (btn) {
+        btn.innerHTML = currentModalSortDir === 'desc'
+          ? '<i class="fa-solid fa-arrow-down-9-1 mr-1 text-orange-600"></i> ใหม่→เก่า'
+          : '<i class="fa-solid fa-arrow-up-1-9 mr-1 text-orange-600"></i> เก่า→ใหม่';
+      }
+      renderEmpAttDetailTable();
+    }
+
+    function renderEmpAttDetailMonthPills() {
+      const monthStrip = document.getElementById('modal-att-month-pills');
+      if (!monthStrip) return;
+      if (lastDashPeriod.month !== 0) {
+        monthStrip.classList.add('hidden');
+        monthStrip.innerHTML = '';
+        return;
+      }
+      const stat = lastDashEmpStats.find(s => String(s.emp.id) === String(currentModalEmpId));
+      const allRecs = stat ? stat.records : [];
+      const shortMo = ['', 'ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+      let btns = `<span class="text-[11px] font-bold text-slate-500 mr-1">กรองเดือน:</span>`;
+      btns += `<button type="button" onclick="setEmpAttModalMonthFilter(0)" class="px-2 py-0.5 rounded-lg text-[11px] font-bold cursor-pointer ${currentModalMonthFilter === 0 ? 'bg-indigo-600 text-white' : 'bg-white border border-slate-300 text-slate-600 hover:bg-slate-100'}">ทั้งปี</button>`;
+      for (let m = 1; m <= 12; m++) {
+        const prefix = `${lastDashPeriod.year}-${String(m).padStart(2, '0')}-`;
+        const hasAny = allRecs.some(r => r.work_date.startsWith(prefix) && matchesAttFilter(r, currentModalCat));
+        const active = currentModalMonthFilter === m;
+        btns += `<button type="button" onclick="setEmpAttModalMonthFilter(${m})" class="px-2 py-0.5 rounded-lg text-[11px] font-bold cursor-pointer ${active ? 'bg-indigo-600 text-white' : (hasAny ? 'bg-white border border-slate-300 text-slate-700 hover:bg-indigo-50' : 'bg-slate-100 text-slate-400 border border-slate-200')}">${shortMo[m]}</button>`;
+      }
+      monthStrip.innerHTML = btns;
+      monthStrip.classList.remove('hidden');
+    }
+
+    function renderEmpAttDetailModalContent() {
+      const stat = lastDashEmpStats.find(s => String(s.emp.id) === String(currentModalEmpId));
+      if (!stat) return;
+      const e = stat.emp;
+      const isLeader = (e.station === 'Host' || (e.position && String(e.position).includes('หัวหน้า')));
+      const thaiYear = (lastDashPeriod.year || 2026) + 543;
+      const periodLabel = (lastDashPeriod.month === 0)
+        ? `สะสมทั้งปี ${thaiYear}`
+        : `ประจำเดือน ${THAI_MONTHS[lastDashPeriod.month] || ''} ${thaiYear}`;
+
+      const avatarEl = document.getElementById('modal-att-avatar');
+      if (avatarEl) {
+        avatarEl.src = getEmployeeAvatarUrl(e.avatar, e.first_name);
+        avatarEl.onerror = () => {
+          avatarEl.src = 'https://ui-avatars.com/api/?name=' + encodeURIComponent(e.first_name || 'U') + '&background=ff7900&color=fff&size=256';
+        };
+      }
+      document.getElementById('modal-att-period-badge').textContent = periodLabel;
+      document.getElementById('modal-att-machine-shift').textContent = `${e.machine || '-'} • กะ ${e.shift || '-'}`;
+      document.getElementById('modal-att-station-wrap').innerHTML = getVividStationBadgeHtml(e.station || '-', isLeader, { size: 'sm' });
+      document.getElementById('modal-att-emp-name').textContent = `${e.title || ''} ${e.first_name || ''} ${e.last_name || ''}`.trim();
+      document.getElementById('modal-att-emp-nickname').textContent = e.nickname ? ` (${e.nickname})` : '';
+      document.getElementById('modal-att-emp-code').textContent = `รหัสพนักงาน: ${e.employee_code || '-'} • ${e.position || '-'}`;
+
+      const linkEl = document.getElementById('modal-att-full-link');
+      if (linkEl) {
+        const moParam = lastDashPeriod.month > 0 ? `&month=${lastDashPeriod.month}` : '';
+        linkEl.href = `attendance.html?machine=${encodeURIComponent(e.machine || 'BHS')}${moParam}&year=${lastDashPeriod.year || 2026}`;
+      }
+
+      // Render category pills with exact employee day counts
+      const pillsWrap = document.getElementById('modal-att-cat-pills');
+      if (pillsWrap) {
+        pillsWrap.innerHTML = SUMMARY_FILTER_DEFS.map(def => {
+          const isActive = currentModalCat === def.key;
+          const cntVal = def.key === 'all'
+            ? stat.records.length
+            : (stat[def.key] || 0);
+          const unit = def.key === 'all' ? 'วันบันทึก' : 'วัน';
+          return `
+            <button type="button" onclick="setEmpAttModalCategory('${def.key}')"
+                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold border transition cursor-pointer ${isActive ? def.activeCls : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-200'}">
+              <span class="w-2 h-2 rounded-full ${isActive ? 'bg-white' : def.dot}"></span>
+              <span>${def.label}</span>
+              <span class="px-1.5 py-0.5 rounded-md text-[10px] font-black ${isActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'}">${def.key === 'all' ? cntVal : fmtDayCount(cntVal)} ${unit}</span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      renderEmpAttDetailMonthPills();
+      renderEmpAttDetailTable();
+    }
+
+    function renderEmpAttDetailTable() {
+      const stat = lastDashEmpStats.find(s => String(s.emp.id) === String(currentModalEmpId));
+      const tbody = document.getElementById('modal-att-tbody');
+      const countEl = document.getElementById('modal-att-result-count');
+      const footEl = document.getElementById('modal-att-summary-footer');
+      if (!stat || !tbody) return;
+
+      const THAI_DOW = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
+      const q = String(document.getElementById('modal-att-search')?.value || '').trim().toLowerCase();
+      const monthPrefix = (lastDashPeriod.month === 0 && currentModalMonthFilter > 0)
+        ? `${lastDashPeriod.year}-${String(currentModalMonthFilter).padStart(2, '0')}-`
+        : '';
+
+      let list = stat.records.filter(r => {
+        if (!matchesAttFilter(r, currentModalCat)) return false;
+        if (monthPrefix && !r.work_date.startsWith(monthPrefix)) return false;
+        if (q) {
+          const stMeta = STATUS_BADGE_META[r.status] || { label: r.status };
+          const thaiD = formatThaiDate(r.work_date).toLowerCase();
+          const hay = `${r.work_date} ${thaiD} ${stMeta.label} ${r.remarks || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      list.sort((a, b) => currentModalSortDir === 'desc'
+        ? String(b.work_date).localeCompare(String(a.work_date))
+        : String(a.work_date).localeCompare(String(b.work_date)));
+
+      const totalDaysSum = list.reduce((acc, r) => acc + (Number(r.days_count) || 1), 0);
+      if (countEl) countEl.textContent = `${list.length} รายการ (${fmtDayCount(totalDaysSum)} วัน)`;
+      if (footEl) {
+        footEl.textContent = `แสดง ${list.length} รายการ • รวม ${fmtDayCount(totalDaysSum)} วัน (มาทำงาน ${fmtDayCount(stat.present)} | ลาป่วย ${fmtDayCount(stat.sick_leave)} | พักร้อน ${fmtDayCount(stat.annual_leave)} | ลากิจ ${fmtDayCount(stat.business_leave)} | ขาด ${fmtDayCount(stat.absent)})`;
+      }
+
+      if (list.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="5" class="py-10 text-center text-slate-400 font-bold">
+              <i class="fa-regular fa-calendar-xmark text-2xl block mb-1.5 text-slate-300"></i>
+              ไม่มีรายการวันที่ในหมวดที่เลือก
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = list.map(r => {
+        const [y, m, d] = r.work_date.split('-').map(Number);
+        const dt = new Date(y, m - 1, d);
+        const dow = THAI_DOW[dt.getDay()] || '-';
+        const isSun = dt.getDay() === 0;
+        const badge = STATUS_BADGE_META[r.status] || { label: r.status, cls: 'bg-slate-100 text-slate-700 border-slate-300' };
+        return `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="py-2.5 px-4 font-bold text-slate-800 whitespace-nowrap">${escapeHtmlSafe(formatThaiDate(r.work_date))}</td>
+            <td class="py-2.5 px-2.5 text-center font-black ${isSun ? 'text-rose-600' : 'text-slate-500'}">${dow}</td>
+            <td class="py-2.5 px-3">
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-lg border text-[11px] font-black ${badge.cls}">
+                ${escapeHtmlSafe(badge.label)}
+              </span>
+            </td>
+            <td class="py-2.5 px-2.5 text-center font-black font-num text-slate-700">${fmtDayCount(r.days_count)} วัน</td>
+            <td class="py-2.5 px-4 text-slate-600 font-medium">${escapeHtmlSafe(r.remarks || '-')}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeEmpAttDetailModal();
+        closeAvatarModal();
+      }
+    });
 
     // Avatar Lightbox / Preview
       let currentPreviewEmpId = null;
