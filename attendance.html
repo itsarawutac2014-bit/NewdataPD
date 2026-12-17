@@ -571,6 +571,9 @@
       </div>
     </div>
 
+    <!-- TIGER OpenSpace 2026 Non-Destructive Preview Banner -->
+    <div id="tiger-preview-banner" class="hidden bg-gradient-to-r from-indigo-950 via-slate-900 to-indigo-900 text-white rounded-2xl border-2 border-indigo-400/70 shadow-md p-4 flex flex-col gap-3"></div>
+
     <!-- Monthly Annual Holidays Banner -->
     <div id="month-annual-holidays-banner" class="hidden bg-gradient-to-r from-red-50 via-rose-50 to-amber-50 rounded-2xl border border-red-200 shadow-2xs p-3.5 flex flex-wrap items-center justify-between gap-3"></div>
 
@@ -1549,6 +1552,9 @@
     }
 
     function saveData() {
+      if (window.__IS_TIGER_PREVIEW__) {
+        return;
+      }
       appData.synced_from_sheet = true;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
       try {
@@ -1786,6 +1792,9 @@
       // Calculate days in month & Render monthly annual holiday banner
       const daysInMonth = new Date(year, month, 0).getDate();
       renderMonthAnnualHolidaysBanner(year, month);
+      if (window.__IS_TIGER_PREVIEW__ && typeof updateTigerPreviewBannerActiveMonth === 'function') {
+        updateTigerPreviewBannerActiveMonth(month);
+      }
 
       // ฟังก์ชันเช็กว่าพนักงานยังปฏิบัติงานอยู่หรือไม่ (ตัดคนที่ ลาออก / ไล่ออก / พักงาน ออก ไม่ให้แสดงในตารางลงชื่อ)
       const isWorkingEmployee = (e) => {
@@ -2001,7 +2010,10 @@
           const cellClass = (annualHol && (!st || st === 'annual_holiday'))
             ? 'cell-annual-holiday'
             : ((isSunday && (!st || st === 'holiday')) ? 'cell-sunday' : '');
-          const cellTitle = annualHol ? `วันหยุดประจำปี: ${annualHol.name}` : '';
+          const titleParts = [];
+          if (annualHol) titleParts.push(`วันหยุดประจำปี: ${annualHol.name}`);
+          if (rec && rec.remarks) titleParts.push(rec.remarks);
+          const cellTitle = titleParts.join(' • ');
 
           cellsHtml += `
             <td class="col-day ${cellClass}" style="${cellStyle}" ${cellTitle ? `title="${escapeHtml(cellTitle)}"` : ''}
@@ -3692,7 +3704,112 @@
         .replace(/'/g, '&#039;');
     }
 
-    // 14. Kickoff (ดึงข้อมูล Live จาก Google Sheet ตลอดเวลาและแสดงเฉพาะข้อมูลที่มีอยู่ในฐานข้อมูลจริง)
+    let tigerPreviewMeta = null;
+
+    function selectTigerPreviewMonth(m) {
+      const moEl = document.getElementById('filter-month');
+      const yrEl = document.getElementById('filter-year');
+      if (yrEl) yrEl.value = '2026';
+      if (moEl) moEl.value = String(m);
+      renderDashboard();
+    }
+
+    function updateTigerPreviewBannerActiveMonth(activeMonth) {
+      const banner = document.getElementById('tiger-preview-banner');
+      if (!banner) return;
+      banner.querySelectorAll('[data-preview-month]').forEach(btn => {
+        const isActive = parseInt(btn.getAttribute('data-preview-month'), 10) === parseInt(activeMonth, 10);
+        btn.className = isActive
+          ? 'px-2.5 py-1 rounded-lg text-xs font-black bg-amber-400 text-slate-950 shadow-sm cursor-pointer transition'
+          : 'px-2.5 py-1 rounded-lg text-xs font-bold bg-white/10 hover:bg-white/20 text-slate-100 border border-white/15 cursor-pointer transition';
+      });
+    }
+
+    function renderTigerPreviewBanner(meta, activeMonth) {
+      const banner = document.getElementById('tiger-preview-banner');
+      if (!banner) return;
+      const sc = (meta && meta.status_counts) || {};
+      const leaveTotal = (sc.annual_leave || 0) + (sc.sick_leave || 0) + (sc.business_leave || 0) + (sc.other_leave || 0);
+      const shortMonths = ['', 'ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.'];
+      let monthBtns = '';
+      for (let m = 1; m <= 11; m++) {
+        monthBtns += `<button type="button" data-preview-month="${m}" onclick="selectTigerPreviewMonth(${m})" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-white/10 text-slate-100">${shortMonths[m]}</button>`;
+      }
+      banner.innerHTML = `
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+          <div class="flex items-start sm:items-center gap-2.5 flex-wrap">
+            <span class="px-3 py-1 rounded-xl bg-amber-400 text-slate-950 text-xs font-black shadow-xs shrink-0">
+              <i class="fa-solid fa-eye mr-1"></i> โหมดตัวอย่าง (PREVIEW ONLY)
+            </span>
+            <div class="text-xs sm:text-sm font-bold text-slate-100">
+              ข้อมูลจริงจาก <span class="text-amber-300 font-black">TIGER OpenSpace (ม.ค.–พ.ย. 2569)</span> • <span class="text-emerald-300">ยังไม่ได้ซิงค์ขึ้น Google Sheet</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 flex-wrap text-[11px] font-bold">
+            <span class="px-2.5 py-1 rounded-lg bg-white/10 border border-white/15 text-cyan-200">พนักงาน BHS: ${(meta && meta.employee_count) || 20} คน (ตัดผู้ลาออกแล้ว)</span>
+            <span class="px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-200">รวม ${(meta && meta.total_records ? meta.total_records.toLocaleString() : '0')} รายการ</span>
+            <span class="px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-200">วันลา: ${leaveTotal} วัน | มาสาย: ${sc.late || 0}</span>
+            <span class="px-2.5 py-1 rounded-lg bg-rose-500/20 border border-rose-400/40 text-rose-200">วันหยุดปกติ/ประจำปี: ${(sc.holiday || 0) + (sc.annual_holiday || 0)} วัน</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 flex-wrap pt-2 border-t border-white/15">
+          <span class="text-[11px] font-bold text-slate-300 mr-1"><i class="fa-solid fa-calendar-days mr-1 text-amber-300"></i>เลือกดูเดือน (ปี 2569):</span>
+          ${monthBtns}
+        </div>
+      `;
+      banner.classList.remove('hidden');
+      updateTigerPreviewBannerActiveMonth(activeMonth);
+    }
+
+    async function loadTigerPreviewMode(params) {
+      window.__IS_TIGER_PREVIEW__ = true;
+      const res = await fetch(`data/tiger_attendance_preview_2026.json?_t=${Date.now()}`, { cache: 'no-store' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const previewData = await res.json();
+      tigerPreviewMeta = previewData.meta || {};
+
+      // Exclude resigned/terminated staff listed in meta.excluded_codes without altering localStorage
+      const excludedSet = new Set((tigerPreviewMeta.excluded_codes || []).map(c => String(c).trim()));
+      const codeToEmpId = {};
+      (appData.employees || []).forEach(emp => {
+        const code = String(emp.employee_code || '').trim();
+        if (!code) return;
+        if (excludedSet.has(code)) {
+          emp.status = 'terminated';
+        }
+        codeToEmpId[code] = emp.id;
+      });
+
+      // Populate in-memory attendance map (Jan-Nov 2026) keyed by resolved emp.id + work_date
+      appData.attendance = {};
+      Object.values(previewData.attendance || {}).forEach(rec => {
+        if (!rec || !rec.work_date) return;
+        const code = String(rec.employee_code || '').trim();
+        const targetEid = (code && codeToEmpId[code] !== undefined) ? codeToEmpId[code] : rec.employee_id;
+        appData.attendance[`${targetEid}_${rec.work_date}`] = {
+          ...rec,
+          employee_id: targetEid
+        };
+      });
+
+      appData.dailyShifts = { ...(appData.dailyShifts || {}), ...(previewData.daily_shifts || {}) };
+      if (previewData.annual_holidays) {
+        appData.annualHolidays = { ...(appData.annualHolidays || {}), ...previewData.annual_holidays };
+      }
+
+      const machEl = document.getElementById('filter-machine');
+      const yrEl = document.getElementById('filter-year');
+      const moEl = document.getElementById('filter-month');
+      const targetMonth = params.get('month') || '11';
+      if (machEl) machEl.value = 'BHS';
+      if (yrEl) yrEl.value = '2026';
+      if (moEl) moEl.value = targetMonth;
+
+      renderTigerPreviewBanner(tigerPreviewMeta, targetMonth);
+      renderDashboard();
+    }
+
+    // 14. Kickoff (ดึงข้อมูล Live จาก Google Sheet ตลอดเวลา หรือแสดงโหมดตัวอย่างเมื่อ ?preview=tiger2026)
     document.addEventListener('DOMContentLoaded', async () => {
       initData();
       setDefaultLatestMonthYear(true);
@@ -3700,6 +3817,19 @@
       if (themeSel) themeSel.value = currentTableColorTheme;
       const picker = document.getElementById('table-custom-color-picker');
       if (picker) { picker.value = customTableHexColor; picker.classList.toggle('hidden', currentTableColorTheme !== 'custom'); }
+
+      const urlParams = new URLSearchParams(window.location.search);
+      if (urlParams.get('preview') === 'tiger2026') {
+        try {
+          await loadTigerPreviewMode(urlParams);
+        } catch (err) {
+          console.error('Failed to load TIGER preview JSON:', err);
+          renderDashboard();
+          Swal.fire('ไม่สามารถโหลดข้อมูลตัวอย่างได้', String(err.message || err), 'error');
+        }
+        return;
+      }
+
       renderDashboard();
       if (typeof GoogleSheetSync !== 'undefined' && GoogleSheetSync.startLiveSync) {
         GoogleSheetSync.startLiveSync(() => {
