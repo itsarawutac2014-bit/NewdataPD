@@ -838,7 +838,125 @@
         YUELI: { gid: '1157070942', label: 'เครื่อง YUELI', sheetTab: 'OT YUELI' },
         ISOWA: { gid: '787828420',  label: 'เครื่อง ISOWA', sheetTab: 'OT ISOWA' }
       };
-      const OT_CACHE_KEY = 'pd_ot_multi_raw_cache_v1';
+      const LEGACY_OT_CACHE_KEY = 'pd_ot_multi_raw_cache_v1';
+      try { localStorage.removeItem(LEGACY_OT_CACHE_KEY); } catch (e) {}
+      const otCacheDb = {
+        dbName: 'pd_ot_cache_db_v3',
+        storeName: 'snapshots',
+        key: 'latest',
+        open() {
+          return new Promise((resolve) => {
+            if (typeof indexedDB === 'undefined') { resolve(null); return; }
+            let settled = false;
+            const timer = setTimeout(() => { if (!settled) { settled = true; resolve(null); } }, 3000);
+            try {
+              const req = indexedDB.open(this.dbName, 1);
+              req.onupgradeneeded = () => {
+                const db = req.result;
+                if (!db.objectStoreNames.contains(this.storeName)) {
+                  db.createObjectStore(this.storeName);
+                }
+              };
+              req.onsuccess = () => { if (!settled) { settled = true; clearTimeout(timer); resolve(req.result); } };
+              req.onerror = () => { if (!settled) { settled = true; clearTimeout(timer); resolve(null); } };
+            } catch (e) {
+              if (!settled) { settled = true; clearTimeout(timer); resolve(null); }
+            }
+          });
+        },
+        packRecords(records) {
+          return (records || []).map(r => [
+            r.machine,
+            r.dateRaw,
+            r.otName,
+            r.clockShiftCode,
+            r.dayType,
+            r.checkIn,
+            r.checkOut,
+            r.ot1,
+            r.ot15,
+            r.ot30,
+            r.totalOt,
+            r.isZeroOtEarlyOut ? 1 : 0,
+            r.isZeroOtEarlyOut ? (r.statusReason || '') : ''
+          ]);
+        },
+        unpackRecords(tuples) {
+          const toInfo = (lbl) => {
+            const s = String(lbl || '-').trim();
+            const m = s.match(/^(\d{1,2}):(\d{2})$/);
+            return m ? { label: `${m[1].padStart(2, '0')}:${m[2]}`, mins: parseInt(m[1], 10) * 60 + parseInt(m[2], 10) } : { label: '-', mins: -1 };
+          };
+          const out = [];
+          for (const t of (tuples || [])) {
+            if (!Array.isArray(t) || t.length < 11) continue;
+            const parsed = classifyRowWithShift(t[0], t[1], t[2], t[3], t[4], toInfo(t[5]), toInfo(t[6]), t[7], t[8], t[9], t[10]);
+            if (parsed) {
+              if (t[11] === 1) {
+                parsed.isZeroOtEarlyOut = true;
+                if (t[12]) parsed.statusReason = t[12];
+              }
+              out.push(parsed);
+            }
+          }
+          return out;
+        },
+        async getSnapshot() {
+          const db = await this.open();
+          if (!db) return null;
+          return new Promise((resolve) => {
+            try {
+              const tx = db.transaction(this.storeName, 'readonly');
+              const req = tx.objectStore(this.storeName).get(this.key);
+              req.onsuccess = () => {
+                const raw = req.result;
+                try { db.close(); } catch (e) {}
+                if (!raw) { resolve(null); return; }
+                try {
+                  const obj = typeof raw === 'string' ? JSON.parse(raw) : raw;
+                  if (obj && Array.isArray(obj.tuples)) {
+                    resolve({
+                      ts: obj.ts || 0,
+                      records: this.unpackRecords(obj.tuples),
+                      employees: obj.employees || [],
+                      loadedTabs: obj.loadedTabs || [],
+                      synthCount: obj.synthCount || 0
+                    });
+                    return;
+                  }
+                } catch (parseErr) {}
+                resolve(null);
+              };
+              req.onerror = () => { try { db.close(); } catch (e) {} resolve(null); };
+            } catch (e) {
+              try { db.close(); } catch (_) {}
+              resolve(null);
+            }
+          });
+        },
+        async saveSnapshot(payload) {
+          const db = await this.open();
+          if (!db) return false;
+          return new Promise((resolve) => {
+            try {
+              const packed = JSON.stringify({
+                ts: payload.ts || Date.now(),
+                tuples: this.packRecords(payload.records),
+                employees: payload.employees || [],
+                loadedTabs: payload.loadedTabs || [],
+                synthCount: payload.synthCount || 0
+              });
+              const tx = db.transaction(this.storeName, 'readwrite');
+              tx.objectStore(this.storeName).put(packed, this.key);
+              tx.oncomplete = () => { try { db.close(); } catch (e) {} resolve(true); };
+              tx.onerror = () => { try { db.close(); } catch (e) {} resolve(false); };
+            } catch (e) {
+              try { db.close(); } catch (_) {}
+              resolve(false);
+            }
+          });
+        }
+      };
       const HIDDEN_EMP_KEY = 'pd_ot_hidden_employees_v1';
 
       const urlParams = new URLSearchParams(window.location.search);
@@ -937,7 +1055,6 @@
       let activeModalEmpName = null;
       let activeModalStatusTab = 'ALL';
       let monthSelectorInitialized = false;
-      let liveSyncStarted = false;
 
       function loadHiddenEmployeesSet() {
         try {
@@ -1156,6 +1273,21 @@
 
       function parseAttendanceGvizTable(table) {
         if (!table || !Array.isArray(table.rows)) return { ok: false, rows: [], dailyShifts: {} };
+        const cols = Array.isArray(table.cols) ? table.cols : [];
+        const colIdxById = {};
+        cols.forEach((col, idx) => {
+          if (col && col.id) colIdxById[String(col.id).trim().toUpperCase()] = idx;
+        });
+        const isNarrow = cols.length > 0 && cols.length <= 9;
+        const idxDate = colIdxById.A !== undefined ? colIdxById.A : 0;
+        const idxCode = colIdxById.B !== undefined ? colIdxById.B : 1;
+        const idxMach = colIdxById.E !== undefined ? colIdxById.E : (isNarrow ? 2 : 4);
+        const idxShft = colIdxById.F !== undefined ? colIdxById.F : (isNarrow ? 3 : 5);
+        const idxStat = colIdxById.H !== undefined ? colIdxById.H : (isNarrow ? 4 : 7);
+        const idxDays = colIdxById.I !== undefined ? colIdxById.I : (isNarrow ? 5 : 8);
+        const idxRem  = colIdxById.J !== undefined ? colIdxById.J : (isNarrow ? 6 : 9);
+        const idxType = colIdxById.L !== undefined ? colIdxById.L : (isNarrow ? 7 : 11);
+
         const pad2 = n => String(n).padStart(2, '0');
         const cellVal = (c) => {
           if (!c || (c.v === null || c.v === undefined)) return '';
@@ -1180,22 +1312,22 @@
         const dailyShifts = {};
         for (const row of table.rows) {
           const cells = row?.c || [];
-          const workDate = cellVal(cells[0]);
-          const empCode = cellVal(cells[1]);
+          const workDate = cellVal(cells[idxDate]);
+          const empCode = cellVal(cells[idxCode]);
           if (!workDate || !empCode || workDate === 'วันที่' || empCode === 'รหัสพนักงาน') continue;
-          const machine = cellVal(cells[4]).toUpperCase();
-          const shiftGrp = cellVal(cells[5]).toUpperCase();
-          const rawShift = cellVal(cells[11]);
+          const machine = cellVal(cells[idxMach]).toUpperCase();
+          const shiftGrp = cellVal(cells[idxShft]).toUpperCase();
+          const rawShift = cellVal(cells[idxType]);
           const shiftType = rawShift.includes('เช้า') ? 'เช้า' : (rawShift.includes('ดึก') ? 'ดึก' : '');
           if (machine && shiftGrp && shiftType) {
             dailyShifts[`${machine}_${shiftGrp}_${workDate}`] = shiftType;
           }
-          const rawStatus = cellVal(cells[7]);
+          const rawStatus = cellVal(cells[idxStat]);
           if (empCode.toUpperCase().startsWith('SHIFT_') || rawStatus === 'ตารางกะทำงาน') continue;
           const statusKey = mapThaiStatus(rawStatus);
           if (!statusKey) continue;
-          const daysCnt = parseFloat(cellVal(cells[8])) || 1.0;
-          const remarks = cellVal(cells[9]) || '';
+          const daysCnt = parseFloat(cellVal(cells[idxDays])) || 1.0;
+          const remarks = cellVal(cells[idxRem]) || '';
           dedupMap[`${workDate}_${empCode}`] = {
             work_date: workDate,
             employee_code: empCode,
@@ -1595,7 +1727,7 @@
         return list;
       }
 
-      function fetchOtGvizLive(gid, forceRefresh = false) {
+      function fetchOtGvizLive(gid, forceRefresh = false, tq = '') {
         return new Promise((resolve) => {
           const cbName = '__ot_gviz_' + gid + '_' + Math.random().toString(36).slice(2) + '_' + Date.now();
           const script = document.createElement('script');
@@ -1611,7 +1743,7 @@
             settled = true;
             cleanup();
             resolve(null);
-          }, 16000);
+          }, 20000);
 
           window[cbName] = function (resp) {
             if (settled) return;
@@ -1634,7 +1766,8 @@
           };
 
           const cacheBust = forceRefresh ? Date.now() : Math.floor(Date.now() / 15000);
-          script.src = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=responseHandler:${cbName}&gid=${gid}&_t=${cacheBust}`;
+          const tqPart = tq ? `&tq=${encodeURIComponent(tq)}` : '';
+          script.src = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=responseHandler:${cbName}&gid=${gid}${tqPart}&_t=${cacheBust}`;
           document.head.appendChild(script);
         });
       }
@@ -1689,6 +1822,22 @@
             }
           } else {
             btn.className += 'font-bold text-slate-700 hover:bg-white';
+          }
+          const iconEl = btn.querySelector('i');
+          const iconBase = {
+            BHS: 'fa-solid fa-bolt mr-1',
+            YUELI: 'fa-solid fa-gears mr-1',
+            ISOWA: 'fa-solid fa-industry mr-1',
+            ALL: 'fa-solid fa-layer-group mr-1'
+          }[m] || '';
+          const iconInactiveColor = {
+            BHS: 'text-orange-500',
+            YUELI: 'text-emerald-600',
+            ISOWA: 'text-violet-600',
+            ALL: 'text-indigo-600'
+          }[m] || '';
+          if (iconEl && iconBase) {
+            iconEl.className = `${iconBase} ${active ? 'text-white' : iconInactiveColor}`;
           }
         });
       }
@@ -3780,88 +3929,8 @@
         window.ActionToast?.info('ล้างตัวกรองแล้ว', `แสดงข้อมูลพนักงาน ${rstLabel} ทั้งหมด`, 2200);
       };
 
-      window.refreshOtFromSheet = async function (showToast = false) {
-        const icon = document.getElementById('ot-refresh-icon');
-        if (icon) icon.classList.add('fa-spin');
-
-        window.LiveSyncSplash?.setStatus('กำลังดึงข้อมูล OT พนักงาน (BHS, YUELI & ISOWA) และบันทึกเวลาทำงานจาก Google Sheet...');
-        const [bhsTable, yueliTable, isowaTable, attTable, empTable] = await Promise.all([
-          fetchOtGvizLive(OT_SHEETS.BHS.gid, true),
-          fetchOtGvizLive(OT_SHEETS.YUELI.gid, true),
-          fetchOtGvizLive(OT_SHEETS.ISOWA.gid, true),
-          fetchOtGvizLive('601122949', true).catch(() => null),
-          fetchOtGvizLive('1576782639', true).catch(() => null)
-        ]);
-        const attRes = attTable ? parseAttendanceGvizTable(attTable) : null;
-        const empRes = empTable ? parseEmployeesGvizTable(empTable) : null;
-
-        const liveEmps = (empRes && empRes.success && Array.isArray(empRes.employees) && empRes.employees.length > 0)
-          ? empRes.employees
-          : loadEmployeesFromStore();
-
-        const combined = [];
-        const loadedTabs = [];
-
-        if (bhsTable) {
-          combined.push(...parseOtTable(bhsTable, 'BHS'));
-          loadedTabs.push('OT BHS');
-        }
-        if (yueliTable) {
-          combined.push(...parseOtTable(yueliTable, 'YUELI'));
-          loadedTabs.push('OT YUELI');
-        }
-        if (isowaTable) {
-          combined.push(...parseOtTable(isowaTable, 'ISOWA'));
-          loadedTabs.push('OT ISOWA');
-        }
-
-        let synthCount = 0;
-        let synthAddedRows = [];
-        if (combined.length > 0) {
-          if (attRes && attRes.ok) {
-            const synth = synthesizeZeroOtEarlyOutRecords(combined, attRes, liveEmps);
-            if (synth.addedCount > 0) {
-              synthAddedRows = synth.addedRows;
-              combined.push(...synthAddedRows);
-              synthCount = synth.addedCount;
-              loadedTabs.push('Attendance');
-            }
-          }
-          combined.sort((a, b) => (b.sortDateKey - a.sortDateKey) || a.otName.localeCompare(b.otName, 'th'));
-          rawRecords = combined;
-          try {
-            localStorage.setItem(OT_CACHE_KEY, JSON.stringify({
-              ts: Date.now(),
-              tables: { BHS: bhsTable, YUELI: yueliTable, ISOWA: isowaTable },
-              synthRows: synthAddedRows
-            }));
-          } catch (e) {}
-          document.getElementById('ot-sync-status-badge').innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span><span>Google Sheet: ${loadedTabs.join(' + ')} (สด)</span>`;
-          document.getElementById('ot-last-sync-text').textContent = `อัปเดตล่าสุด: ${new Date().toLocaleTimeString('th-TH')}${synthCount > 0 ? ` • รวมออกโอ 0 ชม. (${synthCount} วัน)` : ''}`;
-          if (showToast) {
-            window.ActionToast?.success('ดึงข้อมูล OT ล่าสุดสำเร็จ', `โหลดข้อมูล ${rawRecords.length.toLocaleString('th-TH')} รายการ (${loadedTabs.join(' + ')}${synthCount > 0 ? ` • พบออกโอ 0 ชม. ${synthCount} วัน` : ''})`);
-          }
-        } else {
-          try {
-            const cached = JSON.parse(localStorage.getItem(OT_CACHE_KEY) || 'null');
-            const fallback = [];
-            if (cached?.tables?.BHS) fallback.push(...parseOtTable(cached.tables.BHS, 'BHS'));
-            if (cached?.tables?.YUELI) fallback.push(...parseOtTable(cached.tables.YUELI, 'YUELI'));
-            if (cached?.tables?.ISOWA) fallback.push(...parseOtTable(cached.tables.ISOWA, 'ISOWA'));
-            if (fallback.length) {
-              if (Array.isArray(cached?.synthRows) && cached.synthRows.length > 0) {
-                fallback.push(...cached.synthRows);
-              }
-              fallback.sort((a, b) => (b.sortDateKey - a.sortDateKey) || a.otName.localeCompare(b.otName, 'th'));
-              rawRecords = fallback;
-              document.getElementById('ot-sync-status-badge').innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span><span>Offline Cache (OT BHS, YUELI & ISOWA)</span>`;
-            }
-          } catch (e) {}
-          if (showToast) {
-            window.ActionToast?.warning('เชื่อมต่อ Google Sheet ไม่สำเร็จ', 'แสดงข้อมูลแคชล่าสุดแทน');
-          }
-        }
-
+      function applyLoadedOtState(records, liveEmps) {
+        rawRecords = records;
         const entryMap = new Map();
         for (const r of rawRecords) {
           if (!entryMap.has(r.otName)) {
@@ -3873,9 +3942,113 @@
         buildEmployeeDirectory(allOtEntries, liveEmps);
         populateSelectors();
         renderAll();
+      }
+
+      window.refreshOtFromSheet = async function (showToast = false) {
+        const icon = document.getElementById('ot-refresh-icon');
+        if (icon) icon.classList.add('fa-spin');
+
+        window.LiveSyncSplash?.setStatus('กำลังดึงข้อมูล OT พนักงาน (BHS, YUELI & ISOWA) จาก Google Sheet...');
+        const bhsPromise = fetchOtGvizLive(OT_SHEETS.BHS.gid, true);
+        const yueliPromise = fetchOtGvizLive(OT_SHEETS.YUELI.gid, true);
+        const isowaPromise = fetchOtGvizLive(OT_SHEETS.ISOWA.gid, true);
+        const empPromise = fetchOtGvizLive('1576782639', true).catch(() => null);
+        const attPromise = fetchOtGvizLive('601122949', true, "select A,B,E,F,H,I,J,L where H='มา' or H='มาสาย'").catch(() => null);
+
+        // Stage 1: render immediately as soon as OT sheets + employee directory arrive
+        const [bhsTable, yueliTable, isowaTable, empTable] = await Promise.all([
+          bhsPromise,
+          yueliPromise,
+          isowaPromise,
+          empPromise
+        ]);
+        const empRes = empTable ? parseEmployeesGvizTable(empTable) : null;
+        const liveEmps = (empRes && empRes.success && Array.isArray(empRes.employees) && empRes.employees.length > 0)
+          ? empRes.employees
+          : loadEmployeesFromStore();
+
+        const otOnlyRecords = [];
+        const loadedTabs = [];
+        if (bhsTable) {
+          otOnlyRecords.push(...parseOtTable(bhsTable, 'BHS'));
+          loadedTabs.push('OT BHS');
+        }
+        if (yueliTable) {
+          otOnlyRecords.push(...parseOtTable(yueliTable, 'YUELI'));
+          loadedTabs.push('OT YUELI');
+        }
+        if (isowaTable) {
+          otOnlyRecords.push(...parseOtTable(isowaTable, 'ISOWA'));
+          loadedTabs.push('OT ISOWA');
+        }
+
+        if (otOnlyRecords.length > 0) {
+          otOnlyRecords.sort((a, b) => (b.sortDateKey - a.sortDateKey) || a.otName.localeCompare(b.otName, 'th'));
+          const hadWarmRecords = rawRecords.length > 0;
+          if (!hadWarmRecords) {
+            applyLoadedOtState(otOnlyRecords, liveEmps);
+            document.getElementById('ot-sync-status-badge').innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span><span>Google Sheet: ${loadedTabs.join(' + ')} (กำลังเทียบ Attendance...)</span>`;
+            document.getElementById('ot-last-sync-text').textContent = `อัปเดต OT: ${new Date().toLocaleTimeString('th-TH')} • กำลังตรวจสอบออกโอ 0 ชม....`;
+            window.LiveSyncSplash?.complete('อัปเดตข้อมูล OT พนักงาน (BHS, YUELI & ISOWA) ล่าสุดแล้ว');
+          }
+
+          // Stage 2: refine with Attendance (0-hr early-out synthesis) & cache packed snapshot in IndexedDB
+          const attTable = await attPromise;
+          const attRes = attTable ? parseAttendanceGvizTable(attTable) : null;
+          let finalRecords = otOnlyRecords;
+          let synthCount = 0;
+
+          if (attRes && attRes.ok) {
+            const synth = synthesizeZeroOtEarlyOutRecords(otOnlyRecords, attRes, liveEmps);
+            if (synth.addedCount > 0) {
+              synthCount = synth.addedCount;
+              loadedTabs.push('Attendance');
+              finalRecords = otOnlyRecords.concat(synth.addedRows);
+              finalRecords.sort((a, b) => (b.sortDateKey - a.sortDateKey) || a.otName.localeCompare(b.otName, 'th'));
+              applyLoadedOtState(finalRecords, liveEmps);
+            } else {
+              loadedTabs.push('Attendance');
+              if (hadWarmRecords) applyLoadedOtState(finalRecords, liveEmps);
+            }
+          } else if (hadWarmRecords) {
+            applyLoadedOtState(finalRecords, liveEmps);
+          }
+
+          document.getElementById('ot-sync-status-badge').innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span><span>Google Sheet: ${loadedTabs.join(' + ')} (สด)</span>`;
+          document.getElementById('ot-last-sync-text').textContent = `อัปเดตล่าสุด: ${new Date().toLocaleTimeString('th-TH')}${synthCount > 0 ? ` • รวมออกโอ 0 ชม. (${synthCount} วัน)` : ''}`;
+
+          otCacheDb.saveSnapshot({
+            ts: Date.now(),
+            records: finalRecords,
+            employees: liveEmps,
+            loadedTabs,
+            synthCount
+          }).then(ok => {
+            if (document.body) document.body.dataset.otCacheSaved = ok ? `yes:${finalRecords.length}` : 'no';
+          }).catch(() => {});
+
+          if (showToast) {
+            window.ActionToast?.success('ดึงข้อมูล OT ล่าสุดสำเร็จ', `โหลดข้อมูล ${finalRecords.length.toLocaleString('th-TH')} รายการ (${loadedTabs.join(' + ')}${synthCount > 0 ? ` • พบออกโอ 0 ชม. ${synthCount} วัน` : ''})`);
+          }
+        } else {
+          let usedCache = rawRecords.length > 0;
+          if (!usedCache) {
+            const snap = await otCacheDb.getSnapshot();
+            if (snap && Array.isArray(snap.records) && snap.records.length > 0) {
+              applyLoadedOtState(snap.records, snap.employees || liveEmps);
+              usedCache = true;
+            }
+          }
+          if (usedCache) {
+            document.getElementById('ot-sync-status-badge').innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span><span>Offline Cache (OT BHS, YUELI & ISOWA)</span>`;
+          }
+          if (showToast) {
+            window.ActionToast?.warning('เชื่อมต่อ Google Sheet ไม่สำเร็จ', usedCache ? 'แสดงข้อมูลแคชล่าสุดแทน' : 'ไม่พบข้อมูลแคชในเครื่อง');
+          }
+          window.LiveSyncSplash?.complete(usedCache ? 'แสดงข้อมูลจากแคชล่าสุดแล้ว' : 'ไม่สามารถเชื่อมต่อ Google Sheet ได้');
+        }
 
         if (icon) icon.classList.remove('fa-spin');
-        window.LiveSyncSplash?.complete('อัปเดตข้อมูล OT พนักงาน (BHS, YUELI & ISOWA) ล่าสุดแล้ว');
       };
 
       window.exportOtExcel = function () {
@@ -3943,16 +4116,21 @@
       });
 
       document.addEventListener('DOMContentLoaded', async () => {
-        await refreshOtFromSheet(false);
-
-        if (!liveSyncStarted && typeof GoogleSheetSync !== 'undefined' && GoogleSheetSync.startLiveSync) {
-          liveSyncStarted = true;
-          GoogleSheetSync.startLiveSync(() => {
-            buildEmployeeDirectory(allOtEntries);
-            populateSelectors();
-            renderAll();
-          }, 30000);
+        const tCacheStart = performance.now();
+        const cachedSnap = await otCacheDb.getSnapshot();
+        const cacheReadMs = Math.round(performance.now() - tCacheStart);
+        if (cachedSnap && Array.isArray(cachedSnap.records) && cachedSnap.records.length > 0) {
+          applyLoadedOtState(cachedSnap.records, cachedSnap.employees || loadEmployeesFromStore());
+          const tsLabel = cachedSnap.ts ? new Date(cachedSnap.ts).toLocaleTimeString('th-TH') : '-';
+          const synthNote = cachedSnap.synthCount > 0 ? ` • รวมออกโอ 0 ชม. (${cachedSnap.synthCount} วัน)` : '';
+          document.getElementById('ot-sync-status-badge').innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span><span>แสดงผลจากแคช (กำลังซิงค์สด...)</span>`;
+          document.getElementById('ot-last-sync-text').textContent = `แคชล่าสุด: ${tsLabel}${synthNote}`;
+          if (document.body) document.body.dataset.otCacheStatus = `hit:${cachedSnap.records.length}:${cacheReadMs}ms`;
+          window.LiveSyncSplash?.complete('แสดงข้อมูลพร้อมใช้งานแล้ว (กำลังอัปเดตสดเบื้องหลัง...)');
+        } else {
+          if (document.body) document.body.dataset.otCacheStatus = `miss:${cacheReadMs}ms`;
         }
+        await refreshOtFromSheet(false);
       });
     })();
   </script>
