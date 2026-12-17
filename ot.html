@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>สรุปและจัดอันดับ OT พนักงาน (BHS / YUELI) | datamanbhs</title>
+  <title>สรุปและจัดอันดับ OT พนักงาน (BHS / YUELI / ISOWA) | datamanbhs</title>
 
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
@@ -82,7 +82,7 @@
               <span class="font-black text-slate-900 text-lg sm:text-xl tracking-tight">ระบบบันทึกประวัติและอายุงาน</span>
               <strong class="text-orange-600 text-xs px-2 py-0.5 rounded-full bg-orange-100 border border-orange-200">ฝ่ายผลิต</strong>
             </div>
-            <p class="text-xs text-slate-500 hidden sm:block">สรุป วิเคราะห์ และจัดอันดับการทำงานล่วงเวลา (OT) พนักงานเครื่อง BHS &amp; YUELI</p>
+            <p class="text-xs text-slate-500 hidden sm:block">สรุป วิเคราะห์ และจัดอันดับการทำงานล่วงเวลา (OT) พนักงานเครื่อง BHS, YUELI &amp; ISOWA</p>
           </div>
         </a>
 
@@ -161,11 +161,11 @@
             </span>
             <span id="ot-sync-status-badge" class="text-[11px] px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold flex items-center gap-1.5">
               <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-              <span>Google Sheet: OT BHS &amp; OT YUELI</span>
+              <span>Google Sheet: OT BHS, YUELI &amp; ISOWA</span>
             </span>
           </div>
           <p class="text-xs text-slate-500 mt-1 flex items-center flex-wrap gap-2">
-            <span>แหล่งข้อมูล: ชีต <strong id="ot-source-sheet-label" class="text-slate-700">OT BHS / OT YUELI</strong> (Live Sync)</span>
+            <span>แหล่งข้อมูล: ชีต <strong id="ot-source-sheet-label" class="text-slate-700">OT BHS / OT YUELI / OT ISOWA</strong> (Live Sync)</span>
             <span>&bull;</span>
             <span id="ot-records-summary" class="font-semibold text-slate-600">-</span>
             <span>&bull;</span>
@@ -214,8 +214,11 @@
               <button type="button" data-machine="YUELI" onclick="setOtMachine('YUELI')" class="ot-machine-pill px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer text-slate-700 hover:bg-white">
                 <i class="fa-solid fa-gears mr-1 text-emerald-600"></i>เครื่อง YUELI
               </button>
+              <button type="button" data-machine="ISOWA" onclick="setOtMachine('ISOWA')" class="ot-machine-pill px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer text-slate-700 hover:bg-white">
+                <i class="fa-solid fa-industry mr-1 text-violet-600"></i>เครื่อง ISOWA
+              </button>
               <button type="button" data-machine="ALL" onclick="setOtMachine('ALL')" class="ot-machine-pill px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer text-slate-700 hover:bg-white">
-                <i class="fa-solid fa-layer-group mr-1 text-indigo-600"></i>รวมทุกเครื่อง (BHS + YUELI)
+                <i class="fa-solid fa-layer-group mr-1 text-indigo-600"></i>รวมทุกเครื่อง (BHS + YUELI + ISOWA)
               </button>
             </div>
           </div>
@@ -832,14 +835,15 @@
       const SHEET_ID = '1viioRJ5I3BmqiD7KLwSG9_uNQ_9u_a8LYR-4GaPGuYI';
       const OT_SHEETS = {
         BHS:   { gid: '1047197033', label: 'เครื่อง BHS',   sheetTab: 'OT BHS' },
-        YUELI: { gid: '1157070942', label: 'เครื่อง YUELI', sheetTab: 'OT YUELI' }
+        YUELI: { gid: '1157070942', label: 'เครื่อง YUELI', sheetTab: 'OT YUELI' },
+        ISOWA: { gid: '787828420',  label: 'เครื่อง ISOWA', sheetTab: 'OT ISOWA' }
       };
       const OT_CACHE_KEY = 'pd_ot_multi_raw_cache_v1';
       const HIDDEN_EMP_KEY = 'pd_ot_hidden_employees_v1';
 
       const urlParams = new URLSearchParams(window.location.search);
       const paramMachine = String(urlParams.get('machine') || '').toUpperCase();
-      let currentOtMachine = ['BHS', 'YUELI', 'ALL'].includes(paramMachine) ? paramMachine : 'BHS';
+      let currentOtMachine = ['BHS', 'YUELI', 'ISOWA', 'ALL'].includes(paramMachine) ? paramMachine : 'BHS';
 
       const THAI_MONTH_FULL = {
         1: 'มกราคม', 2: 'กุมภาพันธ์', 3: 'มีนาคม', 4: 'เมษายน',
@@ -972,6 +976,9 @@
         const m = String(machine || 'BHS').toUpperCase();
         if (m === 'YUELI') {
           return `<span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 border border-emerald-300 text-[10px] font-black">YUELI</span>`;
+        }
+        if (m === 'ISOWA') {
+          return `<span class="px-2 py-0.5 rounded-md bg-violet-100 text-violet-800 border border-violet-300 text-[10px] font-black">ISOWA</span>`;
         }
         return `<span class="px-2 py-0.5 rounded-md bg-blue-100 text-blue-800 border border-blue-300 text-[10px] font-black">BHS</span>`;
       }
@@ -1296,7 +1303,7 @@
 
           const machine = String(emp.machine || '').trim().toUpperCase();
           const shiftGrp = String(emp.shift || '').trim().toUpperCase();
-          if ((machine !== 'BHS' && machine !== 'YUELI') || (shiftGrp !== 'A' && shiftGrp !== 'B')) continue;
+          if (!['BHS', 'YUELI', 'ISOWA'].includes(machine) || (shiftGrp !== 'A' && shiftGrp !== 'B')) continue;
 
           if (row.status !== 'present' && row.status !== 'late') continue;
           if ((parseFloat(row.days_count) || 1) < 1.0) continue;
@@ -1311,7 +1318,8 @@
 
           const peerKey = `${machine}_${shiftGrp}_${workDate}`;
           const peersOt = shiftDatePeerSets.get(peerKey)?.size || 0;
-          if (peersOt < 3) continue; // Whole shift had no OT on this day -> not early-out
+          const minPeers = machine === 'ISOWA' ? 2 : 3;
+          if (peersOt < minPeers) continue; // Whole shift had no OT on this day -> not early-out
 
           const remarks = String(row.remarks || '').trim();
           const clockMatch = remarks.match(/(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})?/);
@@ -1644,24 +1652,25 @@
         const countNote = document.getElementById('ot-machine-count-note');
 
         const machineTitle = currentOtMachine === 'ALL'
-          ? 'ทุกเครื่อง (BHS + YUELI)'
+          ? 'ทุกเครื่อง (BHS + YUELI + ISOWA)'
           : `เครื่อง ${currentOtMachine}`;
 
         if (headingEl) headingEl.textContent = `สรุปและจัดอันดับ OT พนักงาน${machineTitle}`;
         if (sourceEl) {
-          sourceEl.textContent = currentOtMachine === 'ALL' ? 'OT BHS + OT YUELI' : `OT ${currentOtMachine}`;
+          sourceEl.textContent = currentOtMachine === 'ALL' ? 'OT BHS + OT YUELI + OT ISOWA' : `OT ${currentOtMachine}`;
         }
         if (kpiEmpTitle) {
-          kpiEmpTitle.textContent = currentOtMachine === 'ALL' ? 'พนักงาน BHS+YUELI ที่แสดงผล' : `พนักงาน ${currentOtMachine} ที่แสดงผล`;
+          kpiEmpTitle.textContent = currentOtMachine === 'ALL' ? 'พนักงานทุกเครื่องที่แสดงผล' : `พนักงาน ${currentOtMachine} ที่แสดงผล`;
         }
         if (boardsHead) {
-          boardsHead.textContent = `จัดอันดับพนักงาน ${currentOtMachine === 'ALL' ? 'BHS + YUELI' : currentOtMachine} แยกตามประเภท (คลิกรายชื่อเพื่อเด้งป๊อปอัพ & ดูข้อมูลต่อด้านล่าง)`;
+          boardsHead.textContent = `จัดอันดับพนักงาน ${currentOtMachine === 'ALL' ? 'BHS + YUELI + ISOWA' : currentOtMachine} แยกตามประเภท (คลิกรายชื่อเพื่อเด้งป๊อปอัพ & ดูข้อมูลต่อด้านล่าง)`;
         }
 
         const bhsCnt = allOtEntries.filter(e => e.machine === 'BHS').length;
         const yueliCnt = allOtEntries.filter(e => e.machine === 'YUELI').length;
+        const isowaCnt = allOtEntries.filter(e => e.machine === 'ISOWA').length;
         if (countNote) {
-          countNote.textContent = `BHS: ${bhsCnt} คน • YUELI: ${yueliCnt} คน`;
+          countNote.textContent = `BHS: ${bhsCnt} คน • YUELI: ${yueliCnt} คน • ISOWA: ${isowaCnt} คน`;
         }
 
         document.querySelectorAll('.ot-machine-pill').forEach(btn => {
@@ -1671,6 +1680,8 @@
           if (active) {
             if (m === 'YUELI') {
               btn.className += 'font-black bg-emerald-600 text-white shadow-xs';
+            } else if (m === 'ISOWA') {
+              btn.className += 'font-black bg-violet-600 text-white shadow-xs';
             } else if (m === 'ALL') {
               btn.className += 'font-black bg-indigo-600 text-white shadow-xs';
             } else {
@@ -1683,14 +1694,14 @@
       }
 
       window.setOtMachine = function (machineKey) {
-        const next = ['BHS', 'YUELI', 'ALL'].includes(machineKey) ? machineKey : 'BHS';
+        const next = ['BHS', 'YUELI', 'ISOWA', 'ALL'].includes(machineKey) ? machineKey : 'BHS';
         if (currentOtMachine === next) return;
         currentOtMachine = next;
         updateMachineUiChrome();
         populateSelectors();
         dailyRowLimit = 100;
         renderAll();
-        const label = next === 'ALL' ? 'ทุกเครื่อง (BHS + YUELI)' : `เครื่อง ${next}`;
+        const label = next === 'ALL' ? 'ทุกเครื่อง (BHS + YUELI + ISOWA)' : `เครื่อง ${next}`;
         window.ActionToast?.info('สลับเครื่องจักรแล้ว', label, 2000);
       };
 
@@ -2156,7 +2167,7 @@
             const sorted = [...statsForMonth].sort((a, b) => b.totalOt - a.totalOt);
             const labels = sorted.map(s => s.profile.nickname ? `${s.profile.shortName} (${s.profile.nickname})` : s.profile.shortName);
 
-            const machineChartTitle = filters.machine === 'ALL' ? 'BHS + YUELI' : `เครื่อง ${filters.machine}`;
+            const machineChartTitle = filters.machine === 'ALL' ? 'BHS + YUELI + ISOWA' : `เครื่อง ${filters.machine}`;
             lastLeftChartConfig = {
               titleText: `เปรียบเทียบชั่วโมง OT รายบุคคล (${machineChartTitle})`,
               subtitleText: document.getElementById('ot-period-badge')?.textContent || '',
@@ -2356,7 +2367,7 @@
           const yearlyExtra = monthlySeries.reduce((s, d) => s + d.extraCount, 0);
           const mCountRight = monthlySeries.length;
 
-          const rightMachineLabel = filters.machine === 'ALL' ? 'BHS + YUELI' : filters.machine;
+          const rightMachineLabel = filters.machine === 'ALL' ? 'BHS + YUELI + ISOWA' : filters.machine;
           lastRightChartConfig = {
             titleText: 'แนวโน้ม OT รายเดือน (ชั่วโมง OT เทียบ ออกโอ & เข้าทำโอเพิ่ม)',
             subtitleText: (filters.employee === 'ALL' ? `ภาพรวมพนักงาน ${rightMachineLabel} ที่แสดงผล` : stripThaiTitle(filters.employee)) + ' พร้อมแท่งรวมทั้งปี',
@@ -2720,7 +2731,7 @@
           : `เดือน ${THAI_MONTH_FULL[filters.month] || ''} 2569`;
         const empLabel = filters.employee === 'ALL' ? 'ทุกคน' : stripThaiTitle(filters.employee);
         const shiftLabel = filters.shift === 'ALL' ? '' : ` • กะ ${filters.shift}`;
-        const mLabel = filters.machine === 'ALL' ? 'ทุกเครื่อง (BHS+YUELI)' : filters.machine;
+        const mLabel = filters.machine === 'ALL' ? 'ทุกเครื่อง (BHS+YUELI+ISOWA)' : filters.machine;
         document.getElementById('ot-period-badge').textContent = `${mLabel} • ${periodLabel}${shiftLabel} • ${empLabel}`;
 
         const monthShiftRecords = rawRecords.filter(r => {
@@ -3765,17 +3776,19 @@
         if (s2) s2.value = '';
         dailyRowLimit = 100;
         renderAll();
-        window.ActionToast?.info('ล้างตัวกรองแล้ว', 'แสดงข้อมูลพนักงาน BHS ทั้งหมด', 2200);
+        const rstLabel = currentOtMachine === 'ALL' ? 'ทุกเครื่อง' : currentOtMachine;
+        window.ActionToast?.info('ล้างตัวกรองแล้ว', `แสดงข้อมูลพนักงาน ${rstLabel} ทั้งหมด`, 2200);
       };
 
       window.refreshOtFromSheet = async function (showToast = false) {
         const icon = document.getElementById('ot-refresh-icon');
         if (icon) icon.classList.add('fa-spin');
 
-        window.LiveSyncSplash?.setStatus('กำลังดึงข้อมูล OT พนักงาน (BHS & YUELI) และบันทึกเวลาทำงานจาก Google Sheet...');
-        const [bhsTable, yueliTable, attTable, empTable] = await Promise.all([
+        window.LiveSyncSplash?.setStatus('กำลังดึงข้อมูล OT พนักงาน (BHS, YUELI & ISOWA) และบันทึกเวลาทำงานจาก Google Sheet...');
+        const [bhsTable, yueliTable, isowaTable, attTable, empTable] = await Promise.all([
           fetchOtGvizLive(OT_SHEETS.BHS.gid, true),
           fetchOtGvizLive(OT_SHEETS.YUELI.gid, true),
+          fetchOtGvizLive(OT_SHEETS.ISOWA.gid, true),
           fetchOtGvizLive('601122949', true).catch(() => null),
           fetchOtGvizLive('1576782639', true).catch(() => null)
         ]);
@@ -3797,6 +3810,10 @@
           combined.push(...parseOtTable(yueliTable, 'YUELI'));
           loadedTabs.push('OT YUELI');
         }
+        if (isowaTable) {
+          combined.push(...parseOtTable(isowaTable, 'ISOWA'));
+          loadedTabs.push('OT ISOWA');
+        }
 
         let synthCount = 0;
         let synthAddedRows = [];
@@ -3815,7 +3832,7 @@
           try {
             localStorage.setItem(OT_CACHE_KEY, JSON.stringify({
               ts: Date.now(),
-              tables: { BHS: bhsTable, YUELI: yueliTable },
+              tables: { BHS: bhsTable, YUELI: yueliTable, ISOWA: isowaTable },
               synthRows: synthAddedRows
             }));
           } catch (e) {}
@@ -3830,13 +3847,14 @@
             const fallback = [];
             if (cached?.tables?.BHS) fallback.push(...parseOtTable(cached.tables.BHS, 'BHS'));
             if (cached?.tables?.YUELI) fallback.push(...parseOtTable(cached.tables.YUELI, 'YUELI'));
+            if (cached?.tables?.ISOWA) fallback.push(...parseOtTable(cached.tables.ISOWA, 'ISOWA'));
             if (fallback.length) {
               if (Array.isArray(cached?.synthRows) && cached.synthRows.length > 0) {
                 fallback.push(...cached.synthRows);
               }
               fallback.sort((a, b) => (b.sortDateKey - a.sortDateKey) || a.otName.localeCompare(b.otName, 'th'));
               rawRecords = fallback;
-              document.getElementById('ot-sync-status-badge').innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span><span>Offline Cache (OT BHS & YUELI)</span>`;
+              document.getElementById('ot-sync-status-badge').innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span><span>Offline Cache (OT BHS, YUELI & ISOWA)</span>`;
             }
           } catch (e) {}
           if (showToast) {
@@ -3857,7 +3875,7 @@
         renderAll();
 
         if (icon) icon.classList.remove('fa-spin');
-        window.LiveSyncSplash?.complete('อัปเดตข้อมูล OT พนักงาน (BHS & YUELI) ล่าสุดแล้ว');
+        window.LiveSyncSplash?.complete('อัปเดตข้อมูล OT พนักงาน (BHS, YUELI & ISOWA) ล่าสุดแล้ว');
       };
 
       window.exportOtExcel = function () {
