@@ -139,8 +139,204 @@
   <!-- Main Content -->
   <main class="flex-1 max-w-[1680px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
 
+    <!-- Sub-Page Switcher: ทะเบียนพนักงาน vs ประวัติการลงโทษ & ใบเตือน -->
+    <div id="employees-subpage-tabs" class="bg-white rounded-2xl border border-slate-200 shadow-xs p-2 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" id="tab-btn-registry" onclick="switchEmployeesSubpage('registry')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-black transition flex items-center gap-2 bg-orange-600 text-white shadow-xs cursor-pointer">
+          <i class="fa-solid fa-users"></i>
+          <span>ทะเบียนพนักงานทั้งหมด</span>
+          <span id="tab-registry-count-badge" class="px-2 py-0.5 rounded-full text-[11px] font-black bg-white/25 text-white">0 คน</span>
+        </button>
+        <button type="button" id="tab-btn-discipline" onclick="switchEmployeesSubpage('discipline')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 text-slate-700 hover:bg-rose-50 hover:text-rose-700 cursor-pointer">
+          <i class="fa-solid fa-triangle-exclamation text-rose-500"></i>
+          <span>ประวัติการลงโทษ &amp; ใบเตือน</span>
+          <span id="discipline-tab-badge" class="px-2 py-0.5 rounded-full text-[11px] font-black bg-rose-100 text-rose-700 border border-rose-200">0 รายการ</span>
+        </button>
+      </div>
+      <div class="flex items-center gap-2 text-[11px] text-slate-500 font-medium px-2">
+        <i class="fa-solid fa-shield-halved text-amber-500"></i>
+        <span>บันทึกใบเตือนแยกหน้าชัดเจน &bull; เชื่อมโยงข้อมูลกับบัตรพนักงานอัตโนมัติ</span>
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- SUB-PAGE 2: ประวัติการลงโทษ & ใบเตือน     -->
+    <!-- ========================================== -->
+    <section id="discipline-subpage-section" class="hidden space-y-5">
+      <!-- Action Header -->
+      <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div class="flex items-start sm:items-center gap-3.5">
+            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-rose-500 to-amber-600 text-white flex items-center justify-center text-xl shadow-md shrink-0">
+              <i class="fa-solid fa-file-circle-exclamation"></i>
+            </div>
+            <div>
+              <h1 class="text-xl sm:text-2xl font-black text-slate-900 flex items-center gap-2 flex-wrap">
+                <span>ประวัติการลงโทษทางวินัย &amp; ใบเตือนพนักงาน</span>
+                <span id="disc-sheet-sync-badge" class="text-[11px] px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 font-bold inline-flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+                  <span>Google Sheet: Disciplinary</span>
+                </span>
+              </h1>
+              <p class="text-xs text-slate-500 mt-0.5">บันทึกและติดตามหนังสือตักเตือน การลงโทษ และอายุผลบังคับใช้ 1 ปีนับจากวันออกเอกสาร (ซิงค์ชีต Disciplinary)</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button type="button" onclick="openDisciplineFormModal()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black shadow-xs transition flex items-center gap-1.5 cursor-pointer">
+              <i class="fa-solid fa-plus"></i>
+              <span>+ บันทึกใบเตือน / ลงโทษใหม่</span>
+            </button>
+            <button type="button" onclick="refreshDisciplinaryFromSheet(true)" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold shadow-xs transition flex items-center gap-1.5 cursor-pointer" title="ดึงข้อมูลล่าสุดจากแท็บ Disciplinary">
+              <i id="disc-sync-icon" class="fa-solid fa-arrows-rotate"></i>
+              <span>ซิงค์ชีตใบเตือน</span>
+            </button>
+            <button type="button" onclick="pushAllDisciplinaryToSheet()" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs transition flex items-center gap-1.5 cursor-pointer" title="ส่งข้อมูลใบเตือนทั้งหมดขึ้นแท็บ Disciplinary ใน Google Sheet">
+              <i class="fa-solid fa-cloud-arrow-up"></i>
+              <span>ส่งทั้งหมดขึ้น Sheet</span>
+            </button>
+            <a href="https://docs.google.com/spreadsheets/d/1viioRJ5I3BmqiD7KLwSG9_uNQ_9u_a8LYR-4GaPGuYI/edit#gid=1867848172" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-bold shadow-2xs transition flex items-center gap-1.5 cursor-pointer" title="เปิดดูแท็บ Disciplinary ใน Google Sheet">
+              <i class="fa-solid fa-table"></i>
+              <span>เปิดชีต Google Sheet</span>
+              <i class="fa-solid fa-arrow-up-right-from-square text-[10px] text-emerald-600"></i>
+            </a>
+            <button type="button" onclick="exportDisciplineCsv()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition flex items-center gap-1.5 cursor-pointer">
+              <i class="fa-solid fa-file-csv"></i>
+              <span>Export CSV</span>
+            </button>
+            <button type="button" onclick="switchEmployeesSubpage('registry')" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+              <i class="fa-solid fa-arrow-left"></i>
+              <span>กลับหน้ารายชื่อพนักงาน</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5 KPI Cards -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 flex items-center justify-between gap-3">
+          <div>
+            <p class="text-xs font-bold text-slate-500">บันทึกทั้งหมด</p>
+            <p class="text-2xl font-black text-slate-900 mt-1" id="disc-kpi-total">0</p>
+            <p class="text-[11px] font-semibold text-slate-500 mt-0.5" id="disc-kpi-emp-count">จากพนักงาน 0 คน</p>
+          </div>
+          <div class="w-11 h-11 rounded-2xl bg-slate-100 text-slate-700 flex items-center justify-center text-lg shrink-0">
+            <i class="fa-solid fa-folder-open"></i>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-sky-200 shadow-xs p-4 flex items-center justify-between gap-3">
+          <div>
+            <p class="text-xs font-bold text-sky-700">ใบบันทึกพฤติกรรม</p>
+            <p class="text-2xl font-black text-sky-900 mt-1" id="disc-kpi-behavior">0</p>
+            <p class="text-[11px] font-semibold text-sky-600 mt-0.5">บันทึกพฤติกรรม / ตักเตือนเบื้องต้น</p>
+          </div>
+          <div class="w-11 h-11 rounded-2xl bg-sky-100 text-sky-600 flex items-center justify-center text-lg shrink-0">
+            <i class="fa-solid fa-clipboard-list"></i>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-amber-200 shadow-xs p-4 flex items-center justify-between gap-3">
+          <div>
+            <p class="text-xs font-bold text-amber-700">ตักเตือนด้วยวาจา</p>
+            <p class="text-2xl font-black text-amber-900 mt-1" id="disc-kpi-verbal">0</p>
+            <p class="text-[11px] font-semibold text-amber-600 mt-0.5">ระดับเริ่มต้น</p>
+          </div>
+          <div class="w-11 h-11 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-lg shrink-0">
+            <i class="fa-solid fa-comment-dots"></i>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-orange-200 shadow-xs p-4 flex items-center justify-between gap-3">
+          <div>
+            <p class="text-xs font-bold text-orange-700">หนังสือตักเตือน / ใบเตือน</p>
+            <p class="text-2xl font-black text-orange-900 mt-1" id="disc-kpi-written">0</p>
+            <p class="text-[11px] font-semibold text-orange-600 mt-0.5">ครั้งที่ 1 และ ครั้งที่ 2</p>
+          </div>
+          <div class="w-11 h-11 rounded-2xl bg-orange-100 text-orange-600 flex items-center justify-center text-lg shrink-0">
+            <i class="fa-solid fa-file-signature"></i>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-rose-200 shadow-xs p-4 flex items-center justify-between gap-3">
+          <div>
+            <p class="text-xs font-bold text-rose-700">พักงาน / พ้นสภาพ</p>
+            <p class="text-2xl font-black text-rose-900 mt-1" id="disc-kpi-severe">0</p>
+            <p class="text-[11px] font-semibold text-rose-600 mt-0.5">โทษระดับรุนแรง</p>
+          </div>
+          <div class="w-11 h-11 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-lg shrink-0">
+            <i class="fa-solid fa-gavel"></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filter & Search Bar -->
+      <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-4 space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 items-end">
+          <div class="lg:col-span-3">
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">
+              <i class="fa-solid fa-magnifying-glass text-rose-500 mr-1"></i> ค้นหา (ชื่อ / รหัส / เลขที่ใบเตือน / รายละเอียด)
+            </label>
+            <input type="text" id="disc-filter-search" oninput="renderDisciplineSection()" placeholder="พิมพ์คำค้นหา..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500">
+          </div>
+          <div class="lg:col-span-2">
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">พนักงาน:</label>
+            <select id="disc-filter-emp" onchange="renderDisciplineSection()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500">
+              <option value="">พนักงานทั้งหมด</option>
+            </select>
+          </div>
+          <div class="lg:col-span-1">
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">เครื่อง:</label>
+            <select id="disc-filter-machine" onchange="renderDisciplineSection()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-2 py-1.5 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500">
+              <option value="">ทั้งหมด</option>
+              <option value="BHS">BHS</option>
+              <option value="YUELI">YUELI</option>
+              <option value="ISOWA">ISOWA</option>
+            </select>
+          </div>
+          <div class="lg:col-span-2">
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">ระดับโทษ:</label>
+            <select id="disc-filter-level" onchange="renderDisciplineSection()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500">
+              <option value="">ทุกระดับ</option>
+              <option value="behavior_note">ใบบันทึกพฤติกรรม</option>
+              <option value="verbal">ตักเตือนด้วยวาจา</option>
+              <option value="written_1">หนังสือตักเตือน ครั้งที่ 1</option>
+              <option value="written_2">หนังสือตักเตือน ครั้งที่ 2 (ขั้นสุดท้าย)</option>
+              <option value="suspension">พักงาน</option>
+              <option value="termination">เลิกจ้าง</option>
+            </select>
+          </div>
+          <div class="lg:col-span-2">
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">หมวดความผิด:</label>
+            <select id="disc-filter-category" onchange="renderDisciplineSection()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500">
+              <option value="">ทุกหมวด</option>
+              <option value="ขาดงาน / มาสาย / ละทิ้งหน้าที่">ขาดงาน / มาสาย / ละทิ้งหน้าที่</option>
+              <option value="ความปลอดภัย (Safety / PPE)">ความปลอดภัย (Safety / PPE)</option>
+              <option value="คุณภาพงาน / เครื่องจักร / Waste">คุณภาพงาน / เครื่องจักร / Waste</option>
+              <option value="ระเบียบวินัย / ฝ่าฝืนคำสั่ง">ระเบียบวินัย / ฝ่าฝืนคำสั่ง</option>
+              <option value="อื่นๆ">อื่นๆ</option>
+            </select>
+          </div>
+          <div class="lg:col-span-1">
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">อายุ 1 ปี:</label>
+            <select id="disc-filter-validity" onchange="renderDisciplineSection()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-2 py-1.5 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500">
+              <option value="">ทั้งหมด</option>
+              <option value="active">ยังมีผล</option>
+              <option value="expired">ครบ 1 ปีแล้ว</option>
+            </select>
+          </div>
+          <div class="lg:col-span-1">
+            <button type="button" onclick="resetDisciplineFilters()" class="w-full p-2 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl text-xs font-bold border border-slate-300 transition cursor-pointer" title="ล้างตัวกรอง">
+              <i class="fa-solid fa-undo"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Per-Employee Warning Summary Strip -->
+        <div id="disc-emp-summary-strip" class="hidden pt-2.5 border-t border-slate-100"></div>
+      </div>
+
+      <!-- Records Table Container -->
+      <div id="disc-records-container"></div>
+    </section>
+
     <!-- Header & Controls -->
-    <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 space-y-4">
+    <div id="registry-header-card" class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 space-y-4">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 class="text-xl sm:text-2xl font-black text-slate-900 flex items-center gap-2">
@@ -176,7 +372,7 @@
           <button type="button" onclick="openAddEmployeeModal()" class="px-3.5 py-1.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold shadow-xs transition cursor-pointer">
             <i class="fa-solid fa-user-plus mr-1"></i> เพิ่มพนักงานใหม่
           </button>
-          <div class="bg-slate-100 p-1 rounded-2xl border border-slate-200 flex items-center gap-1 text-xs font-bold">
+          <div id="btn-view-mode-wrap" class="bg-slate-100 p-1 rounded-2xl border border-slate-200 flex items-center gap-1 text-xs font-bold">
             <button type="button" onclick="setViewMode('grid')" id="btn-view-grid" class="px-3 py-1.5 rounded-xl bg-white text-orange-600 shadow-2xs">
               <i class="fa-solid fa-table-cells-large mr-1"></i> การ์ด (Grid)
             </button>
@@ -376,9 +572,15 @@
             <span class="text-slate-400 font-semibold block">เบอร์โทรศัพท์:</span>
             <strong class="text-slate-800 text-sm" id="modal-phone">-</strong>
           </div>
-          <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
-            <span class="text-slate-400 font-semibold block">ประวัติการลงโทษทางวินัย:</span>
-            <strong class="text-emerald-700 text-sm" id="modal-penalty-count">0 ครั้ง (ปกติ)</strong>
+          <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
+            <span class="text-slate-400 font-semibold block">ประวัติการลงโทษทางวินัย / ใบเตือน:</span>
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <strong class="text-emerald-700 text-sm" id="modal-penalty-count">0 ครั้ง (ปกติ)</strong>
+              <button type="button" id="modal-btn-add-warning" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold transition cursor-pointer">
+                <i class="fa-solid fa-plus mr-0.5"></i> ออกใบเตือน
+              </button>
+            </div>
+            <div id="modal-penalty-preview-box" class="hidden pt-1.5 border-t border-slate-200 space-y-1.5"></div>
           </div>
         </div>
       </div>
@@ -822,9 +1024,180 @@
     </div>
   </div>
 
+  <!-- ========================================== -->
+  <!-- Modal: บันทึก / แก้ไขใบเตือน & การลงโทษ     -->
+  <!-- ========================================== -->
+  <div id="disciplineFormModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-2xl overflow-hidden animate-scaleIn max-h-[92vh] flex flex-col">
+      <div class="bg-gradient-to-r from-rose-600 to-amber-600 p-5 text-white flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center text-xl">
+            <i class="fa-solid fa-file-circle-exclamation"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-black" id="disc-form-modal-title">บันทึกใบเตือน / การลงโทษทางวินัย</h3>
+            <p class="text-xs text-rose-100">ข้อมูลจะเชื่อมโยงกับประวัติพนักงานและคำนวณอายุใบเตือน 1 ปีอัตโนมัติ</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeDisciplineFormModal()" class="text-white/80 hover:text-white p-1 text-xl cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form id="discipline-form" onsubmit="saveDisciplineRecord(event)" class="p-5 sm:p-6 overflow-y-auto space-y-4 flex-1 text-xs">
+        <input type="hidden" id="disc-form-id">
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="sm:col-span-2">
+            <label class="block font-bold text-slate-700 mb-1">พนักงานที่ถูกลงโทษ / รับใบเตือน <span class="text-rose-600">*</span></label>
+            <select id="disc-emp-code" required class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-slate-900 font-bold focus:outline-none focus:ring-2 focus:ring-rose-500">
+              <option value="">-- เลือกพนักงาน --</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">ระดับโทษ / ประเภทใบเตือน <span class="text-rose-600">*</span></label>
+            <select id="disc-level" required onchange="handleDisciplineLevelChange()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-slate-900 font-bold focus:outline-none focus:ring-2 focus:ring-rose-500">
+              <option value="behavior_note">ใบบันทึกพฤติกรรม</option>
+              <option value="verbal">ตักเตือนด้วยวาจา</option>
+              <option value="written_1" selected>หนังสือตักเตือน ครั้งที่ 1</option>
+              <option value="written_2">หนังสือตักเตือน ครั้งที่ 2 (ขั้นสุดท้าย)</option>
+              <option value="suspension">พักงาน</option>
+              <option value="termination">เลิกจ้าง / พ้นสภาพ</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">เลขที่เอกสาร / ใบเตือน</label>
+            <input type="text" id="disc-doc-no" placeholder="เช่น WL-2569-001" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-slate-900 font-mono font-bold focus:outline-none focus:ring-2 focus:ring-rose-500">
+          </div>
+
+          <div id="disc-suspension-days-wrap" class="hidden sm:col-span-2 bg-rose-50 border border-rose-200 rounded-xl p-3 flex items-center justify-between gap-3">
+            <label class="font-bold text-rose-900 flex items-center gap-1.5">
+              <i class="fa-solid fa-ban text-rose-600"></i> จำนวนวันพักงาน (วัน):
+            </label>
+            <input type="number" id="disc-suspension-days" min="1" max="30" value="3" class="w-28 bg-white border border-rose-300 rounded-xl px-3 py-1.5 text-center font-black text-rose-900 focus:outline-none focus:ring-2 focus:ring-rose-500">
+          </div>
+
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">วันที่เกิดเหตุ <span class="text-rose-600">*</span></label>
+            <input type="date" id="disc-incident-date" required class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-slate-900 font-bold focus:outline-none focus:ring-2 focus:ring-rose-500">
+          </div>
+
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">วันที่ออกใบเตือน <span class="text-rose-600">*</span></label>
+            <input type="date" id="disc-issued-date" required oninput="updateDisciplineExpiryHint()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-slate-900 font-bold focus:outline-none focus:ring-2 focus:ring-rose-500">
+            <p id="disc-expiry-hint" class="text-[10px] text-slate-500 font-semibold mt-1"></p>
+          </div>
+
+          <div class="sm:col-span-2">
+            <label class="block font-bold text-slate-700 mb-1">หมวดหมู่ความผิด <span class="text-rose-600">*</span></label>
+            <select id="disc-category" required class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-slate-900 font-bold focus:outline-none focus:ring-2 focus:ring-rose-500">
+              <option value="ขาดงาน / มาสาย / ละทิ้งหน้าที่">ขาดงาน / มาสาย / ละทิ้งหน้าที่</option>
+              <option value="ความปลอดภัย (Safety / PPE)">ความปลอดภัย (Safety / PPE)</option>
+              <option value="คุณภาพงาน / เครื่องจักร / Waste">คุณภาพงาน / เครื่องจักร / Waste</option>
+              <option value="ระเบียบวินัย / ฝ่าฝืนคำสั่ง">ระเบียบวินัย / ฝ่าฝืนคำสั่ง</option>
+              <option value="อื่นๆ">อื่นๆ</option>
+            </select>
+          </div>
+
+          <div class="sm:col-span-2">
+            <label class="block font-bold text-slate-700 mb-1">รายละเอียดความผิด / พฤติการณ์ <span class="text-rose-600">*</span></label>
+            <textarea id="disc-details" rows="3" required placeholder="ระบุเหตุการณ์ ลักษณะความผิด หรือข้อบังคับที่ฝ่าฝืนอย่างชัดเจน..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-rose-500"></textarea>
+          </div>
+
+          <div class="sm:col-span-2">
+            <label class="block font-bold text-slate-700 mb-1">แนวทางแก้ไข / หมายเหตุคำชี้แจงพนักงาน</label>
+            <input type="text" id="disc-action-note" placeholder="เช่น รับทราบและปรับปรุงภายใน 30 วัน / ห้ามทำซ้ำ" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500">
+          </div>
+
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">ผู้ออกใบเตือน / หัวหน้างาน</label>
+            <input type="text" id="disc-issuer" placeholder="เช่น หัวหน้าแผนก / หัวหน้ากะ" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-slate-900 font-bold focus:outline-none focus:ring-2 focus:ring-rose-500">
+          </div>
+
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">สถานะการลงนามรับทราบ</label>
+            <select id="disc-sign-status" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-slate-900 font-bold focus:outline-none focus:ring-2 focus:ring-rose-500">
+              <option value="signed">พนักงานเซ็นรับทราบแล้ว</option>
+              <option value="pending">รอพนักงานลงนาม</option>
+              <option value="refused">ปฏิเสธลงนาม (มีพยานรับรู้)</option>
+            </select>
+          </div>
+
+          <div class="sm:col-span-2 bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2">
+            <label class="block font-bold text-slate-700">
+              <i class="fa-solid fa-paperclip text-rose-500 mr-1"></i> แนบรูปใบเตือน / เอกสาร (ถ้ามี)
+            </label>
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="cursor-pointer px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-[11px] inline-flex items-center gap-1.5">
+                <i class="fa-solid fa-image"></i> เลือกรูปเอกสารจากเครื่อง
+                <input type="file" id="disc-attachment-file" accept="image/*" class="hidden" onchange="handleDisciplineFileSelect(event)">
+              </label>
+              <input type="text" id="disc-attachment-url" placeholder="หรือวางลิงก์รูป/เอกสาร (Google Drive / URL)" oninput="updateDisciplineAttachmentPreview(this.value)" class="flex-1 min-w-[200px] bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-500">
+              <button type="button" onclick="clearDisciplineAttachment()" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-700 border border-slate-300 text-[11px] font-bold cursor-pointer">
+                <i class="fa-solid fa-xmark"></i> ล้างรูป
+              </button>
+            </div>
+            <div id="disc-attachment-preview-wrap" class="hidden pt-1">
+              <img id="disc-attachment-preview" src="" alt="เอกสารแนบ" class="max-h-40 rounded-xl border border-slate-300 shadow-xs object-contain bg-white">
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-200 flex justify-end gap-2">
+          <button type="button" onclick="closeDisciplineFormModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold transition cursor-pointer">
+            ยกเลิก
+          </button>
+          <button type="submit" class="px-5 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl font-black shadow-xs transition flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-floppy-disk"></i> บันทึกใบเตือน
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- Modal: ดูรายละเอียดใบเตือน                 -->
+  <!-- ========================================== -->
+  <div id="disciplineDetailModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-2xl overflow-hidden animate-scaleIn max-h-[92vh] flex flex-col">
+      <div class="bg-gradient-to-r from-slate-800 to-slate-900 p-5 text-white flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-rose-500/20 border border-rose-400/40 text-rose-300 flex items-center justify-center text-lg">
+            <i class="fa-solid fa-file-shield"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-black" id="disc-detail-title">รายละเอียดใบเตือน</h3>
+            <p class="text-xs text-slate-300" id="disc-detail-subtitle">-</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeDisciplineDetailModal()" class="text-white/80 hover:text-white p-1 text-xl cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div id="disc-detail-body" class="p-5 sm:p-6 overflow-y-auto space-y-4 text-xs flex-1"></div>
+      <div class="p-4 bg-slate-50 border-t border-slate-200 flex flex-wrap justify-between items-center gap-2 shrink-0">
+        <div class="flex items-center gap-2">
+          <button type="button" id="disc-detail-edit-btn" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-pen-to-square"></i> แก้ไข
+          </button>
+          <button type="button" id="disc-detail-del-btn" class="px-4 py-2 bg-rose-100 hover:bg-rose-200 text-rose-800 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-trash-can"></i> ลบรายการ
+          </button>
+        </div>
+        <button type="button" onclick="closeDisciplineDetailModal()" class="px-5 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-bold transition cursor-pointer">
+          ปิดหน้าต่าง
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- JavaScript Engine -->
   <script>
     let viewMode = 'grid'; // 'grid' | 'table'
+    let currentEmployeesSubpage = 'registry'; // 'registry' | 'discipline'
+    const DISCIPLINARY_STORAGE_KEY = 'datamanbhs_disciplinary_v1';
 
     /**
      * แปลงรูปแบบวันที่ทุกชนิด (ตัด T17:00:00.000Z ออก และแปลงตามเวลาไทย UTC+7) ให้เหลือเฉพาะ YYYY-MM-DD
@@ -1098,6 +1471,9 @@
       });
 
       document.getElementById('emp-count-badge').textContent = `${emps.length} คน`;
+      const tabRegBadge = document.getElementById('tab-registry-count-badge');
+      if (tabRegBadge) tabRegBadge.textContent = `${emps.length} คน`;
+      updateDisciplineTabBadge();
       const container = document.getElementById('employees-container');
 
       if (emps.length === 0) {
@@ -1649,6 +2025,12 @@
               </div>
               <div class="mt-2.5 flex items-center justify-between gap-1 flex-wrap">
                 ${getVividStationBadgeHtml(e.station || 'รอจัดตำแหน่ง', isLeader, { prefix: 'จุด: ', size: 'md' })}
+                ${(() => {
+                  const dStats = getEmployeeDisciplinaryStats(e.employee_code);
+                  if (dStats.total <= 0) return '';
+                  const cls = dStats.activeCount > 0 ? 'bg-rose-100 text-rose-800 border-rose-300 hover:bg-rose-200' : 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100';
+                  return `<button type="button" onclick="openEmployeeDisciplineHistory('${escapeHtml(e.employee_code)}')" class="text-[11px] font-black border px-2 py-0.5 rounded-lg inline-flex items-center gap-1 transition cursor-pointer shadow-2xs ${cls}" title="คลิกเพื่อดูประวัติใบเตือนทั้งหมด"><i class="fa-solid fa-triangle-exclamation"></i> ใบเตือน ${dStats.total} ครั้ง</button>`;
+                })()}
                 ${(e.resigned_date && ['resigned', 'terminated', 'suspended'].includes(e.status)) ? `
                   <span class="text-[11px] text-rose-700 font-bold bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-lg flex items-center gap-1 shadow-2xs" title="${escapeHtml(e.notes || '')}">
                     <i class="fa-regular fa-calendar-xmark text-rose-600"></i> มีผล: ${formatThaiDate(e.resigned_date)}
@@ -1750,6 +2132,12 @@
             <td class="p-3.5 sm:p-4 text-center">
               <div class="inline-flex flex-col items-center gap-1">
                 ${getEmployeeStatusBadge(e.status, e.id)}
+                ${(() => {
+                  const dStats = getEmployeeDisciplinaryStats(e.employee_code);
+                  if (dStats.total <= 0) return '';
+                  const cls = dStats.activeCount > 0 ? 'bg-rose-100 text-rose-800 border-rose-300 hover:bg-rose-200' : 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100';
+                  return `<button type="button" onclick="openEmployeeDisciplineHistory('${escapeHtml(e.employee_code)}')" class="text-[10px] font-black border px-2 py-0.5 rounded-md inline-flex items-center gap-1 transition cursor-pointer shadow-2xs ${cls}" title="คลิกเพื่อดูประวัติใบเตือน"><i class="fa-solid fa-triangle-exclamation"></i> ใบเตือน ${dStats.total} ครั้ง</button>`;
+                })()}
                 ${(e.resigned_date && ['resigned', 'terminated', 'suspended'].includes(e.status)) ? `
                   <span class="text-[10px] text-rose-700 font-bold bg-rose-50 border border-rose-200 px-1.5 py-0.5 rounded-md flex items-center gap-1 shadow-2xs" title="${escapeHtml(e.notes || '')}">
                     <i class="fa-regular fa-calendar-xmark text-rose-600"></i> ${formatThaiDate(e.resigned_date)}
@@ -1835,7 +2223,48 @@
       document.getElementById('modal-start-date').textContent = formatDateForInput(emp.start_date) || '-';
       document.getElementById('modal-birth-date').textContent = formatDateForInput(emp.birth_date) || '-';
       document.getElementById('modal-phone').textContent = emp.phone || '-';
-      document.getElementById('modal-penalty-count').textContent = (emp.penalty_count > 0) ? `${emp.penalty_count} ครั้ง` : '0 ครั้ง (ปกติ)';
+      const discStats = getEmployeeDisciplinaryStats(emp.employee_code);
+      const penaltyCountEl = document.getElementById('modal-penalty-count');
+      const penaltyPreviewEl = document.getElementById('modal-penalty-preview-box');
+      const addWarnBtn = document.getElementById('modal-btn-add-warning');
+      if (addWarnBtn) {
+        addWarnBtn.onclick = () => {
+          closeProfileModal();
+          openDisciplineFormModal(null, emp.employee_code);
+        };
+      }
+      if (discStats.total > 0) {
+        penaltyCountEl.className = discStats.activeCount > 0 ? 'text-rose-700 text-sm font-black' : 'text-amber-700 text-sm font-black';
+        penaltyCountEl.textContent = `${discStats.total} ครั้ง${discStats.activeCount > 0 ? ` (ยังมีผล ${discStats.activeCount})` : ' (ครบอายุ 1 ปีแล้ว)'}`;
+        if (penaltyPreviewEl) {
+          const itemsHtml = discStats.records.slice(0, 2).map(rec => {
+            const meta = getDisciplineLevelMeta(rec.level);
+            return `
+              <div class="p-2 rounded-xl bg-white border border-slate-200 flex items-center justify-between gap-2 text-[11px]">
+                <div class="min-w-0">
+                  <span class="font-black ${meta.textClass}">${meta.shortLabel}</span>
+                  <span class="text-slate-500 ml-1">${formatThaiDate(rec.issued_date || rec.incident_date)}</span>
+                  <p class="text-slate-700 truncate">${escapeHtml(rec.details)}</p>
+                </div>
+                <button type="button" onclick="closeProfileModal(); openDisciplineDetailModal('${escapeHtml(rec.id)}')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold shrink-0 cursor-pointer">ดู</button>
+              </div>
+            `;
+          }).join('');
+          penaltyPreviewEl.innerHTML = itemsHtml + `
+            <button type="button" onclick="closeProfileModal(); openEmployeeDisciplineHistory('${escapeHtml(emp.employee_code)}')" class="w-full py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[11px] border border-rose-200 transition cursor-pointer">
+              <i class="fa-solid fa-clock-rotate-left mr-1"></i> ดูประวัติใบเตือนทั้งหมด (${discStats.total} รายการ)
+            </button>
+          `;
+          penaltyPreviewEl.classList.remove('hidden');
+        }
+      } else {
+        penaltyCountEl.className = 'text-emerald-700 text-sm';
+        penaltyCountEl.textContent = (emp.penalty_count > 0) ? `${emp.penalty_count} ครั้ง` : '0 ครั้ง (ปกติ)';
+        if (penaltyPreviewEl) {
+          penaltyPreviewEl.innerHTML = '';
+          penaltyPreviewEl.classList.add('hidden');
+        }
+      }
 
       // ข้อมูลการพ้นสภาพ / ลาออก / พักงาน
       const resBox = document.getElementById('modal-resigned-info-box');
@@ -2228,6 +2657,7 @@
           updated = true;
         }
       }
+      await refreshDisciplinaryFromSheet(false);
 
       if (icon) icon.classList.remove('fa-spin');
 
@@ -2244,15 +2674,819 @@
       return updated;
     }
 
+    // =========================================================================
+    // ระบบบันทึกประวัติการลงโทษ & ใบเตือนพนักงาน (Disciplinary & Warning Engine)
+    // =========================================================================
+    const DISCIPLINE_LEVELS = {
+      behavior_note: { label: 'ใบบันทึกพฤติกรรม', shortLabel: 'บันทึกพฤติกรรม', badgeClass: 'bg-sky-100 text-sky-900 border-sky-300', textClass: 'text-sky-800', icon: 'fa-solid fa-clipboard-list', rank: 0 },
+      verbal:        { label: 'ตักเตือนด้วยวาจา', shortLabel: 'เตือนด้วยวาจา', badgeClass: 'bg-amber-100 text-amber-900 border-amber-300', textClass: 'text-amber-800', icon: 'fa-solid fa-comment-dots', rank: 1 },
+      written_1:   { label: 'หนังสือตักเตือน ครั้งที่ 1', shortLabel: 'ใบเตือน ครั้งที่ 1', badgeClass: 'bg-orange-100 text-orange-900 border-orange-300', textClass: 'text-orange-800', icon: 'fa-solid fa-file-signature', rank: 2 },
+      written_2:   { label: 'หนังสือตักเตือน ครั้งที่ 2 (ขั้นสุดท้าย)', shortLabel: 'ใบเตือน ครั้งที่ 2', badgeClass: 'bg-rose-100 text-rose-900 border-rose-300', textClass: 'text-rose-800', icon: 'fa-solid fa-triangle-exclamation', rank: 3 },
+      suspension:  { label: 'พักงาน', shortLabel: 'พักงาน', badgeClass: 'bg-purple-100 text-purple-900 border-purple-300', textClass: 'text-purple-800', icon: 'fa-solid fa-ban', rank: 4 },
+      termination: { label: 'เลิกจ้าง / พ้นสภาพ', shortLabel: 'เลิกจ้าง', badgeClass: 'bg-slate-900 text-white border-slate-950', textClass: 'text-slate-900', icon: 'fa-solid fa-gavel', rank: 5 }
+    };
+
+    const DISCIPLINE_SIGN_META = {
+      signed:  { label: 'เซ็นรับทราบแล้ว', badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-300' },
+      pending: { label: 'รอพนักงานลงนาม', badgeClass: 'bg-amber-100 text-amber-800 border-amber-300' },
+      refused: { label: 'ปฏิเสธลงนาม (มีพยาน)', badgeClass: 'bg-rose-100 text-rose-800 border-rose-300' }
+    };
+
+    function getDisciplineLevelMeta(level) {
+      return DISCIPLINE_LEVELS[level] || DISCIPLINE_LEVELS.written_1;
+    }
+
+    function computeDisciplineExpiry(issuedDateStr) {
+      const clean = formatDateForInput(issuedDateStr);
+      if (!clean) return { expiryDate: '', isExpired: false, label: '-' };
+      const parts = clean.split('-').map(Number);
+      const exp = new Date(parts[0] + 1, parts[1] - 1, parts[2]);
+      const pad = n => String(n).padStart(2, '0');
+      const expStr = `${exp.getFullYear()}-${pad(exp.getMonth() + 1)}-${pad(exp.getDate())}`;
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const diffDays = Math.ceil((exp.getTime() - today.getTime()) / 86400000);
+      if (diffDays <= 0) {
+        return { expiryDate: expStr, isExpired: true, label: `ครบอายุ 1 ปีแล้ว (${formatThaiDate(expStr)})` };
+      }
+      return { expiryDate: expStr, isExpired: false, label: `ยังมีผล (เหลือ ${diffDays} วัน • ถึง ${formatThaiDate(expStr)})` };
+    }
+
+    function getDisciplinaryRecords() {
+      try {
+        const raw = localStorage.getItem(DISCIPLINARY_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch (e) {}
+      return [];
+    }
+
+    function saveDisciplinaryRecords(records) {
+      const sorted = [...(Array.isArray(records) ? records : [])].sort((a, b) => {
+        const dA = (a.issued_date || a.incident_date || '');
+        const dB = (b.issued_date || b.incident_date || '');
+        return dB.localeCompare(dA) || String(b.created_at || '').localeCompare(String(a.created_at || ''));
+      });
+      try {
+        localStorage.setItem(DISCIPLINARY_STORAGE_KEY, JSON.stringify(sorted));
+      } catch (e) {
+        Swal.fire('พื้นที่เก็บข้อมูลเต็ม', 'ไม่สามารถบันทึกลงแคชเบราว์เซอร์ได้ กรุณาลดขนาดรูปแนบหรือล้างข้อมูลเก่า', 'warning');
+        return false;
+      }
+
+      const isStaticHosted = typeof location !== 'undefined' && (location.hostname.endsWith('github.io') || location.protocol === 'file:');
+      if (!isStaticHosted) {
+        fetch('employees_api.php', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'save_disciplinary', disciplinary_records: sorted })
+        }).catch(err => console.warn('Disciplinary API sync warning:', err));
+      }
+      updateDisciplineTabBadge();
+      return true;
+    }
+
+    async function hydrateDisciplinaryFromServer() {
+      const isStaticHosted = typeof location !== 'undefined' && (location.hostname.endsWith('github.io') || location.protocol === 'file:');
+      if (isStaticHosted) return;
+      if (localStorage.getItem(DISCIPLINARY_STORAGE_KEY) !== null) return;
+      try {
+        const res = await fetch(`employees_api.php?_t=${Date.now()}`);
+        if (!res.ok) return;
+        const json = await res.json();
+        if (json && Array.isArray(json.disciplinary_records) && json.disciplinary_records.length > 0) {
+          localStorage.setItem(DISCIPLINARY_STORAGE_KEY, JSON.stringify(json.disciplinary_records));
+          updateDisciplineTabBadge();
+          renderEmployees();
+          if (currentEmployeesSubpage === 'discipline') renderDisciplineSection();
+        }
+      } catch (e) {}
+    }
+
+    function getEmployeeDisciplinaryStats(empCode) {
+      const code = String(empCode || '').trim();
+      if (!code) return { total: 0, activeCount: 0, highestLevel: null, records: [] };
+      const all = getDisciplinaryRecords().filter(r => String(r.employee_code || '').trim() === code);
+      let activeCount = 0;
+      let highest = null;
+      all.forEach(r => {
+        const exp = computeDisciplineExpiry(r.issued_date || r.incident_date);
+        if (!exp.isExpired) activeCount++;
+        const meta = getDisciplineLevelMeta(r.level);
+        if (!highest || meta.rank > getDisciplineLevelMeta(highest).rank) highest = r.level;
+      });
+      return { total: all.length, activeCount, highestLevel: highest, records: all };
+    }
+
+    function updateDisciplineTabBadge() {
+      const badge = document.getElementById('discipline-tab-badge');
+      if (!badge) return;
+      const list = getDisciplinaryRecords();
+      badge.textContent = `${list.length} รายการ`;
+    }
+
+    function switchEmployeesSubpage(tab) {
+      currentEmployeesSubpage = (tab === 'discipline') ? 'discipline' : 'registry';
+      const isDisc = currentEmployeesSubpage === 'discipline';
+
+      const regTab = document.getElementById('tab-btn-registry');
+      const discTab = document.getElementById('tab-btn-discipline');
+      if (regTab && discTab) {
+        if (isDisc) {
+          regTab.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 text-slate-700 hover:bg-orange-50 hover:text-orange-700 cursor-pointer';
+          discTab.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-black transition flex items-center gap-2 bg-rose-600 text-white shadow-xs cursor-pointer';
+          const b1 = document.getElementById('tab-registry-count-badge');
+          if (b1) b1.className = 'px-2 py-0.5 rounded-full text-[11px] font-black bg-slate-100 text-slate-700 border border-slate-200';
+          const b2 = document.getElementById('discipline-tab-badge');
+          if (b2) b2.className = 'px-2 py-0.5 rounded-full text-[11px] font-black bg-white/25 text-white';
+        } else {
+          regTab.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-black transition flex items-center gap-2 bg-orange-600 text-white shadow-xs cursor-pointer';
+          discTab.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 text-slate-700 hover:bg-rose-50 hover:text-rose-700 cursor-pointer';
+          const b1 = document.getElementById('tab-registry-count-badge');
+          if (b1) b1.className = 'px-2 py-0.5 rounded-full text-[11px] font-black bg-white/25 text-white';
+          const b2 = document.getElementById('discipline-tab-badge');
+          if (b2) b2.className = 'px-2 py-0.5 rounded-full text-[11px] font-black bg-rose-100 text-rose-700 border border-rose-200';
+        }
+      }
+
+      document.getElementById('discipline-subpage-section')?.classList.toggle('hidden', !isDisc);
+      document.getElementById('registry-header-card')?.classList.toggle('hidden', isDisc);
+      document.getElementById('employees-container')?.classList.toggle('hidden', isDisc);
+      document.getElementById('former-employees-archive-section')?.classList.toggle('hidden', isDisc);
+      document.getElementById('btn-view-mode-wrap')?.classList.toggle('hidden', isDisc);
+
+      if (isDisc) {
+        populateDisciplineEmployeeDropdowns();
+        renderDisciplineSection();
+        refreshDisciplinaryFromSheet(false);
+      }
+    }
+
+    function openEmployeeDisciplineHistory(empCode) {
+      switchEmployeesSubpage('discipline');
+      const sel = document.getElementById('disc-filter-emp');
+      if (sel) sel.value = String(empCode || '');
+      renderDisciplineSection();
+      document.getElementById('employees-subpage-tabs')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function populateDisciplineEmployeeDropdowns() {
+      const store = getStoreData();
+      const emps = [...(store.employees || [])].sort((a, b) => {
+        const mCmp = String(a.machine || '').localeCompare(String(b.machine || ''));
+        if (mCmp !== 0) return mCmp;
+        return String(a.employee_code || '').localeCompare(String(b.employee_code || ''));
+      });
+
+      const filterSel = document.getElementById('disc-filter-emp');
+      const formSel = document.getElementById('disc-emp-code');
+      const prevFilter = filterSel ? filterSel.value : '';
+      const prevForm = formSel ? formSel.value : '';
+
+      const optsHtml = emps.map(e => {
+        const code = escapeHtml(e.employee_code || '');
+        const label = `[${escapeHtml(e.machine || '-')} กะ ${escapeHtml(e.shift || '-')}] ${code} - ${escapeHtml(e.first_name || '')} ${escapeHtml(e.last_name || '')}${e.nickname ? ` (${escapeHtml(e.nickname)})` : ''}`;
+        return `<option value="${code}">${label}</option>`;
+      }).join('');
+
+      if (filterSel) {
+        filterSel.innerHTML = `<option value="">พนักงานทั้งหมด</option>${optsHtml}`;
+        if (prevFilter) filterSel.value = prevFilter;
+      }
+      if (formSel) {
+        formSel.innerHTML = `<option value="">-- เลือกพนักงาน --</option>${optsHtml}`;
+        if (prevForm) formSel.value = prevForm;
+      }
+    }
+
+    function resetDisciplineFilters() {
+      document.getElementById('disc-filter-search').value = '';
+      document.getElementById('disc-filter-emp').value = '';
+      document.getElementById('disc-filter-machine').value = '';
+      document.getElementById('disc-filter-level').value = '';
+      document.getElementById('disc-filter-category').value = '';
+      document.getElementById('disc-filter-validity').value = '';
+      renderDisciplineSection();
+    }
+
+    function renderDisciplineSection() {
+      updateDisciplineTabBadge();
+      const store = getStoreData();
+      const empByCode = {};
+      (store.employees || []).forEach(e => {
+        if (e.employee_code) empByCode[String(e.employee_code).trim()] = e;
+      });
+
+      const allRecords = getDisciplinaryRecords().map(rec => {
+        const emp = empByCode[String(rec.employee_code || '').trim()] || null;
+        const exp = computeDisciplineExpiry(rec.issued_date || rec.incident_date);
+        return {
+          ...rec,
+          _emp: emp,
+          _machine: emp ? (emp.machine || '-') : (rec.machine || '-'),
+          _shift: emp ? (emp.shift || '-') : (rec.shift || '-'),
+          _name: emp ? `${emp.first_name || ''} ${emp.last_name || ''}`.trim() : (rec.employee_name || rec.employee_code),
+          _nickname: emp ? (emp.nickname || '') : (rec.nickname || ''),
+          _avatar: emp ? getEmployeeAvatarUrl(emp.avatar, emp.first_name) : '',
+          _exp: exp
+        };
+      });
+
+      // KPI Summary (across all records)
+      const distinctEmps = new Set(allRecords.map(r => r.employee_code));
+      const behaviorCnt = allRecords.filter(r => r.level === 'behavior_note').length;
+      const verbalCnt = allRecords.filter(r => r.level === 'verbal').length;
+      const writtenCnt = allRecords.filter(r => r.level === 'written_1' || r.level === 'written_2').length;
+      const severeCnt = allRecords.filter(r => r.level === 'suspension' || r.level === 'termination').length;
+      document.getElementById('disc-kpi-total').textContent = allRecords.length;
+      document.getElementById('disc-kpi-emp-count').textContent = `จากพนักงาน ${distinctEmps.size} คน`;
+      const behaviorKpiEl = document.getElementById('disc-kpi-behavior');
+      if (behaviorKpiEl) behaviorKpiEl.textContent = behaviorCnt;
+      document.getElementById('disc-kpi-verbal').textContent = verbalCnt;
+      document.getElementById('disc-kpi-written').textContent = writtenCnt;
+      document.getElementById('disc-kpi-severe').textContent = severeCnt;
+
+      // Per-employee warning strip
+      const stripEl = document.getElementById('disc-emp-summary-strip');
+      const selectedEmp = document.getElementById('disc-filter-emp')?.value || '';
+      if (stripEl) {
+        if (allRecords.length > 0) {
+          const perEmpMap = new Map();
+          allRecords.forEach(r => {
+            const c = r.employee_code;
+            if (!perEmpMap.has(c)) {
+              perEmpMap.set(c, { code: c, name: r._name, nickname: r._nickname, machine: r._machine, shift: r._shift, avatar: r._avatar, count: 0, activeCount: 0 });
+            }
+            const item = perEmpMap.get(c);
+            item.count++;
+            if (!r._exp.isExpired) item.activeCount++;
+          });
+          const pillsHtml = Array.from(perEmpMap.values()).sort((a, b) => b.count - a.count).map(item => {
+            const isSel = selectedEmp === item.code;
+            const ringCls = isSel ? 'bg-rose-600 text-white border-rose-700 shadow-xs' : 'bg-rose-50 hover:bg-rose-100 text-rose-900 border-rose-200';
+            const cntCls = isSel ? 'bg-white/25 text-white' : 'bg-rose-600 text-white';
+            return `
+              <button type="button" onclick="toggleDisciplineEmpQuickFilter('${escapeHtml(item.code)}')" class="px-2.5 py-1 rounded-full border text-[11px] font-bold inline-flex items-center gap-1.5 transition cursor-pointer ${ringCls}">
+                <span>${escapeHtml(item.name)}${item.nickname ? ` (${escapeHtml(item.nickname)})` : ''}</span>
+                <span class="opacity-75 text-[10px]">${escapeHtml(item.machine)}/${escapeHtml(item.shift)}</span>
+                <span class="px-1.5 py-0.2 rounded-full text-[10px] font-black ${cntCls}">${item.count}</span>
+              </button>
+            `;
+          }).join('');
+          stripEl.innerHTML = `<div class="flex items-center gap-1.5 flex-wrap"><span class="text-[11px] font-black text-slate-600 mr-1"><i class="fa-solid fa-user-tag text-rose-500 mr-1"></i>สรุปรายคน (คลิกเพื่อกรอง):</span>${pillsHtml}</div>`;
+          stripEl.classList.remove('hidden');
+        } else {
+          stripEl.innerHTML = '';
+          stripEl.classList.add('hidden');
+        }
+      }
+
+      // Apply filters
+      const q = (document.getElementById('disc-filter-search')?.value || '').trim().toLowerCase();
+      const machF = document.getElementById('disc-filter-machine')?.value || '';
+      const lvlF = document.getElementById('disc-filter-level')?.value || '';
+      const catF = document.getElementById('disc-filter-category')?.value || '';
+      const valF = document.getElementById('disc-filter-validity')?.value || '';
+
+      const filtered = allRecords.filter(r => {
+        if (selectedEmp && r.employee_code !== selectedEmp) return false;
+        if (machF && String(r._machine).toUpperCase() !== machF) return false;
+        if (lvlF && r.level !== lvlF) return false;
+        if (catF && r.category !== catF) return false;
+        if (valF === 'active' && r._exp.isExpired) return false;
+        if (valF === 'expired' && !r._exp.isExpired) return false;
+        if (q) {
+          const hay = `${r.employee_code} ${r._name} ${r._nickname} ${r.doc_no || ''} ${r.category || ''} ${r.details || ''} ${r.issuer || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const container = document.getElementById('disc-records-container');
+      if (!container) return;
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-3xl p-12 text-center border border-slate-200 shadow-sm space-y-3">
+            <div class="w-16 h-16 rounded-2xl bg-emerald-50 text-emerald-600 mx-auto flex items-center justify-center text-3xl border border-emerald-200">
+              <i class="fa-solid fa-shield-check"></i>
+            </div>
+            <h4 class="font-black text-slate-800 text-base">${allRecords.length === 0 ? 'ยังไม่มีประวัติการลงโทษหรือใบเตือนในระบบ' : 'ไม่พบรายการใบเตือนที่ตรงกับตัวกรอง'}</h4>
+            <p class="text-xs text-slate-500">${allRecords.length === 0 ? 'สามารถกดปุ่ม "+ บันทึกใบเตือน / ลงโทษใหม่" เพื่อเริ่มบันทึกประวัติพนักงานได้ทันที' : 'ลองล้างตัวกรองเพื่อดูรายการทั้งหมด'}</p>
+            <div class="pt-1">
+              ${allRecords.length === 0
+                ? `<button type="button" onclick="openDisciplineFormModal()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black shadow-xs transition cursor-pointer"><i class="fa-solid fa-plus mr-1"></i> + บันทึกใบเตือนแรก</button>`
+                : `<button type="button" onclick="resetDisciplineFilters()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition cursor-pointer">ล้างตัวกรอง</button>`}
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const rowsHtml = filtered.map((r, idx) => {
+        const lvlMeta = getDisciplineLevelMeta(r.level);
+        const signMeta = DISCIPLINE_SIGN_META[r.sign_status] || DISCIPLINE_SIGN_META.signed;
+        const expBadge = r._exp.isExpired
+          ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-300 text-[10px] font-bold">ครบ 1 ปีแล้ว</span>`
+          : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-bold">ยังมีผล (${escapeHtml(r._exp.expiryDate ? formatThaiDate(r._exp.expiryDate) : '-')})</span>`;
+        const suspTag = (r.level === 'suspension' && r.suspension_days)
+          ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-purple-600 text-white text-[10px] font-black">${r.suspension_days} วัน</span>`
+          : '';
+        return `
+          <tr class="border-b border-slate-100 hover:bg-rose-50/30 transition text-xs">
+            <td class="p-3.5 text-center font-bold text-slate-500">${idx + 1}</td>
+            <td class="p-3.5 whitespace-nowrap">
+              <div class="font-black text-slate-900">ออก: ${formatThaiDate(r.issued_date || r.incident_date)}</div>
+              <div class="text-[11px] text-slate-500">เกิดเหตุ: ${formatThaiDate(r.incident_date)}</div>
+            </td>
+            <td class="p-3.5">
+              <div class="flex items-center gap-2.5">
+                ${r._avatar
+                  ? `<img src="${r._avatar}" referrerpolicy="no-referrer" class="w-10 h-10 rounded-xl object-cover border border-slate-300 shrink-0" alt="">`
+                  : `<div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-800 font-black flex items-center justify-center shrink-0">${escapeHtml((r._nickname || r._name || '?')[0])}</div>`}
+                <div class="min-w-0">
+                  <div class="font-black text-slate-900">${escapeHtml(r._name)} ${r._nickname ? `<span class="text-rose-600">(${escapeHtml(r._nickname)})</span>` : ''}</div>
+                  <div class="text-[11px] text-slate-500 font-mono">${escapeHtml(r.employee_code)} &bull; ${escapeHtml(r._machine)} กะ ${escapeHtml(r._shift)}</div>
+                </div>
+              </div>
+            </td>
+            <td class="p-3.5">
+              <div class="flex items-center gap-1 flex-wrap">
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl border text-[11px] font-black ${lvlMeta.badgeClass}">
+                  <i class="${lvlMeta.icon}"></i> ${lvlMeta.shortLabel}
+                </span>
+                ${suspTag}
+              </div>
+              <div class="text-[11px] font-mono font-bold text-slate-500 mt-1">${escapeHtml(r.doc_no || '-')}</div>
+            </td>
+            <td class="p-3.5 max-w-md">
+              <div class="font-bold text-slate-800">${escapeHtml(r.category || '-')}</div>
+              <p class="text-slate-600 line-clamp-2 mt-0.5">${escapeHtml(r.details || '-')}</p>
+              ${r.attachment ? `<span class="inline-flex items-center gap-1 text-[10px] font-bold text-blue-600 mt-1"><i class="fa-solid fa-paperclip"></i> มีเอกสารแนบ</span>` : ''}
+            </td>
+            <td class="p-3.5 space-y-1">
+              <div>${expBadge}</div>
+              <div><span class="inline-flex items-center px-2 py-0.5 rounded-md border text-[10px] font-bold ${signMeta.badgeClass}">${signMeta.label}</span></div>
+            </td>
+            <td class="p-3.5 text-center whitespace-nowrap">
+              <div class="inline-flex items-center gap-1.5">
+                <button type="button" onclick="openDisciplineDetailModal('${escapeHtml(r.id)}')" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-bold transition cursor-pointer" title="ดูรายละเอียด">
+                  <i class="fa-solid fa-eye"></i> ดู
+                </button>
+                <button type="button" onclick="openDisciplineFormModal('${escapeHtml(r.id)}')" class="px-2.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold transition cursor-pointer" title="แก้ไข">
+                  <i class="fa-solid fa-pen"></i>
+                </button>
+                <button type="button" onclick="deleteDisciplineRecord('${escapeHtml(r.id)}')" class="px-2.5 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-800 text-[11px] font-bold transition cursor-pointer" title="ลบ">
+                  <i class="fa-solid fa-trash"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      container.innerHTML = `
+        <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2 flex-wrap">
+            <div class="text-xs sm:text-sm font-black text-slate-800 flex items-center gap-2">
+              <i class="fa-solid fa-list-check text-rose-600"></i>
+              <span>รายการใบเตือน &amp; ประวัติการลงโทษ (${filtered.length} รายการ)</span>
+            </div>
+            <span class="text-[11px] text-slate-500 font-semibold">เรียงตามวันที่ออกล่าสุดก่อน</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-100 border-b border-slate-200 text-[11px] font-black text-slate-700 uppercase">
+                  <th class="p-3.5 text-center w-10">#</th>
+                  <th class="p-3.5">วันที่</th>
+                  <th class="p-3.5">พนักงาน</th>
+                  <th class="p-3.5">ระดับโทษ / เลขที่เอกสาร</th>
+                  <th class="p-3.5">หมวดความผิด &amp; รายละเอียด</th>
+                  <th class="p-3.5">อายุผล 1 ปี / ลงนาม</th>
+                  <th class="p-3.5 text-center">จัดการ</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function toggleDisciplineEmpQuickFilter(code) {
+      const sel = document.getElementById('disc-filter-emp');
+      if (!sel) return;
+      sel.value = (sel.value === code) ? '' : code;
+      renderDisciplineSection();
+    }
+
+    function generateNextDisciplineDocNo() {
+      const yearBE = new Date().getFullYear() + 543;
+      const prefix = `WL-${yearBE}-`;
+      const existing = getDisciplinaryRecords().filter(r => String(r.doc_no || '').startsWith(prefix));
+      let maxNum = 0;
+      existing.forEach(r => {
+        const m = String(r.doc_no || '').match(/(\d+)$/);
+        if (m) maxNum = Math.max(maxNum, parseInt(m[1], 10));
+      });
+      return `${prefix}${String(maxNum + 1).padStart(3, '0')}`;
+    }
+
+    function handleDisciplineLevelChange() {
+      const lvl = document.getElementById('disc-level')?.value;
+      const wrap = document.getElementById('disc-suspension-days-wrap');
+      if (wrap) wrap.classList.toggle('hidden', lvl !== 'suspension');
+    }
+
+    function updateDisciplineExpiryHint() {
+      const issued = document.getElementById('disc-issued-date')?.value || '';
+      const hint = document.getElementById('disc-expiry-hint');
+      if (!hint) return;
+      if (!issued) { hint.textContent = ''; return; }
+      const exp = computeDisciplineExpiry(issued);
+      hint.textContent = `วันหมดอายุ 1 ปี: ${exp.expiryDate ? formatThaiDate(exp.expiryDate) : '-'}`;
+    }
+
+    function updateDisciplineAttachmentPreview(urlVal) {
+      const wrap = document.getElementById('disc-attachment-preview-wrap');
+      const img = document.getElementById('disc-attachment-preview');
+      if (!wrap || !img) return;
+      const val = String(urlVal || '').trim();
+      if (val && (val.startsWith('data:image/') || val.startsWith('http://') || val.startsWith('https://'))) {
+        img.src = getEmployeeAvatarUrl(val, '') || val;
+        wrap.classList.remove('hidden');
+      } else {
+        img.src = '';
+        wrap.classList.add('hidden');
+      }
+    }
+
+    function clearDisciplineAttachment() {
+      const urlEl = document.getElementById('disc-attachment-url');
+      const fileEl = document.getElementById('disc-attachment-file');
+      if (urlEl) urlEl.value = '';
+      if (fileEl) fileEl.value = '';
+      updateDisciplineAttachmentPreview('');
+    }
+
+    function handleDisciplineFileSelect(event) {
+      const file = event.target?.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 900;
+          let w = img.width;
+          let h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+            else { w = Math.round((w * maxDim) / h); h = maxDim; }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+          document.getElementById('disc-attachment-url').value = dataUrl;
+          updateDisciplineAttachmentPreview(dataUrl);
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function openDisciplineFormModal(recordId = null, prefillEmpCode = null) {
+      populateDisciplineEmployeeDropdowns();
+      const form = document.getElementById('discipline-form');
+      if (form) form.reset();
+      clearDisciplineAttachment();
+
+      const today = new Date().toISOString().split('T')[0];
+      const userObj = (typeof Auth !== 'undefined' && Auth.getCurrentUser) ? Auth.getCurrentUser() : null;
+      const defaultIssuer = userObj?.displayName || userObj?.username || 'หัวหน้าแผนก';
+
+      if (recordId) {
+        const rec = getDisciplinaryRecords().find(r => r.id === recordId);
+        if (!rec) return;
+        document.getElementById('disc-form-modal-title').textContent = 'แก้ไขข้อมูลใบเตือน / การลงโทษ';
+        document.getElementById('disc-form-id').value = rec.id;
+        document.getElementById('disc-emp-code').value = rec.employee_code || '';
+        document.getElementById('disc-level').value = rec.level || 'written_1';
+        document.getElementById('disc-doc-no').value = rec.doc_no || '';
+        document.getElementById('disc-suspension-days').value = rec.suspension_days || 3;
+        document.getElementById('disc-incident-date').value = rec.incident_date || today;
+        document.getElementById('disc-issued-date').value = rec.issued_date || rec.incident_date || today;
+        document.getElementById('disc-category').value = rec.category || 'อื่นๆ';
+        document.getElementById('disc-details').value = rec.details || '';
+        document.getElementById('disc-action-note').value = rec.action_note || '';
+        document.getElementById('disc-issuer').value = rec.issuer || defaultIssuer;
+        document.getElementById('disc-sign-status').value = rec.sign_status || 'signed';
+        document.getElementById('disc-attachment-url').value = rec.attachment || '';
+        updateDisciplineAttachmentPreview(rec.attachment || '');
+      } else {
+        document.getElementById('disc-form-modal-title').textContent = 'บันทึกใบเตือน / การลงโทษทางวินัยใหม่';
+        document.getElementById('disc-form-id').value = '';
+        if (prefillEmpCode) document.getElementById('disc-emp-code').value = String(prefillEmpCode);
+        document.getElementById('disc-level').value = 'written_1';
+        document.getElementById('disc-doc-no').value = generateNextDisciplineDocNo();
+        document.getElementById('disc-suspension-days').value = 3;
+        document.getElementById('disc-incident-date').value = today;
+        document.getElementById('disc-issued-date').value = today;
+        document.getElementById('disc-issuer').value = defaultIssuer;
+        document.getElementById('disc-sign-status').value = 'signed';
+      }
+
+      handleDisciplineLevelChange();
+      updateDisciplineExpiryHint();
+      document.getElementById('disciplineFormModal').classList.remove('hidden');
+    }
+
+    function closeDisciplineFormModal() {
+      document.getElementById('disciplineFormModal')?.classList.add('hidden');
+    }
+
+    function saveDisciplineRecord(event) {
+      event.preventDefault();
+      const id = document.getElementById('disc-form-id').value.trim();
+      const empCode = document.getElementById('disc-emp-code').value.trim();
+      const level = document.getElementById('disc-level').value;
+      const docNo = document.getElementById('disc-doc-no').value.trim() || generateNextDisciplineDocNo();
+      const suspDays = level === 'suspension' ? (parseInt(document.getElementById('disc-suspension-days').value, 10) || 1) : 0;
+      const incidentDate = document.getElementById('disc-incident-date').value;
+      const issuedDate = document.getElementById('disc-issued-date').value || incidentDate;
+      const category = document.getElementById('disc-category').value;
+      const details = document.getElementById('disc-details').value.trim();
+      const actionNote = document.getElementById('disc-action-note').value.trim();
+      const issuer = document.getElementById('disc-issuer').value.trim() || 'หัวหน้าแผนก';
+      const signStatus = document.getElementById('disc-sign-status').value;
+      const attachment = document.getElementById('disc-attachment-url').value.trim();
+
+      const store = getStoreData();
+      const emp = (store.employees || []).find(e => String(e.employee_code || '').trim() === empCode);
+      const list = getDisciplinaryRecords();
+      const nowIso = new Date().toISOString();
+
+      const recObj = {
+        id: id || `disc_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        employee_code: empCode,
+        employee_name: emp ? `${emp.first_name || ''} ${emp.last_name || ''}`.trim() : empCode,
+        nickname: emp ? (emp.nickname || '') : '',
+        machine: emp ? (emp.machine || '') : '',
+        shift: emp ? (emp.shift || '') : '',
+        level,
+        suspension_days: suspDays,
+        doc_no: docNo,
+        incident_date: incidentDate,
+        issued_date: issuedDate,
+        category,
+        details,
+        action_note: actionNote,
+        issuer,
+        sign_status: signStatus,
+        attachment,
+        updated_at: nowIso
+      };
+
+      if (id) {
+        const idx = list.findIndex(r => r.id === id);
+        if (idx !== -1) {
+          recObj.created_at = list[idx].created_at || nowIso;
+          list[idx] = recObj;
+        } else {
+          recObj.created_at = nowIso;
+          list.unshift(recObj);
+        }
+      } else {
+        recObj.created_at = nowIso;
+        list.unshift(recObj);
+      }
+
+      if (!saveDisciplinaryRecords(list)) return;
+      if (typeof GoogleSheetSync !== 'undefined' && GoogleSheetSync.syncDisciplinaryRecord) {
+        GoogleSheetSync.syncDisciplinaryRecord(recObj);
+      }
+      closeDisciplineFormModal();
+      renderEmployees();
+      if (currentEmployeesSubpage === 'discipline') renderDisciplineSection();
+
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'success',
+        title: id ? 'อัปเดตข้อมูลใบเตือนเรียบร้อย' : 'บันทึกใบเตือนใหม่เรียบร้อย',
+        showConfirmButton: false,
+        timer: 2500
+      });
+    }
+
+    function openDisciplineDetailModal(recordId) {
+      const rec = getDisciplinaryRecords().find(r => r.id === recordId);
+      if (!rec) return;
+      const store = getStoreData();
+      const emp = (store.employees || []).find(e => String(e.employee_code || '').trim() === rec.employee_code);
+      const empName = emp ? `${emp.title || ''}${emp.first_name || ''} ${emp.last_name || ''}`.trim() : (rec.employee_name || rec.employee_code);
+      const nick = emp ? (emp.nickname || '') : (rec.nickname || '');
+      const mach = emp ? (emp.machine || '-') : (rec.machine || '-');
+      const shift = emp ? (emp.shift || '-') : (rec.shift || '-');
+      const avatar = emp ? getEmployeeAvatarUrl(emp.avatar, emp.first_name) : '';
+      const lvlMeta = getDisciplineLevelMeta(rec.level);
+      const signMeta = DISCIPLINE_SIGN_META[rec.sign_status] || DISCIPLINE_SIGN_META.signed;
+      const exp = computeDisciplineExpiry(rec.issued_date || rec.incident_date);
+
+      document.getElementById('disc-detail-title').textContent = `${lvlMeta.label}${rec.level === 'suspension' && rec.suspension_days ? ` (${rec.suspension_days} วัน)` : ''}`;
+      document.getElementById('disc-detail-subtitle').textContent = `เลขที่เอกสาร: ${rec.doc_no || '-'} • รหัส: ${rec.employee_code}`;
+
+      document.getElementById('disc-detail-body').innerHTML = `
+        <div class="flex items-center gap-3.5 bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
+          ${avatar
+            ? `<img src="${avatar}" referrerpolicy="no-referrer" class="w-14 h-14 rounded-2xl object-cover border-2 border-rose-300 shrink-0" alt="">`
+            : `<div class="w-14 h-14 rounded-2xl bg-rose-100 text-rose-800 font-black text-lg flex items-center justify-center shrink-0">${escapeHtml((nick || empName || '?')[0])}</div>`}
+          <div class="flex-1 min-w-0">
+            <div class="font-black text-slate-900 text-sm">${escapeHtml(empName)} ${nick ? `<span class="text-rose-600">(${escapeHtml(nick)})</span>` : ''}</div>
+            <div class="text-slate-600 font-semibold mt-0.5">รหัส ${escapeHtml(rec.employee_code)} &bull; เครื่อง ${escapeHtml(mach)} กะ ${escapeHtml(shift)}</div>
+          </div>
+          <span class="px-2.5 py-1 rounded-xl border text-[11px] font-black ${lvlMeta.badgeClass}"><i class="${lvlMeta.icon} mr-1"></i>${lvlMeta.shortLabel}</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200">
+            <span class="text-slate-400 font-bold block">วันที่เกิดเหตุ / ออกใบเตือน</span>
+            <strong class="text-slate-900">เกิด: ${formatThaiDate(rec.incident_date)} &bull; ออก: ${formatThaiDate(rec.issued_date || rec.incident_date)}</strong>
+          </div>
+          <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200">
+            <span class="text-slate-400 font-bold block">อายุผลบังคับใช้ (1 ปี)</span>
+            <strong class="${exp.isExpired ? 'text-slate-600' : 'text-rose-700'}">${exp.label}</strong>
+          </div>
+          <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200">
+            <span class="text-slate-400 font-bold block">หมวดหมู่ความผิด</span>
+            <strong class="text-slate-900">${escapeHtml(rec.category || '-')}</strong>
+          </div>
+          <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200">
+            <span class="text-slate-400 font-bold block">ผู้ออก / สถานะลงนาม</span>
+            <strong class="text-slate-900">${escapeHtml(rec.issuer || '-')} &bull; <span class="px-1.5 py-0.5 rounded border text-[10px] ${signMeta.badgeClass}">${signMeta.label}</span></strong>
+          </div>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-rose-50/60 border border-rose-200 space-y-1">
+          <span class="text-rose-700 font-black block">รายละเอียดความผิด / พฤติการณ์:</span>
+          <p class="text-slate-900 whitespace-pre-line leading-relaxed">${escapeHtml(rec.details || '-')}</p>
+        </div>
+
+        ${rec.action_note ? `
+          <div class="p-3 rounded-2xl bg-amber-50 border border-amber-200">
+            <span class="text-amber-800 font-black block">แนวทางแก้ไข / คำชี้แจง:</span>
+            <p class="text-slate-800 mt-0.5">${escapeHtml(rec.action_note)}</p>
+          </div>
+        ` : ''}
+
+        ${rec.attachment ? `
+          <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
+            <span class="text-slate-600 font-black block"><i class="fa-solid fa-paperclip mr-1"></i> เอกสารแนบ:</span>
+            ${(rec.attachment.startsWith('data:image/') || /\.(png|jpe?g|webp|gif)/i.test(rec.attachment) || rec.attachment.includes('drive.google.com'))
+              ? `<img src="${escapeHtml(getEmployeeAvatarUrl(rec.attachment, '') || rec.attachment)}" class="max-h-64 rounded-xl border border-slate-300 bg-white object-contain" alt="เอกสารแนบ">`
+              : `<a href="${escapeHtml(rec.attachment)}" target="_blank" rel="noopener noreferrer" class="text-blue-600 underline break-all">${escapeHtml(rec.attachment)}</a>`}
+          </div>
+        ` : ''}
+      `;
+
+      document.getElementById('disc-detail-edit-btn').onclick = () => {
+        closeDisciplineDetailModal();
+        openDisciplineFormModal(rec.id);
+      };
+      document.getElementById('disc-detail-del-btn').onclick = () => {
+        deleteDisciplineRecord(rec.id, true);
+      };
+
+      document.getElementById('disciplineDetailModal').classList.remove('hidden');
+    }
+
+    function closeDisciplineDetailModal() {
+      document.getElementById('disciplineDetailModal')?.classList.add('hidden');
+    }
+
+    async function deleteDisciplineRecord(recordId, fromDetailModal = false) {
+      const rec = getDisciplinaryRecords().find(r => r.id === recordId);
+      if (!rec) return;
+      const conf = await Swal.fire({
+        title: 'ยืนยันการลบข้อมูลใบเตือน?',
+        text: `เลขที่ ${rec.doc_no || '-'} (${rec.employee_name || rec.employee_code})`,
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#e11d48',
+        confirmButtonText: 'ลบรายการ',
+        cancelButtonText: 'ยกเลิก'
+      });
+      if (!conf.isConfirmed) return;
+
+      const next = getDisciplinaryRecords().filter(r => r.id !== recordId);
+      saveDisciplinaryRecords(next);
+      if (typeof GoogleSheetSync !== 'undefined' && GoogleSheetSync.deleteDisciplinaryRecord) {
+        GoogleSheetSync.deleteDisciplinaryRecord(recordId);
+      }
+      if (fromDetailModal) closeDisciplineDetailModal();
+      renderEmployees();
+      if (currentEmployeesSubpage === 'discipline') renderDisciplineSection();
+
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'success',
+        title: 'ลบรายการใบเตือนเรียบร้อยแล้ว',
+        showConfirmButton: false,
+        timer: 2200
+      });
+    }
+
+    function exportDisciplineCsv() {
+      const list = getDisciplinaryRecords();
+      if (list.length === 0) {
+        Swal.fire('ไม่มีข้อมูล', 'ยังไม่มีรายการใบเตือนสำหรับส่งออก', 'info');
+        return;
+      }
+      const headers = ['เลขที่เอกสาร', 'รหัสพนักงาน', 'ชื่อ-สกุล', 'ชื่อเล่น', 'เครื่องจักร', 'กะ', 'ระดับโทษ', 'วันพักงาน', 'วันที่เกิดเหตุ', 'วันที่ออกใบเตือน', 'วันหมดอายุ 1 ปี', 'หมวดความผิด', 'รายละเอียด', 'แนวทางแก้ไข', 'ผู้ออกใบเตือน', 'สถานะลงนาม'];
+      const escCsv = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const lines = [headers.map(escCsv).join(',')];
+      list.forEach(r => {
+        const exp = computeDisciplineExpiry(r.issued_date || r.incident_date);
+        const lvl = getDisciplineLevelMeta(r.level).label;
+        const sign = (DISCIPLINE_SIGN_META[r.sign_status] || DISCIPLINE_SIGN_META.signed).label;
+        lines.push([
+          r.doc_no, r.employee_code, r.employee_name, r.nickname, r.machine, r.shift,
+          lvl, r.suspension_days || 0, r.incident_date, r.issued_date, exp.expiryDate,
+          r.category, r.details, r.action_note, r.issuer, sign
+        ].map(escCsv).join(','));
+      });
+      const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Disciplinary_Records_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    async function refreshDisciplinaryFromSheet(showToast = false) {
+      const icon = document.getElementById('disc-sync-icon');
+      if (icon) icon.classList.add('fa-spin');
+      const badge = document.getElementById('disc-sheet-sync-badge');
+      if (typeof GoogleSheetSync !== 'undefined' && GoogleSheetSync.pullDisciplinaryFromSheet) {
+        const res = await GoogleSheetSync.pullDisciplinaryFromSheet(showToast);
+        if (res && res.ok) {
+          if (badge) {
+            badge.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold inline-flex items-center gap-1.5';
+            badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span><span>Google Sheet: Disciplinary (Live)</span>';
+          }
+          updateDisciplineTabBadge();
+          renderEmployees();
+          if (currentEmployeesSubpage === 'discipline') renderDisciplineSection();
+        } else if (badge) {
+          badge.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 font-bold inline-flex items-center gap-1.5';
+          badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-500"></span><span>Google Sheet: รอเชื่อมต่อ</span>';
+        }
+      }
+      if (icon) icon.classList.remove('fa-spin');
+    }
+
+    async function pushAllDisciplinaryToSheet() {
+      const list = getDisciplinaryRecords();
+      if (typeof GoogleSheetSync === 'undefined' || !GoogleSheetSync.syncAllDisciplinaryRecords) return;
+      if (!GoogleSheetSync.hasWebhook()) {
+        Swal.fire('ยังไม่ได้ตั้งค่า Webhook URL', 'กรุณาตั้งค่า Google Apps Script Webhook ก่อนส่งขึ้น Sheet', 'warning');
+        return;
+      }
+      await GoogleSheetSync.syncAllDisciplinaryRecords(list);
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeDisciplineFormModal();
+        closeDisciplineDetailModal();
+      }
+    });
+
     document.addEventListener('DOMContentLoaded', async () => {
       // 1. แสดงผลข้อมูลที่มีอยู่ทันที
       renderEmployees();
+      hydrateDisciplinaryFromServer();
+      refreshDisciplinaryFromSheet(false);
+
+      const tabParam = new URLSearchParams(window.location.search).get('tab');
+      if (tabParam === 'discipline') {
+        switchEmployeesSubpage('discipline');
+      }
 
       // 2. เปิด Live Sync ดึงข้อมูลล่าสุดจาก Google Sheet ตลอดเวลา
       if (typeof GoogleSheetSync !== 'undefined' && GoogleSheetSync.startLiveSync) {
         GoogleSheetSync.startLiveSync(() => {
           renderEmployees();
-        }, 15000);
+          if (currentEmployeesSubpage === 'discipline') renderDisciplineSection();
+        }, 60000);
       }
     });
   </script>

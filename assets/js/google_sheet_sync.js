@@ -61,7 +61,9 @@ const GoogleSheetSync = (function() {
       'global-quick-edit-emp-modal',
       'gs-sync-settings-modal',
       'moveEmployeeModal',
-      'assignEmployeeModal'
+      'assignEmployeeModal',
+      'disciplineFormModal',
+      'disciplineDetailModal'
     ];
     for (const id of modalIds) {
       const el = document.getElementById(id);
@@ -292,6 +294,55 @@ const GoogleSheetSync = (function() {
   }
 
   /**
+   * ซิงค์ข้อมูลใบเตือน / ประวัติการลงโทษ 1 รายการขึ้น Google Sheet (แท็บ Disciplinary)
+   */
+  async function syncDisciplinaryRecord(record) {
+    if (!hasWebhook() || !record) return false;
+    showToast(`กำลังบันทึกใบเตือน ${record.doc_no || ''} ลง Google Sheet...`, 'info');
+    const res = await postToWebhook({
+      action: 'save_disciplinary_record',
+      record: record
+    });
+    if (res.success) {
+      showToast(`บันทึกใบเตือน ${record.doc_no || ''} ลง Google Sheet สำเร็จ ✅`, 'success');
+    }
+    return res.success;
+  }
+
+  /**
+   * ลบรายการใบเตือนใน Google Sheet (แท็บ Disciplinary)
+   */
+  async function deleteDisciplinaryRecord(recordId) {
+    if (!hasWebhook() || !recordId) return false;
+    showToast(`กำลังลบใบเตือนออกจาก Google Sheet...`, 'info');
+    const res = await postToWebhook({
+      action: 'delete_disciplinary_record',
+      record_id: String(recordId)
+    });
+    if (res.success) {
+      showToast(`ลบรายการใบเตือนใน Google Sheet แล้ว ✅`, 'success');
+    }
+    return res.success;
+  }
+
+  /**
+   * ซิงค์ประวัติใบเตือนทั้งหมดในเครื่องขึ้นแท็บ Disciplinary ของ Google Sheet
+   */
+  async function syncAllDisciplinaryRecords(records) {
+    if (!hasWebhook()) return false;
+    const list = Array.isArray(records) ? records : [];
+    showToast(`กำลังส่งประวัติใบเตือน ${list.length} รายการขึ้น Google Sheet...`, 'info');
+    const res = await postToWebhook({
+      action: 'sync_all_disciplinary',
+      records: list
+    });
+    if (res.success) {
+      showToast(`ซิงค์ประวัติใบเตือน ${list.length} รายการขึ้น Google Sheet สำเร็จ ✅`, 'success');
+    }
+    return res.success;
+  }
+
+  /**
    * ซิงค์รอบกะทำงานประจำวัน (เช้า / ดึก / PM) ลงคอลัมน์ L ("รอบกะทำงาน") ในแท็บ Attendance
    */
   async function syncDailyShifts(shifts) {
@@ -437,6 +488,7 @@ const GoogleSheetSync = (function() {
    */
   const DEFAULT_SHEET_ID = '1viioRJ5I3BmqiD7KLwSG9_uNQ_9u_a8LYR-4GaPGuYI';
   const ANNUAL_HOLIDAYS_GID = '734199425';
+  const DISCIPLINARY_GID = '1867848172';
 
   function parseAnnualHolidaysGvizTable(table) {
     const holidays = {};
@@ -606,6 +658,147 @@ const GoogleSheetSync = (function() {
       script.src = `https://docs.google.com/spreadsheets/d/${DEFAULT_SHEET_ID}/gviz/tq?tqx=responseHandler:${cbName}&gid=${ANNUAL_HOLIDAYS_GID}&_t=${Date.now()}`;
       document.head.appendChild(script);
     });
+  }
+
+  function mapDisciplinaryLevelFallback(labelOrCode) {
+    const s = String(labelOrCode || '').trim();
+    if (['behavior_note', 'verbal', 'written_1', 'written_2', 'suspension', 'termination'].includes(s)) return s;
+    if (s.includes('พฤติกรรม')) return 'behavior_note';
+    if (s.includes('วาจา')) return 'verbal';
+    if (s.includes('ครั้งที่ 2') || s.includes('ขั้นสุดท้าย')) return 'written_2';
+    if (s.includes('พักงาน')) return 'suspension';
+    if (s.includes('เลิกจ้าง') || s.includes('พ้นสภาพ')) return 'termination';
+    return 'written_1';
+  }
+
+  function mapDisciplinarySignFallback(val) {
+    const s = String(val || '').trim();
+    if (['signed', 'pending', 'refused'].includes(s)) return s;
+    if (s.includes('รอ')) return 'pending';
+    if (s.includes('ปฏิเสธ')) return 'refused';
+    return 'signed';
+  }
+
+  function fetchDisciplinarySheetDirectGviz() {
+    return new Promise((resolve) => {
+      const cbName = '__disc_gviz_cb_' + Math.random().toString(36).slice(2);
+      const script = document.createElement('script');
+      let done = false;
+      const cleanup = () => {
+        try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+        if (script.parentNode) script.parentNode.removeChild(script);
+      };
+      const timer = setTimeout(() => {
+        if (done) return;
+        done = true;
+        cleanup();
+        resolve({ ok: false, records: [] });
+      }, 12000);
+
+      window[cbName] = function (resp) {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        cleanup();
+        try {
+          if (!resp || !resp.table) {
+            resolve({ ok: false, records: [] });
+            return;
+          }
+          const rows = Array.isArray(resp.table.rows) ? resp.table.rows : [];
+          const pad = n => String(n).padStart(2, '0');
+          const cellVal = (c) => {
+            if (!c || (c.v === null || c.v === undefined)) return '';
+            if (typeof c.v === 'string' && c.v.startsWith('Date(')) {
+              const m = c.v.match(/Date\((\d+),(\d+),(\d+)\)/);
+              if (m) return `${m[1]}-${pad(parseInt(m[2], 10) + 1)}-${pad(parseInt(m[3], 10))}`;
+            }
+            return c.f ? String(c.f).trim() : String(c.v).trim();
+          };
+          const records = [];
+          rows.forEach((row, idx) => {
+            const c = row?.c || [];
+            const id = cellVal(c[0]);
+            const docNo = cellVal(c[1]);
+            const empCode = cellVal(c[2]);
+            if (!empCode || id === 'รหัสรายการ' || empCode === 'รหัสพนักงาน') return;
+            const levelCode = mapDisciplinaryLevelFallback(cellVal(c[7]) || cellVal(c[8]));
+            records.push({
+              id: id || `disc_sheet_${idx + 2}`,
+              doc_no: docNo,
+              employee_code: empCode,
+              employee_name: cellVal(c[3]),
+              nickname: cellVal(c[4]),
+              machine: cellVal(c[5]),
+              shift: cellVal(c[6]),
+              level: levelCode,
+              suspension_days: levelCode === 'suspension' ? (parseInt(cellVal(c[9]), 10) || 0) : 0,
+              incident_date: cellVal(c[10]),
+              issued_date: cellVal(c[11]) || cellVal(c[10]),
+              category: cellVal(c[13]) || 'อื่นๆ',
+              details: cellVal(c[14]),
+              action_note: cellVal(c[15]),
+              issuer: cellVal(c[16]) || 'หัวหน้าแผนก',
+              sign_status: mapDisciplinarySignFallback(cellVal(c[17])),
+              attachment: cellVal(c[18]),
+              updated_at: cellVal(c[19])
+            });
+          });
+          resolve({ ok: true, records });
+        } catch (e) {
+          resolve({ ok: false, records: [] });
+        }
+      };
+
+      script.onerror = () => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        cleanup();
+        resolve({ ok: false, records: [] });
+      };
+      script.src = `https://docs.google.com/spreadsheets/d/${DEFAULT_SHEET_ID}/gviz/tq?tqx=responseHandler:${cbName}&gid=${DISCIPLINARY_GID}&_t=${Date.now()}`;
+      document.head.appendChild(script);
+    });
+  }
+
+  async function pullDisciplinaryFromSheet(showNotification = false, options = {}) {
+    if (options.isBackgroundPoll && (pendingWrites > 0 || (Date.now() - lastWriteTs < 6500))) {
+      return { ok: false, skipped: true, records: [] };
+    }
+    const res = await fetchDisciplinarySheetDirectGviz();
+    if (!res.ok) {
+      if (showNotification) showToast('ไม่สามารถดึงข้อมูลชีต Disciplinary ได้', 'warning');
+      return { ok: false, records: [] };
+    }
+    const sorted = [...res.records].sort((a, b) => {
+      const dA = a.issued_date || a.incident_date || '';
+      const dB = b.issued_date || b.incident_date || '';
+      return dB.localeCompare(dA) || String(b.updated_at || '').localeCompare(String(a.updated_at || ''));
+    });
+    let existingLocal = [];
+    try {
+      const raw = localStorage.getItem('datamanbhs_disciplinary_v1');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) existingLocal = parsed;
+      }
+    } catch (e) {}
+
+    if (sorted.length > 0 || existingLocal.length === 0 || options.allowEmptyOverwrite) {
+      try {
+        localStorage.setItem('datamanbhs_disciplinary_v1', JSON.stringify(sorted));
+      } catch (e) {}
+    } else {
+      sorted.push(...existingLocal);
+    }
+    window.dispatchEvent(new CustomEvent('google-sheet-disciplinary-synced', {
+      detail: { count: sorted.length, fromSheetCount: res.records.length, timestamp: new Date().toISOString() }
+    }));
+    if (showNotification) {
+      showToast(`ซิงค์ประวัติใบเตือนจาก Google Sheet (${res.records.length} รายการ) สำเร็จ ✅`, 'success');
+    }
+    return { ok: true, records: sorted, fromSheetCount: res.records.length };
   }
 
   function fetchEmployeesSheetDirectGviz() {
@@ -1384,6 +1577,11 @@ const GoogleSheetSync = (function() {
     syncAllEmployees,
     syncAvatarLinksFromDrive,
     repairSheet,
+    syncDisciplinaryRecord,
+    deleteDisciplinaryRecord,
+    syncAllDisciplinaryRecords,
+    pullDisciplinaryFromSheet,
+    fetchDisciplinarySheetDirectGviz,
     pullDataFromSheet,
     fetchAnnualHolidaysSheetDirectGviz,
     startLiveSync,

@@ -662,6 +662,30 @@ function doPost(e) {
       result.message = 'ซิงค์ฐานข้อมูล Machine เข้า Google Sheet ครบทั้ง ' + repArr.length + ' รายงานเรียบร้อยแล้ว';
     }
 
+    // 5. ระบบประวัติการลงโทษทางวินัย & ใบเตือนพนักงาน (แท็บ Disciplinary)
+    else if (action === 'save_disciplinary_record') {
+      var dRec = payload.record || payload;
+      var dUp = upsertDisciplinaryRecord(ss, dRec);
+      result.action_type = dUp.action;
+      result.id = dUp.id;
+      result.attachment = dUp.attachment;
+      result.message = 'บันทึกใบเตือน ' + (dRec.doc_no || dUp.id) + ' ลง Google Sheet สำเร็จ';
+    }
+
+    else if (action === 'delete_disciplinary_record') {
+      var dDelId = payload.record_id || payload.id || '';
+      var dDelCnt = deleteDisciplinaryRecordById(ss, dDelId);
+      result.deleted = dDelCnt;
+      result.message = 'ลบรายการใบเตือน #' + dDelId + ' ออกจาก Google Sheet แล้ว (' + dDelCnt + ' แถว)';
+    }
+
+    else if (action === 'sync_all_disciplinary') {
+      var dAll = Array.isArray(payload.records) ? payload.records : [];
+      var dSyncRes = replaceAllDisciplinaryRecords(ss, dAll);
+      result.count = dSyncRes.count;
+      result.message = 'ซิงค์ประวัติใบเตือนทั้งหมด ' + dSyncRes.count + ' รายการขึ้น Google Sheet สำเร็จ';
+    }
+
     return ContentService.createTextOutput(JSON.stringify(result))
       .setMimeType(ContentService.MimeType.JSON);
 
@@ -1049,11 +1073,14 @@ function doGet(e) {
     }
   }
 
+  var disciplinaryRecords = getAllDisciplinaryRecords(ss);
+
   return ContentService.createTextOutput(JSON.stringify({
     success: true,
     employees: employees,
     attendance: attendance,
-    daily_shifts: dailyShifts
+    daily_shifts: dailyShifts,
+    disciplinary_records: disciplinaryRecords
   })).setMimeType(ContentService.MimeType.JSON);
 }
 
@@ -1465,4 +1492,252 @@ function getAllMachineData(ss) {
     records: records,
     targets: targets
   };
+}
+
+/**
+ * =========================================================================
+ * 5. ระบบประวัติการลงโทษทางวินัย & ใบเตือนพนักงาน (แท็บ Disciplinary)
+ * =========================================================================
+ */
+
+function getDisciplinarySheet(ss) {
+  var s = ss || SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = s.getSheetByName('Disciplinary');
+  if (!sheet) {
+    sheet = s.insertSheet('Disciplinary');
+  }
+  if (sheet.getLastRow() === 0) {
+    var headers = [
+      'รหัสรายการ',
+      'เลขที่ใบเตือน',
+      'รหัสพนักงาน',
+      'ชื่อ-นามสกุล',
+      'ชื่อเล่น',
+      'เครื่องจักร',
+      'กะ',
+      'รหัสระดับโทษ',
+      'ระดับโทษ / ประเภทใบเตือน',
+      'จำนวนวันพักงาน',
+      'วันที่เกิดเหตุ',
+      'วันที่ออกใบเตือน',
+      'วันหมดอายุ (1 ปี)',
+      'หมวดความผิด',
+      'รายละเอียดความผิด',
+      'แนวทางแก้ไข / คำชี้แจง',
+      'ผู้ออกใบเตือน',
+      'สถานะลงนาม',
+      'เอกสารแนบ / รูปภาพ',
+      'เวลาที่บันทึก/อัปเดต'
+    ];
+    sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+    sheet.getRange(1, 1, 1, headers.length)
+      .setBackground('#e11d48')
+      .setFontColor('#ffffff')
+      .setFontWeight('bold')
+      .setHorizontalAlignment('center');
+    sheet.setFrozenRows(1);
+    try {
+      sheet.getRange('A:C').setNumberFormat('@');
+      sheet.getRange('K:M').setNumberFormat('@');
+    } catch (e) {}
+  }
+  return sheet;
+}
+
+function mapDisciplineLevelLabelGas(levelCode) {
+  var map = {
+    behavior_note: 'ใบบันทึกพฤติกรรม',
+    verbal: 'ตักเตือนด้วยวาจา',
+    written_1: 'หนังสือตักเตือน ครั้งที่ 1',
+    written_2: 'หนังสือตักเตือน ครั้งที่ 2 (ขั้นสุดท้าย)',
+    suspension: 'พักงาน',
+    termination: 'เลิกจ้าง / พ้นสภาพ'
+  };
+  return map[String(levelCode || '').trim()] || 'หนังสือตักเตือน ครั้งที่ 1';
+}
+
+function computeDisciplineExpiryGas(issuedDateStr) {
+  var clean = formatGasDate(issuedDateStr);
+  if (!clean) return '';
+  var m = clean.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return '';
+  var yr = parseInt(m[1], 10) + 1;
+  return yr + '-' + m[2] + '-' + m[3];
+}
+
+function uploadDisciplinaryAttachmentToDrive(attachmentVal, docNo, empCode) {
+  var val = String(attachmentVal || '').trim();
+  if (!val || val.indexOf('data:image/') !== 0) return val;
+  try {
+    var folderName = 'เอกสารใบเตือนพนักงานฝ่ายผลิต';
+    var folders = DriveApp.getFoldersByName(folderName);
+    var folder = folders.hasNext() ? folders.next() : DriveApp.createFolder(folderName);
+    try {
+      folder.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    } catch (e) {}
+    var parts = val.split(',');
+    if (parts.length < 2) return val;
+    var mimeMatch = parts[0].match(/data:(image\/[a-zA-Z0-9+.-]+);base64/);
+    var mimeType = mimeMatch ? mimeMatch[1] : 'image/jpeg';
+    var ext = mimeType.indexOf('png') !== -1 ? 'png' : 'jpg';
+    var blob = Utilities.newBlob(Utilities.base64Decode(parts[1]), mimeType, 'disc_' + (docNo || empCode || Date.now()) + '.' + ext);
+    var file = folder.createFile(blob);
+    try {
+      file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    } catch (e2) {}
+    return 'https://drive.google.com/thumbnail?id=' + file.getId() + '&sz=w1000';
+  } catch (err) {
+    return val;
+  }
+}
+
+function buildDisciplinaryRowArray(rec) {
+  var idStr = String(rec.id || ('disc_' + new Date().getTime())).trim();
+  var docNo = String(rec.doc_no || '').trim();
+  var empCode = String(rec.employee_code || '').trim();
+  var levelCode = String(rec.level || 'written_1').trim();
+  var levelLabel = mapDisciplineLevelLabelGas(levelCode);
+  var suspDays = levelCode === 'suspension' ? (Number(rec.suspension_days) || 1) : 0;
+  var incDate = formatGasDate(rec.incident_date);
+  var issDate = formatGasDate(rec.issued_date || rec.incident_date);
+  var expDate = computeDisciplineExpiryGas(issDate);
+  var attachUrl = uploadDisciplinaryAttachmentToDrive(rec.attachment || '', docNo, empCode);
+  var updatedStr = Utilities.formatDate(new Date(), 'GMT+7', 'yyyy-MM-dd HH:mm:ss');
+
+  return [
+    idStr,
+    docNo,
+    empCode,
+    String(rec.employee_name || '').trim(),
+    String(rec.nickname || '').trim(),
+    String(rec.machine || '').trim(),
+    String(rec.shift || '').trim(),
+    levelCode,
+    levelLabel,
+    suspDays,
+    incDate,
+    issDate,
+    expDate,
+    String(rec.category || '').trim(),
+    String(rec.details || '').trim(),
+    String(rec.action_note || '').trim(),
+    String(rec.issuer || '').trim(),
+    String(rec.sign_status || 'signed').trim(),
+    attachUrl,
+    updatedStr
+  ];
+}
+
+function upsertDisciplinaryRecord(ss, rec) {
+  var sheet = getDisciplinarySheet(ss);
+  var rowVals = buildDisciplinaryRowArray(rec || {});
+  var targetId = rowVals[0];
+  var lastRow = sheet.getLastRow();
+  var foundRow = -1;
+
+  if (lastRow > 1) {
+    var ids = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+    for (var i = 0; i < ids.length; i++) {
+      if (String(ids[i][0] || '').trim() === targetId) {
+        foundRow = i + 2;
+        break;
+      }
+    }
+  }
+
+  if (foundRow > 1) {
+    sheet.getRange(foundRow, 1, 1, rowVals.length).setValues([rowVals]);
+    try {
+      sheet.getRange(foundRow, 1, 1, 3).setNumberFormat('@');
+      sheet.getRange(foundRow, 11, 1, 3).setNumberFormat('@');
+    } catch (e) {}
+    return { action: 'updated', id: targetId, attachment: rowVals[18] };
+  } else {
+    var nextRow = sheet.getLastRow() + 1;
+    sheet.getRange(nextRow, 1, 1, rowVals.length).setValues([rowVals]);
+    try {
+      sheet.getRange(nextRow, 1, 1, 3).setNumberFormat('@');
+      sheet.getRange(nextRow, 11, 1, 3).setNumberFormat('@');
+    } catch (e2) {}
+    return { action: 'inserted', id: targetId, attachment: rowVals[18] };
+  }
+}
+
+function deleteDisciplinaryRecordById(ss, recordId) {
+  var idStr = String(recordId || '').trim();
+  if (!idStr) return 0;
+  var sheet = getDisciplinarySheet(ss);
+  var lastRow = sheet.getLastRow();
+  if (lastRow <= 1) return 0;
+  var ids = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+  var deleted = 0;
+  for (var i = ids.length - 1; i >= 0; i--) {
+    if (String(ids[i][0] || '').trim() === idStr) {
+      sheet.deleteRow(i + 2);
+      deleted++;
+    }
+  }
+  return deleted;
+}
+
+function replaceAllDisciplinaryRecords(ss, records) {
+  var sheet = getDisciplinarySheet(ss);
+  var lastRow = sheet.getLastRow();
+  if (lastRow > 1) {
+    sheet.getRange(2, 1, lastRow - 1, 20).clearContent();
+  }
+  var seen = {};
+  var rows = [];
+  for (var i = 0; i < (records || []).length; i++) {
+    var r = records[i];
+    if (!r || !r.employee_code) continue;
+    var row = buildDisciplinaryRowArray(r);
+    if (seen[row[0]]) continue;
+    seen[row[0]] = true;
+    rows.push(row);
+  }
+  if (rows.length > 0) {
+    sheet.getRange(2, 1, rows.length, 20).setValues(rows);
+    try {
+      sheet.getRange(2, 1, rows.length, 3).setNumberFormat('@');
+      sheet.getRange(2, 11, rows.length, 3).setNumberFormat('@');
+    } catch (e) {}
+  }
+  return { count: rows.length };
+}
+
+function getAllDisciplinaryRecords(ss) {
+  var s = ss || SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = s.getSheetByName('Disciplinary');
+  if (!sheet || sheet.getLastRow() <= 1) return [];
+  var lastRow = sheet.getLastRow();
+  var vals = sheet.getRange(2, 1, lastRow - 1, 20).getValues();
+  var out = [];
+  for (var i = 0; i < vals.length; i++) {
+    var r = vals[i];
+    var id = String(r[0] || '').trim();
+    var empCode = String(r[2] || '').trim();
+    if (!id && !empCode) continue;
+    out.push({
+      id: id || ('disc_sheet_' + (i + 2)),
+      doc_no: String(r[1] || '').trim(),
+      employee_code: empCode,
+      employee_name: String(r[3] || '').trim(),
+      nickname: String(r[4] || '').trim(),
+      machine: String(r[5] || '').trim(),
+      shift: String(r[6] || '').trim(),
+      level: String(r[7] || 'written_1').trim(),
+      suspension_days: Number(r[9] || 0),
+      incident_date: formatGasDate(r[10]),
+      issued_date: formatGasDate(r[11]),
+      category: String(r[13] || '').trim(),
+      details: String(r[14] || '').trim(),
+      action_note: String(r[15] || '').trim(),
+      issuer: String(r[16] || '').trim(),
+      sign_status: String(r[17] || 'signed').trim(),
+      attachment: String(r[18] || '').trim(),
+      updated_at: String(r[19] || '').trim()
+    });
+  }
+  return out;
 }

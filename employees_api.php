@@ -182,6 +182,7 @@ if ($method === 'GET') {
         'daily_shifts' => $store['daily_shifts'] ?? [],
         'annual_holidays' => $store['annual_holidays'] ?? [],
         'custom_holidays' => $store['custom_holidays'] ?? [],
+        'disciplinary_records' => $store['disciplinary_records'] ?? [],
         'updated_at' => $store['updated_at'] ?? null
     ], JSON_UNESCAPED_UNICODE);
     exit;
@@ -219,9 +220,25 @@ if ($method === 'POST') {
         if (isset($payload['custom_holidays'])) {
             $store['custom_holidays'] = $payload['custom_holidays'];
         }
+        if (isset($payload['disciplinary_records']) && is_array($payload['disciplinary_records'])) {
+            $store['disciplinary_records'] = $payload['disciplinary_records'];
+        }
         $store['updated_at'] = date('Y-m-d H:i:s');
         saveStore($dataFile, $store);
         echo json_encode(['success' => true, 'message' => 'บันทึกข้อมูลพนักงานทั้งหมดสำเร็จ']);
+        exit;
+    }
+
+    if ($action === 'save_disciplinary') {
+        $records = $payload['disciplinary_records'] ?? null;
+        if (!is_array($records)) {
+            echo json_encode(['success' => false, 'error' => 'Invalid disciplinary_records']);
+            exit;
+        }
+        $store['disciplinary_records'] = $records;
+        $store['updated_at'] = date('Y-m-d H:i:s');
+        saveStore($dataFile, $store);
+        echo json_encode(['success' => true, 'message' => 'บันทึกประวัติการลงโทษ & ใบเตือนสำเร็จ', 'count' => count($records)]);
         exit;
     }
 
